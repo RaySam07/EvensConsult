@@ -1,63 +1,70 @@
-// Consult Studio: speak to Consult in the browser and watch G2's lens over a real consultation room.
+// Consult Studio: the working dashboard. Speak to Consult in the browser, watch the G2 lens,
+// see what was heard, how it was coded, and what one tap wrote.
 import './style.css'
 import type { ClientMsg, Coded, LensState, LiveInfo, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
-const PHOTO_VISIT = 'https://images.unsplash.com/photo-1750853764006-ea07a889f823?auto=format&fit=crop&w=2400&q=80'
-const PHOTO_CLOSED = 'https://images.unsplash.com/photo-1758691462071-757bca955439?auto=format&fit=crop&w=2400&q=80'
-
-const HEADLINES: Record<string, [string, string]> = {
-  idle: ['Connecting to Consult.', 'One moment.'],
-  brief: ['Before they sit down.', 'Three lines, then eyes up.'],
-  listen: ['Look at the patient.', 'Not the screen.'],
-  paused: ['Paused.', 'Nothing is heard.'],
-  basis: ['Every note shows its reason.', 'What was heard, and the source.'],
-  close: ['One tap closes the visit.', 'Four apps, no typing.'],
-  sent: ['Closed in one tap.', 'Next patient in a breath.'],
+const SCREENS: Record<string, string> = {
+  idle: 'Connecting',
+  brief: 'Brief',
+  listen: 'Listening',
+  paused: 'Paused',
+  basis: 'Why this note',
+  close: 'Close visit',
+  sent: 'Sent',
 }
 
-const MARK = `<svg width="28" height="14" viewBox="0 0 30 15" aria-hidden="true"><rect x="0.75" y="0.75" width="28.5" height="13.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="6.5" width="12" height="2" fill="currentColor"/></svg>`
-const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`
-const PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>`
-const MINUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 12h16"/></svg>`
+const MARK = `<svg width="26" height="13" viewBox="0 0 30 15" aria-hidden="true"><rect x="0.75" y="0.75" width="28.5" height="13.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="6.5" width="12" height="2" fill="#7dff6e"/></svg>`
+const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`
 
 function esc(s: string) {
   return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
+const mmss = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
-<div class="scene">
-  <img class="photo" id="photoVisit" src="${PHOTO_VISIT}" alt="A patient seated across the desk, seen from the doctor's chair">
-  <img class="photo hidden" id="photoClosed" src="${PHOTO_CLOSED}" alt="A doctor's hand resting on a patient's arm">
-  <div class="warm"></div><div class="shade"></div>
-  <header class="top">
-    <div>
-      <div class="brand">${MARK}<span>Consult</span><small>Studio · concept for Even G2</small></div>
-      <h1 id="headline"></h1>
+<header class="bar">
+  <div class="brand">${MARK}<b>Consult Studio</b><span>Concept for Even G2</span></div>
+  <div class="visit" id="visit"></div>
+  <div class="right">
+    <span class="engine" id="engine"></span>
+    <button class="mic" id="mic" type="button">${MIC}<span id="micText">Mic off</span></button>
+  </div>
+</header>
+<main class="grid">
+  <section class="tile dark lens-tile" aria-label="What the doctor sees on the G2 lens">
+    <div class="lt-head">
+      <div><span class="k">G2 lens · 576 × 288</span><span class="screen" id="screenName"></span></div>
+      <span class="vclock" id="vclock">00:00</span>
     </div>
-    <div class="squares">
-      <button class="sq" id="mic" type="button" aria-label="Turn the microphone on">${MIC}</button>
-      <button class="sq" id="more" type="button" aria-label="Show what Consult understood" aria-expanded="false">${PLUS}</button>
+    <div class="glass"><div class="hud" id="hud" aria-live="polite"></div></div>
+    <div class="caption">
+      <span class="chip"><i class="dot" id="dot"></i><span id="chipText">Microphone off</span></span>
+      <p class="line" id="line"></p>
     </div>
-  </header>
-  <section class="hud" id="hud" aria-label="What the doctor sees on the G2 lens" aria-live="polite"></section>
-  <section class="caption">
-    <div class="chip"><span class="dot" id="dot"></span><span id="chipText">Microphone off</span></div>
-    <p class="line" id="line"></p>
+    <nav class="controls" id="controls" aria-label="Visit controls"></nav>
   </section>
-  <nav class="controls" id="controls" aria-label="Visit controls"></nav>
-  <aside class="drawer" id="drawer" aria-label="What Consult understood"></aside>
-  <section class="outputs" id="outputs" aria-label="What one tap wrote"></section>
-</div>`
+  <section class="tile panel understood" id="understood" aria-label="What Consult understood"></section>
+  <section class="tile panel transcript" aria-label="Transcript">
+    <div class="ph"><h2>Transcript</h2><span class="k" id="tcount"></span></div>
+    <div class="tlist" id="tlist"></div>
+  </section>
+  <section class="tile panel outputs" aria-label="What one tap wrote">
+    <div class="ph"><h2>One tap wrote</h2><span class="k">Docs · Calendar · Gmail · Slack</span></div>
+    <div class="cards" id="outputs"></div>
+  </section>
+</main>
+<p class="fine">Codes from the U.S. National Library of Medicine: RxNorm (RxNav) and ICD-10-CM (public domain). Consult suggests; the doctor decides. Never a diagnosis. A concept for Even G2, not an official Even Realities product, not for clinical use.</p>`
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 let state: LensState = { screen: 'idle', status: 'Connecting…', clock: '', bullets: [] }
 let live: LiveInfo = { stt: 'loading', speaker: 'auto', replay: false }
 let coded: Coded[] = []
 let outputs: VisitOutputs | undefined
-let lastFinal: Utterance | undefined
+let said: Utterance[] = []
 let partial = ''
+let patient = ''
 let speaking = false
 let ws: WebSocket | undefined
 
@@ -85,7 +92,7 @@ function connect() {
         if (m.state.screen === 'brief' && state.screen !== 'brief') {
           coded = []
           outputs = undefined
-          lastFinal = undefined
+          said = []
         }
         state = m.state
         break
@@ -97,7 +104,7 @@ function connect() {
         partial = m.partial ?? (m.speaking ? partial : '')
         break
       case 'utterance':
-        lastFinal = m.utterance
+        said.push(m.utterance)
         partial = ''
         break
       case 'coded':
@@ -111,7 +118,7 @@ function connect() {
   }
 }
 
-// ---------- the lens ----------
+// ---------- the lens: the same 576 × 288 layout as G2, scaled ----------
 function hud(s: LensState): string {
   const head = `<div class="t status l2">${esc(s.status)}</div><div class="t clock l1">${esc(s.clock)}</div>`
   const bullets = (dim = false) => {
@@ -158,7 +165,7 @@ function hud(s: LensState): string {
   }
 }
 
-// ---------- controls ----------
+// ---------- controls: what the ring and the menu do, as buttons ----------
 type Btn = { label: string; primary?: boolean; act: () => void }
 function controls(): Btn[] {
   const g = (x: ClientMsg) => () => send(x)
@@ -192,7 +199,6 @@ async function ensureMic() {
   try {
     await mic.start()
   } catch {
-    lastFinal = undefined
     partial = 'Allow the microphone to speak to Consult.'
   }
   render()
@@ -212,7 +218,7 @@ function renderControls() {
   const seg = document.createElement('div')
   seg.className = 'seg'
   seg.setAttribute('role', 'group')
-  seg.setAttribute('aria-label', 'Who is speaking')
+  seg.setAttribute('aria-label', 'Whose voice the microphone hears')
   const lbl = document.createElement('span')
   lbl.className = 'lbl'
   lbl.textContent = 'Voice'
@@ -226,14 +232,10 @@ function renderControls() {
     seg.append(el)
   }
   nav.append(seg)
-  const eng = document.createElement('span')
-  eng.className = 'engine'
-  eng.textContent = live.stt === 'ready' ? `Whisper large-v3-turbo · on this ${live.device === 'cuda' ? 'GPU' : 'computer'} · no audio kept` : live.stt === 'loading' ? 'Loading Whisper…' : 'Speech-to-text off'
-  nav.append(eng)
 }
 
-// ---------- drawer ----------
-function renderDrawer() {
+// ---------- what Consult understood ----------
+function renderUnderstood() {
   const symptoms = coded.filter(c => c.system === 'ICD-10-CM')
   const meds = coded.filter(c => c.system === 'RxNorm')
   const g = state.suggestion
@@ -241,70 +243,89 @@ function renderDrawer() {
     items.length
       ? items.map(c => `<div class="row"><div>${esc(c.text)}<small>${esc(c.name)}</small></div><span class="code${rx ? ' rx' : ''}">${rx ? 'RxNorm ' : ''}${esc(c.code)}</span></div>`).join('')
       : `<div class="empty">Nothing yet.</div>`
-  $('drawer').innerHTML = `
-    <h2>What Consult understood</h2>
-    ${g ? `<div class="sec"><h3>On the lens now</h3><div class="basis"><b>${g.verb === 'Note' ? '▲ Note' : g.verb}: ${esc(g.text)}</b>
-      ${g.basis.heard ? `<span>Heard ${esc(g.basis.at ?? '')}: ${esc(g.basis.heard)}</span>` : ''}
-      ${g.basis.record ? `<span>Record: ${esc(g.basis.record)}</span>` : ''}
-      ${g.basis.risk ? `<span>Why: ${esc(g.basis.risk)}</span>` : ''}
-      ${g.basis.source ? `<span>Source: ${esc(g.basis.source)}</span>` : ''}</div></div>` : ''}
+  $('understood').innerHTML = `
+    <div class="ph"><h2>Understood</h2><span class="k">${coded.length} coded</span></div>
+    <div class="basis${g ? '' : ' none'}">
+      ${g
+        ? `<b><i>${g.verb === 'Note' ? '▲ Note' : g.verb}</i>${esc(g.text)}</b>
+          ${g.basis.heard ? `<span><em>Heard ${esc(g.basis.at ?? '')}</em>${esc(g.basis.heard)}</span>` : ''}
+          ${g.basis.record ? `<span><em>Record</em>${esc(g.basis.record)}</span>` : ''}
+          ${g.basis.risk ? `<span><em>Why</em>${esc(g.basis.risk)}</span>` : ''}
+          ${g.basis.source ? `<span><em>Source</em>${esc(g.basis.source)}</span>` : ''}`
+        : `<span>No suggestion on the lens. Consult stays quiet until something matters.</span>`}
+    </div>
     <div class="sec"><h3>Findings · ICD-10-CM</h3>${rows(symptoms)}</div>
-    <div class="sec"><h3>Medicines · RxNorm</h3>${rows(meds, true)}</div>
-    <p class="fine">Codes from the U.S. National Library of Medicine: RxNorm (RxNav) and ICD-10-CM (public domain). Consult suggests; the doctor decides. Never a diagnosis. Concept for Even G2, not an official Even Realities product, not for clinical use. Photos: Unsplash.</p>`
+    <div class="sec"><h3>Medicines · RxNorm</h3>${rows(meds, true)}</div>`
 }
 
-// ---------- outputs ----------
+// ---------- transcript ----------
+function renderTranscript() {
+  const list = $('tlist')
+  const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40
+  list.innerHTML =
+    said.map(u => `<div class="u ${u.speaker}"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><p>${esc(u.text)}</p></div>`).join('') +
+    (partial ? `<div class="u partial"><span class="who">hearing</span><p>${esc(partial)}</p></div>` : '') +
+    (!said.length && !partial ? `<div class="empty">Start the visit and speak, or play the sample visit. Every sentence lands here as it is heard.</div>` : '')
+  $('tcount').textContent = said.length ? `${said.length} lines` : ''
+  if (atEnd) list.scrollTop = list.scrollHeight
+}
+
+// ---------- what one tap wrote ----------
 function renderOutputs() {
   const box = $('outputs')
-  const show = state.screen === 'sent' && !!outputs
-  box.classList.toggle('show', show)
-  $('photoClosed').classList.toggle('hidden', !show)
-  $('photoVisit').classList.toggle('hidden', show)
-  if (!show || !outputs) return box.replaceChildren()
+  if (!outputs) {
+    box.innerHTML = ['Google Docs · visit note', 'Google Calendar · follow-up', 'Gmail · to the patient', 'Slack · #nurse-station']
+      .map(k => `<article class="card wait"><span class="k">${k}</span><p>Written when the visit closes.</p></article>`)
+      .join('')
+    return
+  }
   const o = outputs
   box.innerHTML = `
     <article class="card"><span class="k">Google Docs · visit note</span><h4>${esc(o.note.title)}</h4>
-      <pre>S  ${esc(o.note.soap.s)}\nO  ${esc(o.note.soap.o)}\nA  ${esc(o.note.soap.a)}\nP  ${esc(o.note.soap.p)}</pre>
+      <pre><b>S</b>  ${esc(o.note.soap.s)}\n<b>O</b>  ${esc(o.note.soap.o)}\n<b>A</b>  ${esc(o.note.soap.a)}\n<b>P</b>  ${esc(o.note.soap.p)}</pre>
       <p class="codes">${o.note.codes.map(esc).join('<br>')}</p></article>
     <article class="card"><span class="k">Google Calendar · follow-up</span><h4>${esc(o.followup ? o.followup.title : 'No follow-up said')}</h4><p>${esc(o.followup?.when ?? '')}</p></article>
-    <article class="card"><span class="k">Gmail · to ${esc(o.letter?.to ?? '')}</span><h4>${esc(o.letter?.subject ?? '')}</h4><pre>${esc(o.letter?.body ?? '')}</pre></article>
+    <article class="card"><span class="k">Gmail · to ${esc(o.letter?.to ?? 'the patient')}</span><h4>${esc(o.letter?.subject ?? 'No letter')}</h4><pre>${esc(o.letter?.body ?? '')}</pre></article>
     <article class="card"><span class="k">Slack · #nurse-station</span><h4>${esc(o.orders.length ? o.orders.join(', ') : 'No orders said')}</h4><p>Orders the doctor said out loud, sent the moment the visit closed.</p></article>`
 }
 
-// ---------- caption ----------
+// ---------- the live line under the lens ----------
 function renderCaption() {
   const listening = state.screen === 'listen' || state.screen === 'basis'
   $('dot').classList.toggle('live', mic.on && listening)
-  $('chipText').textContent = !mic.on ? 'Microphone off' : !listening ? 'Microphone ready' : speaking ? `Hearing · ${live.speaker === 'auto' ? 'both voices' : live.speaker}` : `Listening · ${live.speaker === 'auto' ? 'both voices' : live.speaker}`
+  const who = live.speaker === 'auto' ? 'both voices' : live.speaker
+  $('chipText').textContent = !mic.on ? 'Microphone off' : !listening ? 'Microphone ready' : speaking ? `Hearing · ${who}` : `Listening · ${who}`
+  const last = said.at(-1)
   const line = $('line')
   if (partial) line.innerHTML = `<i>${esc(partial)}</i>`
-  else if (lastFinal) line.innerHTML = `<span class="who">${lastFinal.speaker}</span>${esc(lastFinal.text)}`
-  else line.textContent = state.screen === 'brief' ? 'Start the visit, then speak. Consult turns what you say into the doctor’s lens.' : ''
+  else if (last) line.innerHTML = `<span class="who">${last.speaker}</span>${esc(last.text)}`
+  else line.textContent = state.screen === 'brief' ? 'Start the visit, then speak. Consult turns what is said into the doctor’s lens.' : ''
 }
 
 function render() {
-  const [a, b] = HEADLINES[state.screen] ?? HEADLINES.idle
-  $('headline').innerHTML = `${esc(a)}<span>${esc(b)}</span>`
+  $('screenName').textContent = SCREENS[state.screen] ?? ''
+  $('vclock').textContent = state.clock || '00:00'
+  if (state.brief?.name) patient = state.brief.name
+  $('visit').textContent = state.screen === 'idle' ? '' : patient || 'Visit in progress'
   $('hud').innerHTML = hud(state)
-  $('hud').style.opacity = state.screen === 'sent' ? '0' : '1'
+  $('engine').textContent =
+    live.stt === 'ready' ? `Whisper large-v3-turbo · ${live.device === 'cuda' ? 'GPU' : 'this computer'} · no audio kept` : live.stt === 'loading' ? 'Loading Whisper…' : 'Speech-to-text off'
+  $('engine').classList.toggle('ok', live.stt === 'ready')
   renderControls()
-  renderDrawer()
+  renderUnderstood()
+  renderTranscript()
   renderOutputs()
   renderCaption()
   const m = $('mic')
   m.classList.toggle('on', mic.on)
-  m.setAttribute('aria-label', mic.on ? 'Turn the microphone off' : 'Turn the microphone on')
+  $('micText').textContent = mic.on ? 'Mic on' : 'Mic off'
+  m.setAttribute('aria-pressed', String(mic.on))
 }
 
 $('mic').onclick = async () => {
   if (mic.on) mic.stop()
   else await ensureMic()
   render()
-}
-$('more').onclick = () => {
-  const open = $('drawer').classList.toggle('open')
-  $('more').innerHTML = open ? MINUS : PLUS
-  $('more').setAttribute('aria-expanded', String(open))
 }
 window.addEventListener('keydown', e => {
   if (e.code === 'Space' && e.target === document.body) {

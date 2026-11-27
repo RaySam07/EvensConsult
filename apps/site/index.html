@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Even Consult · Look at the patient</title>
+    <meta name="description" content="Even Consult, a clinical mode concept for Even G2: what the patient says becomes clean bullets on the lens, one suggestion catches what's missed, and one tap closes the visit." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Hanken+Grotesk:wght@200;300;400&family=Noto+Sans+Devanagari:wght@400&family=Oxanium:wght@300;400&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="strip">A concept for Even G2 · built for the Heads Up hackathon · not an official Even Realities product</div>
+    <header class="nav" id="nav">
+      <a class="brand" href="#top" aria-label="Even Consult, back to top">
+        <svg width="26" height="13" viewBox="0 0 30 15" aria-hidden="true"><rect x="0.75" y="0.75" width="28.5" height="13.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect class="mark-bar" x="6" y="6.5" width="12" height="2"/></svg>
+        <span>Even Consult</span>
+      </a>
+      <nav class="links" id="links" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#listen">Hear a visit</a>
+        <a href="#safety">Safety</a>
+        <a href="#onetap">One tap</a>
+        <a href="#clinics">For clinics</a>
+      </nav>
+      <a class="btn line nav-cta" data-studio href="http://localhost:5174">Try it</a>
+      <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="links"><span></span><span></span></button>
+    </header>
+
+    <main id="main">
+      <!-- Hero: a looping film. The room, the captions, and the lens writing itself. -->
+      <section class="tile hero" id="top" aria-label="Even Consult">
+        <div class="media"><img class="photo" src="/photos/hero-patient.jpg" alt="A patient seated across the desk, seen from the doctor's chair" fetchpriority="high" /></div>
+        <div class="warm"></div><div class="scrim"></div>
+        <div class="tl">
+          <h1 class="split">Look at the patient.<br><span class="dim">Not the screen.</span></h1>
+        </div>
+        <button class="sq" type="button" data-sound aria-label="Hear this visit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+        <div class="lens hero-lens" aria-hidden="true">
+          <div class="lrow"><span class="status">● Listening</span><span class="clock" data-clock>00:00</span></div>
+          <div class="bullets"></div>
+          <div class="note">
+            <svg class="draw" viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="0.5" y="0.5" width="99" height="99" rx="1.6" pathLength="1" vector-effect="non-scaling-stroke"/></svg>
+            <div class="nrow"><span>▲ Note</span><span class="dim2">Handled in one tap</span></div>
+            <div class="ntext">On warfarin · avoid NSAIDs</div>
+          </div>
+        </div>
+        <p class="subtitle" aria-hidden="true"><span class="who"></span><span class="said"></span></p>
+        <div class="bl-text">
+          <p>A consultation, a hard conversation, a detail no one wrote down. Even Consult keeps the doctor's eyes on the patient, and the details one step ahead.</p>
+          <div class="ctas"><a class="btn solid" href="#listen">Hear a visit</a><a class="btn line" href="#how">How it works</a></div>
+        </div>
+        <div class="progress" aria-hidden="true"><i></i></div>
+      </section>
+
+      <!-- The problem: two tiles, pinned while the screen leaves the room. -->
+      <section class="problem" id="how" aria-labelledby="problem-h">
+        <div class="pair">
+          <div class="tile half stat">
+            <h2 id="problem-h" class="split">The screen is the third person in the room.</h2>
+            <p class="lede">Doctors type while patients talk. The record gets the attention, the person gets half of it, and the detail that matters is said while nobody is looking up.</p>
+            <div class="num"><span data-count>0</span><small>hrs</small></div>
+            <p class="cap">of screen and desk work for every hour a doctor spends with patients. <span>Annals of Internal Medicine, 2016</span></p>
+          </div>
+          <figure class="tile half shot">
+            <img class="photo" src="/photos/screen-between.jpg" alt="A doctor looking at a laptop while the patient waits" loading="lazy" />
+            <div class="scrim soft"></div>
+            <figcaption class="tl swap"><span class="before">Before<br><em>eyes on the laptop.</em></span><span class="after">With Even Consult<br><em>eyes on the patient.</em></span></figcaption>
+            <div class="lens chip-lens" aria-hidden="true">
+              <div class="lrow"><span>● Listening</span><span class="dim2">no screen</span></div>
+              <div class="ntext">Notes write themselves.</div>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- Three powers: Even-style cards. -->
+      <section class="powers" aria-labelledby="powers-h">
+        <h2 id="powers-h" class="split head">Making doctors better<br>at what they do best.</h2>
+        <div class="cards" role="list">
+          <article class="card open" role="listitem">
+            <img class="photo" src="/photos/doctor-listening.jpg" alt="A doctor listening across the desk" loading="lazy" />
+            <div class="scrim top"></div>
+            <h3>Hears what's said<br><span>in every consultation.</span></h3>
+            <button class="sq plus" type="button" aria-expanded="true" aria-label="Hears what's said"><i></i><i></i></button>
+            <div class="lens card-lens" aria-hidden="true">
+              <div class="lrow"><span>● Listening</span><span class="dim2">02:47</span></div>
+              <span class="bl">Chest tightness · 3 days</span>
+              <span class="bl">Worse on stairs</span>
+              <span class="bl">Eases when resting</span>
+            </div>
+            <p class="cbody">What the patient says becomes three short lines on the lens, newest brightest. Nothing to type, nothing to tap.</p>
+          </article>
+          <article class="card" role="listitem">
+            <img class="photo" src="/photos/exam-bp.jpg" alt="A doctor taking a patient's blood pressure" loading="lazy" />
+            <div class="scrim top"></div>
+            <h3>Catches<br><span>what's missed.</span></h3>
+            <button class="sq plus" type="button" aria-expanded="false" aria-label="Catches what's missed"><i></i><i></i></button>
+            <div class="lens card-lens" aria-hidden="true">
+              <div class="note solid"><div class="nrow"><span>▲ Note</span></div><div class="ntext">On warfarin · avoid NSAIDs</div></div>
+              <span class="bl small">Heard 04:09 · “I took ibuprofen this week”</span>
+              <span class="bl small">Source · warfarin label, interactions</span>
+            </div>
+            <p class="cbody">One suggestion, only when it matters: a question not asked, an exam worth doing, a risk said out loud. Never a diagnosis.</p>
+          </article>
+          <article class="card" role="listitem">
+            <img class="photo" src="/photos/hand-on-arm.jpg" alt="A doctor's hand resting on a patient's arm" loading="lazy" />
+            <div class="scrim top"></div>
+            <h3>Closes the visit<br><span>in one tap.</span></h3>
+            <button class="sq plus" type="button" aria-expanded="false" aria-label="Closes the visit in one tap"><i></i><i></i></button>
+            <div class="lens card-lens" aria-hidden="true">
+              <span class="bl">▶ Visit note · Docs</span>
+              <span class="bl">▶ Follow-up · Calendar</span>
+              <span class="bl">▶ Letter in Hindi · Gmail</span>
+              <span class="bl">▶ ECG order · Slack</span>
+            </div>
+            <p class="cbody">A ring tap writes the note, books the follow-up, sends the patient their letter and the nurse the order.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Hear a visit: a consultation, voiced, with the lens reacting in sync. -->
+      <section class="tile listen" id="listen" aria-labelledby="listen-h">
+        <div class="media"><img class="photo" src="/photos/hero-patient.jpg" alt="" loading="lazy" /></div>
+        <div class="tl">
+          <h2 id="listen-h" class="split">Hear a visit.<br><span class="dim">Watch the lens keep up.</span></h2>
+          <p class="lede">Seventy seconds of an invented consultation, read aloud. Everything on the lens comes from what is said.</p>
+        </div>
+        <div class="player">
+          <div class="hud">
+            <div class="dial" aria-hidden="true">
+              <div class="drow"><span>R. Menon · 61</span><span class="mic">MIC <i></i><i></i><i></i><i></i><i></i></span></div>
+              <div class="digits"><span data-mm>00</span><span data-ss>00</span></div>
+              <div class="drow"><span class="spk" data-spk>◌ Waiting</span><span>Room 3</span></div>
+            </div>
+            <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="lens big-lens" id="playerLens" aria-live="polite" aria-label="The lens during the visit">
+              <div class="lrow"><span class="status">● Ready</span><span class="clock">00:00</span></div>
+              <div class="bullets"><span class="bl idle">Press play. The lens fills as the patient talks.</span></div>
+              <div class="note">
+                <svg class="draw" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="0.5" y="0.5" width="99" height="99" rx="1.6" pathLength="1" vector-effect="non-scaling-stroke"/></svg>
+                <div class="nrow"><span class="verb"></span><span class="dim2 why"></span></div>
+                <div class="ntext"></div>
+              </div>
+            </div>
+          </div>
+          <div class="transcript" id="transcript" aria-live="polite"></div>
+          <div class="controls">
+            <button class="btn solid" id="play" type="button">Play the visit</button>
+            <label class="toggle"><input type="checkbox" id="voices" checked /> <span>Voices</span></label>
+            <a class="btn line" data-studio href="http://localhost:5174">Try it with your voice</a>
+          </div>
+        </div>
+        <div class="progress" aria-hidden="true"><i></i></div>
+      </section>
+
+      <!-- The moment: pinned and scrubbed. -->
+      <div class="pinwrap" id="momentPin">
+      <section class="tile moment" id="safety" aria-labelledby="moment-h">
+        <div class="media"><img class="photo" src="/photos/screen-between.jpg" alt="" loading="lazy" /></div>
+        <div class="tl">
+          <h2 id="moment-h" class="split">The record checks what's typed.<br><span class="g">Consult catches what's said.</span></h2>
+          <p class="lede">“Just a few ibuprofen this week.” Said in passing, never typed, never checked. On a blood thinner, it matters.</p>
+        </div>
+        <div class="big-note" aria-label="Note on the lens: on warfarin, avoid NSAIDs">
+          <svg class="draw" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="0.5" y="0.5" width="99" height="99" rx="1.6" pathLength="1" vector-effect="non-scaling-stroke"/></svg>
+          <div class="nrow"><span>▲ Note</span><span class="dim2">04:09</span></div>
+          <div class="ntext">On warfarin ·<br>avoid NSAIDs</div>
+        </div>
+        <dl class="why">
+          <div><dt>Heard 04:09</dt><dd>“I took ibuprofen a few times this week”</dd></div>
+          <div><dt>Record</dt><dd>Warfarin 5 mg daily · RxNorm 11289</dd></div>
+          <div><dt>Why</dt><dd>Higher bleeding risk</dd></div>
+          <div><dt>Source</dt><dd>Warfarin label, drug interactions</dd></div>
+        </dl>
+        <div class="timeline" aria-hidden="true">
+          <div class="track"><div class="fill"></div><div class="dot"></div></div>
+          <ol>
+            <li>00:06 · “Tightness in my chest, three days.”</li>
+            <li>00:15 · “Worse on the stairs.”</li>
+            <li class="key">00:40 · “I took ibuprofen this week.”</li>
+            <li>00:49 · Doctor: “Stop the ibuprofen.”</li>
+          </ol>
+        </div>
+      </section>
+      </div>
+
+      <!-- One tap, four apps. -->
+      <section class="tile onetap" id="onetap" aria-labelledby="onetap-h">
+        <div class="tl">
+          <h2 id="onetap-h" class="split">One tap.<br><span class="dim">Four apps.</span></h2>
+          <p class="lede">A tap on the R1 ring at the end of the visit. Before the next patient sits down, the note is in Docs, the follow-up is in Calendar, the patient has their letter, and the nurse has the order.</p>
+        </div>
+        <div class="ring" aria-hidden="true"><i></i><i></i><i></i><canvas id="ring"></canvas><span>R1 · one tap</span></div>
+        <div class="apps">
+          <article class="app">
+            <span class="k">Google Docs · note</span>
+            <h4>Visit · R. Menon · 27 Nov</h4>
+            <p><b>S</b> Chest tightness, 3 days; worse on stairs; eases with rest; took ibuprofen this week.</p>
+            <p><b>O</b> BP 138/86.</p>
+            <p><b>P</b> Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.</p>
+            <span class="codes">ICD-10-CM R07.89 · RxNorm 11289, 5640</span>
+          </article>
+          <article class="app">
+            <span class="k">Google Calendar · follow-up</span>
+            <div class="event"><h4>Follow-up · R. Menon</h4><span>Tue 2 Dec · 10:30</span></div>
+            <p>From “Come back on Tuesday morning.”</p>
+          </article>
+          <article class="app">
+            <span class="k">Gmail · to the patient</span>
+            <div class="hi" lang="hi"><span>नमस्ते श्री मेनन,</span><span>आज की मुलाकात का सारांश:</span><span>• आइबुप्रोफेन न लें।</span><span>• दर्द के लिए पैरासिटामोल लें।</span><span>• आज ईसीजी होगा।</span><span>• अगली मुलाकात: मंगलवार, सुबह 10:30</span></div>
+            <span class="codes">In Hindi, the language chosen at consent</span>
+          </article>
+          <article class="app">
+            <span class="k">Slack · #nurse-station</span>
+            <h4>ECG for R. Menon, room 3, before 10:15.</h4>
+            <p>Seen by Sara · 09:53</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Built the Even way: the glasses in 3D, turning to the doctor's side. -->
+      <div class="pinwrap" id="builtPin">
+      <section class="tile built" id="hardware" aria-labelledby="built-h">
+        <div class="tl">
+          <h2 id="built-h" class="split">See it from the doctor's side.<br><span class="dim">Built the Even way. Quiet, private, there when needed.</span></h2>
+        </div>
+        <div class="diagram">
+          <ul class="side left">
+            <li><b>No camera</b><span>The reason a clinic can say yes.</span><i></i></li>
+            <li><b>A private lens</b><span>Only the doctor sees a warning appear.</span><i></i></li>
+            <li><b>R1 ring</b><span>A tap no one sees, gloves on.</span><i></i></li>
+          </ul>
+          <div class="stage" id="stage">
+            <figure class="frame back"><img src="/photos/hero-patient.jpg" alt="" loading="lazy" /></figure>
+            <canvas id="glasses" role="img" aria-label="A pair of smart glasses turning to the doctor's view, with the Consult display lit in the right lens"></canvas>
+            <div class="frame front lens" aria-hidden="true">
+              <div class="lrow"><span>▲ Note</span><span class="dim2">04:09</span></div>
+              <div class="ntext">On warfarin · avoid NSAIDs</div>
+            </div>
+            <span class="stage-cap">Scroll to turn</span>
+          </div>
+          <ul class="side right">
+            <li><i></i><b>Four microphones</b><span>Hear both sides of the desk.</span></li>
+            <li><i></i><b>Whisper on site</b><span>Speech becomes text on the clinic's own machine. No audio kept.</span></li>
+            <li><i></i><b>Coded as it's said</b><span>Medicines in RxNorm, findings in ICD-10-CM.</span></li>
+          </ul>
+        </div>
+        <div class="bl-text row"><p>Never a diagnosis. Every suggestion shows what was heard and its source.</p><a class="btn line" href="#safety">How safety works</a></div>
+      </section>
+      </div>
+
+      <!-- For clinics. -->
+      <section class="tile clinics" id="clinics" aria-labelledby="clinics-h">
+        <div class="media"><img class="photo" src="/photos/hand-on-arm.jpg" alt="" loading="lazy" /></div>
+        <div class="warm"></div><div class="scrim"></div>
+        <div class="tl">
+          <h2 id="clinics-h" class="split">Every visit closed<br><span class="dim">before the next patient sits down.</span></h2>
+        </div>
+        <div class="figures"><div><b data-figure>1</b><span>tap to close a visit</span></div><div><b>0</b><span>cameras</span></div><div><b>0</b><span>audio kept</span></div></div>
+        <div class="bl-text">
+          <p>For private clinics first. Consent on every visit, nothing diagnosed, and the doctor confirms every word before it leaves the room.</p>
+          <div class="ctas"><a class="btn solid" href="mailto:pilot@example.com">Run a pilot</a><a class="btn line" data-studio href="http://localhost:5174">Try the studio</a></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="mark-line" aria-hidden="true"><svg width="30" height="15" viewBox="0 0 30 15"><rect x="0.75" y="0.75" width="28.5" height="13.5" rx="3.5" fill="none" stroke="#fff" stroke-width="1.5"/></svg><i></i></div>
+      <div class="cols">
+        <div><b>Even Consult</b><span>A clinical mode for Even G2. Look at the patient, not the screen.</span></div>
+        <div><h5>Product</h5><a href="#how">How it works</a><a href="#listen">Hear a visit</a><a href="#safety">Safety</a><a href="#onetap">One tap</a></div>
+        <div><h5>Clinics</h5><a href="mailto:pilot@example.com">Run a pilot</a><a data-studio href="http://localhost:5174">Try the studio</a></div>
+        <div><h5>Sources</h5><span>Codes: NLM RxNorm, ICD-10-CM</span><span>Photos: Unsplash</span></div>
+      </div>
+      <p class="fine">A concept for Even G2, built for the Heads Up hackathon. Not an official Even Realities product. Not for clinical use. Patients shown are invented.</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
