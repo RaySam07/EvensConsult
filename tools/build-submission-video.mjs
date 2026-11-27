@@ -55,7 +55,7 @@ const slides = [
   ['safety.svg', {
     kicker: 'WHY IT CAN BE TRUSTED',
     title: 'The doctor remains in control.',
-    lines: ['Claude drafts only when configured; it never decides safety.', 'Nothing external leaves before the doctor taps.', 'Partial delivery failure stays visible and retryable.'],
+    lines: ['Claude drafts only when configured; it never decides safety.', 'No delivery write leaves before final approval.', 'Partial delivery failure stays visible and retryable.'],
     foot: 'Every repository patient, transcript and record is invented',
   }],
   ['honesty.svg', {
