@@ -10,6 +10,7 @@ import { exchangeGoogleCode, googleAuthUrl, googleOAuthConfigured, oauthRedirect
 import { integrationReads, refreshIntegrationReads } from './integrations/runtime'
 
 const PORT = Number(process.env.PORT ?? 8787)
+const HOST = process.env.HOST ?? '127.0.0.1'
 const STT_ON = process.env.STT !== 'off'
 // With live speech-to-text, starting a visit listens. Without it, it replays the sample visit.
 const REPLAY = process.env.REPLAY ?? (STT_ON ? '' : 'menon')
@@ -95,7 +96,7 @@ const http = createServer(async (req, res) => {
     }))
     return
   }
-  if ((url.pathname === '/state' || url.pathname === '/outputs' || url.pathname === '/deliveries') && !authorized(url)) {
+  if ((url.pathname === '/state' || url.pathname === '/outputs' || url.pathname === '/deliveries' || url.pathname === '/integrations') && !authorized(url)) {
     res.writeHead(401, { 'content-type': 'text/plain' }).end('token required')
     return
   }
@@ -220,8 +221,8 @@ wss.on('connection', (ws: WebSocket) => {
   })
 })
 
-http.listen(PORT, () => {
-  console.log(`consult server on http://localhost:${PORT} (ws /ws) · speech-to-text=${STT_ON ? 'local whisper' : 'off'} · replay=${REPLAY || 'off'} · speaker=${session.speaker}`)
+http.listen(PORT, HOST, () => {
+  console.log(`consult server on http://${HOST}:${PORT} (ws /ws) · speech-to-text=${STT_ON ? 'local whisper' : 'off'} · replay=${REPLAY || 'off'} · speaker=${session.speaker}`)
 })
 
 process.on('SIGINT', () => {
