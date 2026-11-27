@@ -79,7 +79,7 @@ The static site exposes `/evidence/` as a judge-facing artifact index: simulator
 - 5/5 browser/server LensState equivalence scenarios.
 - 5/5 official-simulator proof scenarios passing, with screenshots in `docs/proof/`.
 - `npm run proof` is state-driven and reports failures rather than hiding them.
-- `npm run integration:sandbox` runs the real server, Google OAuth flow and delivery pipeline against clearly labelled localhost Google/Notion/Claude fakes; artifacts in `docs/proof/integration-sandbox/` prove request wiring without claiming live external writes.
+- `npm run integration:sandbox` runs the real server, Google OAuth flow and delivery pipeline against clearly labelled localhost Google/Notion/Claude fakes; artifacts in `docs/proof/integration-sandbox/` prove request wiring, partial-failure visibility, swipe-up retry recovery and Notion retry idempotence without claiming live external writes.
 
 These results validate the engineering harness. They are not clinical validation.
 

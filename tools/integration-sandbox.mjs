@@ -118,7 +118,8 @@ function calendarStart() {
 }
 
 async function startGoogleFake() {
-  return startFake('google', (req, body) => {
+  let failSends = false
+  const fake = await startFake('google', (req, body) => {
     const url = new URL(req.url ?? '/', 'http://sandbox.local')
     if (req.method === 'POST' && url.pathname === '/oauth2/v4/token') return json({ access_token: 'sandbox-access', refresh_token: 'sandbox-refresh', expires_in: 3600 })
     if (req.method === 'GET' && url.pathname === '/gmail/v1/users/me/messages') return json({ messages: [{ id: 'lab-1' }] })
@@ -130,9 +131,12 @@ async function startGoogleFake() {
       return json({ id: 'sandbox-calendar-event', htmlLink: 'http://sandbox.local/calendar/sandbox-calendar-event' })
     }
     if (req.method === 'POST' && (url.pathname === '/gmail/v1/users/me/messages/send' || url.pathname === '/gmail/v1/users/me/drafts/create')) {
+      if (failSends) return json({ error: 'sandbox injected Gmail failure' }, 503)
       return json({ id: `sandbox-gmail-${Math.random().toString(36).slice(2, 8)}` })
     }
   })
+  fake.setFailSends = value => (failSends = value)
+  return fake
 }
 
 async function startNotionFake() {
@@ -268,6 +272,7 @@ async function main() {
   let preConnectIntegrations
   let oauthRedirect
   let preTapWriteCounts
+  let failedDeliveries = []
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
     preConnectIntegrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).json()
@@ -326,8 +331,16 @@ async function main() {
       calendar: count(google.records, 'google', 'POST', '/calendar/v3/calendars/primary/events'),
       notion: count(notion.records, 'notion', 'POST', '/pages'),
     }
+    google.setFailSends(true)
     send({ type: 'gesture', gesture: 'tap' })
-    await waitFor('all deliveries complete', async () => {
+    await waitFor('initial deliveries complete', async () => {
+      const ds = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
+      return ds.length && ds.every(d => d.status !== 'pending') ? ds : undefined
+    }, 20000)
+    failedDeliveries = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
+    google.setFailSends(false)
+    send({ type: 'gesture', gesture: 'up' })
+    await waitFor('retried deliveries complete', async () => {
       const ds = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
       return ds.length && ds.every(d => d.status !== 'pending') ? ds : undefined
     }, 20000)
@@ -358,7 +371,10 @@ async function main() {
     ['Claude rewrite', count(records, 'claude', 'POST', '/v1/messages') === 1],
     ['Notion page write', count(records, 'notion', 'POST', '/pages') === 1],
     ['Calendar write', count(records, 'google', 'POST', '/calendar/v3/calendars/primary/events') === 1],
-    ['Three Gmail writes', count(records, 'google', 'POST', '/gmail/v1/users/me/messages/send') === 3],
+    ['Gmail failure, HTTP retry and recovery attempts recorded', count(records, 'google', 'POST', '/gmail/v1/users/me/messages/send') === 9],
+    ['Initial Gmail failure visible', failedDeliveries.filter(d => d.status === 'failed').length === 3],
+    ['Calendar still succeeds during partial failure', failedDeliveries.some(d => d.id === 'followup' && d.status === 'sent')],
+    ['Swipe-up retry recovers all failed writes', deliveries.length === 4 && deliveries.every(d => d.status === 'sent')],
     ['Google marked connected', integrations?.google === 'connected'],
     ['Notion marked connected', integrations?.notion === 'connected'],
     ['All four deliveries sent', deliveries.length === 4 && deliveries.every(d => d.status === 'sent')],
@@ -379,8 +395,9 @@ async function main() {
   ]
 
   writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
+  const failedRows = failedDeliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
   const requestRows = requestSummary.map(([service, shape, n]) => `| ${service} | ${shape} | ${n} |`)
   const report = `# Local integration sandbox proof
@@ -396,7 +413,13 @@ Command: \`npm run integration:sandbox\` · replay speed ${speed}x
 | --- | --- |
 ${checkRows.join('\n')}
 
-## Deliveries after the doctor tap
+## Injected Gmail failure before retry
+
+| Output | Apps | Status | Detail |
+| --- | --- | --- | --- |
+${failedRows.join('\n')}
+
+## Deliveries after swipe-up retry
 
 | Output | Apps | Status | Detail |
 | --- | --- | --- | --- |

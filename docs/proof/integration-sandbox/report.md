@@ -1,6 +1,6 @@
 # Local integration sandbox proof
 
-Generated: 2026-11-27T23:17:03.818Z
+Generated: 2026-11-27T23:20:23.627Z
 Command: `npm run integration:sandbox` · replay speed 20x
 
 **This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
@@ -20,7 +20,10 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Claude rewrite | pass |
 | Notion page write | pass |
 | Calendar write | pass |
-| Three Gmail writes | pass |
+| Gmail failure, HTTP retry and recovery attempts recorded | pass |
+| Initial Gmail failure visible | pass |
+| Calendar still succeeds during partial failure | pass |
+| Swipe-up retry recovers all failed writes | pass |
 | Google marked connected | pass |
 | Notion marked connected | pass |
 | All four deliveries sent | pass |
@@ -30,7 +33,16 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Claude-translated letter relabelled | pass |
 | Claude writer provenance marked | pass |
 
-## Deliveries after the doctor tap
+## Injected Gmail failure before retry
+
+| Output | Apps | Status | Detail |
+| --- | --- | --- | --- |
+| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:35831/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Follow-up Tuesday am | Calendar | sent | Google Calendar |
+| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:35831/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:35831/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+
+## Deliveries after swipe-up retry
 
 | Output | Apps | Status | Detail |
 | --- | --- | --- | --- |
@@ -44,7 +56,7 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Service | Shape | Count |
 | --- | --- | ---: |
 | Google read | GET /calendar events + GET /gmail messages | 11 |
-| Google write | POST /calendar events + POST /gmail send | 4 |
+| Google write | POST /calendar events + POST /gmail send | 10 |
 | Notion read | POST /databases/query + GET /blocks children | 20 |
 | Notion write | POST /pages | 1 |
 | Claude write assist | POST /v1/messages | 1 |
