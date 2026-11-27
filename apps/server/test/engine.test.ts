@@ -89,6 +89,7 @@ describe('the Menon visit', () => {
       'No spread to arm or jaw',
       'Breathing fine',
       'Took ibuprofen this week',
+      'BP 138/86 · was 152/94', // today's reading next to the last one in memory
     ])
     const o = buildOutputs(s)
     expect(o.note.soap.p).toBe('Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.')
@@ -126,5 +127,98 @@ describe('safety rules', () => {
     s.gesture('tap')
     s.hear('patient', 'The chest pain is worse walking up stairs.', 30)
     expect(s.state().suggestion?.text).not.toBe('ECG')
+  })
+})
+
+describe('recalibration', () => {
+  it('still catches the interaction when speech-to-text mishears both medicines', () => {
+    const s = visit()
+    s.hear('patient', 'I took ibu profane a few times this week for the pain.', 40)
+    const u = s.utterances.at(-1)!
+    expect(u.text).toBe('I took ibuprofen a few times this week for the pain.')
+    expect(u.heard).toBe('I took ibu profane a few times this week for the pain.')
+    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+  })
+
+  it('leaves ordinary sentences alone', () => {
+    const s = visit()
+    s.hear('patient', 'I was in the war, fair enough, and I prefer the morning.', 5)
+    expect(s.utterances[0].fixes).toBeUndefined()
+  })
+
+  it("re-reads the visit when the doctor corrects a line, and learns the fix", () => {
+    const s = visit()
+    s.hear('patient', 'I took some Bruce fen this week.', 30)
+    expect(s.state().suggestion?.verb).not.toBe('Note')
+    s.correct(0, { text: 'I took some Brufen this week.' })
+    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+    // next time the same mishearing is fixed before anyone sees it
+    s.reset()
+    s.start()
+    s.hear('patient', 'I took some Bruce fen again.', 5)
+    expect(s.utterances[0].text).toBe('I took some Brufen again.')
+  })
+
+  it('moves a line to the right speaker', () => {
+    const s = visit()
+    s.hear('doctor', 'My chest feels tight when I climb the stairs.', 5)
+    expect(s.bullets).toHaveLength(0)
+    s.correct(0, { speaker: 'patient' })
+    expect(s.bullets.map(b => b.text)).toContain('Worse on stairs')
+  })
+})
+
+describe('the lens keeps up', () => {
+  it('revises a duration in place instead of adding a line', () => {
+    const s = visit()
+    s.hear('patient', "I've had this tightness in my chest for about three days.", 5)
+    s.hear('patient', "Actually, it's been more like a week.", 9)
+    expect(s.bullets.map(b => b.text)).toEqual(['Chest tightness · 1 week'])
+  })
+
+  it('strikes the last line and keeps it gone', () => {
+    const s = visit()
+    s.hear('patient', 'I feel dizzy in the mornings.', 5)
+    s.strike()
+    expect(s.bullets).toHaveLength(0)
+    s.hear('patient', 'I feel dizzy in the mornings, like I said.', 9)
+    expect(s.bullets).toHaveLength(0)
+  })
+
+  it('raises a safety note from the running partial, before the sentence ends', () => {
+    const s = visit()
+    s.preview('I took ibuprofen a few')
+    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+  })
+
+  it('does not act early on anything that is not urgent', () => {
+    const s = visit()
+    s.preview('I took paracetamol')
+    expect(s.state().suggestion).toBeUndefined()
+    s.hear('patient', 'I took paracetamol for a headache.', 5)
+    expect(s.coded.some(c => c.text === 'Paracetamol (said)')).toBe(true)
+  })
+
+  it('does not treat an allergy or a refusal as taking a medicine', () => {
+    const s = visit()
+    s.hear('patient', "I never take ibuprofen, and I'm allergic to penicillin.", 5)
+    expect(s.state().suggestion?.verb).not.toBe('Note')
+  })
+})
+
+describe('memory', () => {
+  it('shows the last visit in the brief', () => {
+    const s = new Session()
+    sessions.push(s)
+    const rows = s.state().brief!.rows
+    expect(rows.at(-1)).toEqual(['Last visit', '12 Nov · BP 152/94 · amlodipine started'])
+  })
+})
+
+describe('codes', () => {
+  it('labels each code with its own lens line', () => {
+    const s = visit()
+    s.hear('patient', 'It gets worse when I climb the stairs, and I feel dizzy.', 5)
+    expect(s.coded.find(c => c.code === 'R42')?.text).toBe('Dizzy spells')
   })
 })

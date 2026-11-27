@@ -16,6 +16,8 @@ export interface VisitFacts {
   tags: Map<string, Mention>
   prescribingAt?: number
   doctor: Mention[]
+  /** Learned per doctor: checklist questions they keep dismissing come later (safety notes never do). */
+  askDelay?: Record<string, number>
 }
 
 export interface Candidate {
@@ -124,7 +126,7 @@ export function candidates(f: VisitFacts): Candidate[] {
     else trigger = f.tags.get(a.after)?.at
     if (trigger === undefined) continue
     if (a.noRecord === 'allergies' && f.record.allergies.length) continue
-    const due = trigger + a.delay
+    const due = trigger + a.delay + (f.askDelay?.[a.id] ?? 0)
     if (f.now < due) continue
     if (f.doctor.some(d => a.asked.some(k => d.quote.toLowerCase().includes(k)))) continue
     out.push({

@@ -51,6 +51,24 @@ PROMPT = (
     "amoxicillin, clarithromycin, methotrexate, lithium, digoxin, amiodarone, Panadol, Brufen. "
     "Symptoms: chest tightness, shortness of breath, palpitations, dizziness, nausea."
 )
+PROMPT_FILE = os.environ.get("STT_PROMPT_FILE", "")
+_extra = {"mtime": 0.0, "text": ""}
+
+
+def prompt():
+    """The base prompt plus what the server knows about this visit (patient's medicines, doctor's words)."""
+    if PROMPT_FILE:
+        try:
+            m = os.path.getmtime(PROMPT_FILE)
+            if m != _extra["mtime"]:
+                with open(PROMPT_FILE, encoding="utf-8") as f:
+                    _extra["text"] = f.read().strip()[:400]
+                _extra["mtime"] = m
+        except OSError:
+            pass
+    return (_extra["text"] + " " + PROMPT).strip() if _extra["text"] else PROMPT
+
+
 HALLUCINATIONS = {"thank you.", "thanks for watching!", "thank you for watching.", "you", ".", "bye.", "okay."}
 
 
@@ -77,7 +95,7 @@ def transcribe(audio: np.ndarray, final: bool):
         audio,
         language=LANG,
         beam_size=3 if final else 1,
-        initial_prompt=PROMPT,
+        initial_prompt=prompt(),
         condition_on_previous_text=False,
         without_timestamps=True,
         vad_filter=False,

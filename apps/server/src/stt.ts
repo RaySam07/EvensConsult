@@ -3,6 +3,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { resolve } from 'node:path'
 import { repoRoot } from './engine/rules'
+import { STT_PROMPT_FILE } from './session'
 
 export interface SttEvents {
   ready(info: { model: string; device: string }): void
@@ -23,7 +24,7 @@ export class Stt {
   private start() {
     const python = process.env.STT_PYTHON ?? 'python'
     const proc = spawn(python, ['-u', resolve(repoRoot, 'apps/stt/worker.py')], {
-      env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8', STT_PROMPT_FILE },
     })
     this.proc = proc
     createInterface({ input: proc.stdout }).on('line', line => {

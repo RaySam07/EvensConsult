@@ -1,8 +1,20 @@
 // One consultation, from brief to sent. The glasses only draw what this emits.
-import type { Bullet, Coded, Gesture, LensState, MenuAction, Screen, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
-import { Extractor, SYMPTOM_TAGS, type Speaker } from './engine/extract'
+//
+// Three loops keep it right:
+//   recalibration  every sentence is corrected before it is read (learned fixes, sounds-like medicines),
+//                  and a doctor's edit rebuilds the whole visit from the corrected transcript
+//   memory         the patient's past visits feed the brief and the lens; the visit is written at close;
+//                  the doctor's fixes and habits are kept between visits
+//   instant        a safety note can fire from the live partial, before the sentence ends
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import type { Bullet, Coded, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
-import { drugById, loadVisit, patients, terminology, type Patient } from './engine/rules'
+import { askRules, drugById, loadVisit, patients, repoRoot, terminology, type Patient } from './engine/rules'
+import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
+import { Memory, shortDate } from './memory'
+import { buildOutputs } from './outputs'
 
 const DOCTOR_LINE =
   /\?\s*$|^(so|okay|ok|right|alright|good)\b[, ]|^(let's|let me|i'd like|i would like|i will|i'll|we'll|we will|you should|please|take|stop|come back|your (blood pressure|bp|pulse|heart rate)|have you|do you|does it|did you|are you|is it|any|how|when|where|what|which|can you)\b/i
@@ -11,9 +23,14 @@ const DOCTOR_LINE =
 export function guessSpeaker(text: string): Speaker {
   return DOCTOR_LINE.test(text.trim()) ? 'doctor' : 'patient'
 }
-import { buildOutputs } from './outputs'
 
 type Listener = (msg: ServerMsg) => void
+
+/** Shared across visits: the doctor's memory outlives any one patient. */
+export const memory = new Memory()
+
+/** The prompt file the Whisper worker re-reads: this patient's medicines and the doctor's own words. */
+export const STT_PROMPT_FILE = resolve(repoRoot, '.local/stt-prompt.txt')
 
 export class Session {
   screen: Screen = 'brief'
@@ -29,6 +46,7 @@ export class Session {
   private extractor = new Extractor()
   private facts!: VisitFacts
   private handled = new Set<string>()
+  private shown = new Set<string>()
   private current?: Candidate
   private startedAt = 0
   private speed = 1
@@ -41,6 +59,10 @@ export class Session {
   speaker: SpeakerMode = (process.env.SPEAKER as SpeakerMode) || 'auto'
   coded: Coded[] = []
   private symptomText = new Map<string, string>()
+  private symptomBullet?: string // id of the bullet a "more like a week" revises
+  private struck = new Set<string>()
+  private provisional = new Set<string>() // drug ids seen only in a partial so far
+  private lexicon = new Lexicon()
 
   constructor(private opts: { replay?: string; speed?: number } = {}) {
     this.reset()
@@ -49,8 +71,9 @@ export class Session {
   on(fn: Listener) {
     this.listeners.add(fn)
     fn({ type: 'state', state: this.state() })
+    fn({ type: 'memory', memory: this.memoryView() })
     if (this.coded.length) fn({ type: 'coded', items: this.coded })
-    for (const u of this.utterances.slice(-6)) fn({ type: 'utterance', utterance: u })
+    if (this.utterances.length) fn({ type: 'transcript', utterances: this.utterances })
     if (this.outputs) fn({ type: 'outputs', outputs: this.outputs })
     return () => this.listeners.delete(fn)
   }
@@ -68,20 +91,37 @@ export class Session {
     this.patient = patients.find(p => p.id === patientId) ?? this.patient ?? patients[0]
     this.screen = 'brief'
     this.utterances = []
+    this.outputs = undefined
+    this.replayName = undefined
+    this.handled.clear()
+    this.shown.clear()
+    this.struck.clear()
+    this.current = undefined
+    this.pausedTotal = 0
+    this.lexicon = new Lexicon([...memory.doctor.terms])
+    this.clearFacts()
+    this.writeSttPrompt()
+    this.emit({ type: 'memory', memory: this.memoryView() })
+  }
+
+  /** Everything derived from the transcript. Rebuilt from scratch after a correction. */
+  private clearFacts() {
     this.bullets = []
     this.plans = []
     this.orders = []
     this.obs = []
     this.followup = undefined
-    this.outputs = undefined
     this.extractor = new Extractor()
     this.coded = []
     this.symptomText.clear()
-    this.replayName = undefined
-    this.handled.clear()
-    this.current = undefined
-    this.pausedTotal = 0
+    this.symptomBullet = undefined
+    this.provisional.clear()
     const recDrugs = this.patient.medicines.map(m => drugById.get(m.drug)).filter(Boolean) as VisitFacts['record']['drugs']
+    const askDelay: Record<string, number> = {}
+    for (const a of askRules) {
+      const h = memory.doctor.habits[a.id]
+      if (h && h.dismissed > h.acted) askDelay[a.id] = Math.min(60, (h.dismissed - h.acted) * 15)
+    }
     this.facts = {
       now: 0,
       record: {
@@ -92,6 +132,7 @@ export class Session {
       spokenDrugs: new Map(),
       tags: new Map(),
       doctor: [],
+      askDelay,
     }
   }
 
@@ -131,39 +172,144 @@ export class Session {
     this.push()
   }
 
+  private recordNames() {
+    return this.patient.medicines.flatMap(m => drugById.get(m.drug)?.names ?? [m.drug])
+  }
+
   /** Feed one finished sentence (from live speech-to-text or a replay). */
   hear(speaker: Speaker, text: string, at = this.elapsed()) {
     if (this.screen === 'paused' || this.screen === 'sent' || this.screen === 'brief') return
-    const u: Utterance = { speaker, text, at }
+    const r = recalibrate(text, { lexicon: this.lexicon, learned: memory.doctor.corrections, record: this.recordNames() })
+    const u: Utterance = { id: this.utterances.length, speaker, text: r.text, at, ...(r.fixes.length ? { heard: text, fixes: r.fixes } : {}) }
     this.utterances.push(u)
     this.emit({ type: 'utterance', utterance: u })
+    this.absorb(u)
+    this.recode()
+    this.evaluate()
+    this.push()
+  }
+
+  /** Read one corrected sentence into the visit's facts and the lens. */
+  private absorb(u: Utterance) {
+    const { speaker, text, at } = u
     const x = this.extractor.run(text, speaker)
-    for (const d of x.drugs) if (!this.facts.spokenDrugs.has(d.id)) this.facts.spokenDrugs.set(d.id, { drug: d, quote: text, at })
+    for (const d of x.drugs) {
+      if (!this.facts.spokenDrugs.has(d.id) || this.provisional.has(d.id)) {
+        this.facts.spokenDrugs.set(d.id, { drug: d, quote: text, at: this.provisional.has(d.id) ? this.facts.spokenDrugs.get(d.id)!.at : at })
+        this.provisional.delete(d.id)
+      }
+    }
     if (speaker === 'doctor') {
       this.facts.doctor.push({ quote: text, at })
       this.plans.push(...x.plans.filter(p => !this.plans.includes(p)))
       this.orders.push(...x.orders.filter(o => !this.orders.includes(o)))
-      this.obs.push(...x.obs.filter(o => !this.obs.includes(o)))
+      for (const o of x.obs.filter(o => !this.obs.includes(o))) {
+        this.obs.push(o)
+        // memory on the lens: today's reading next to the last one on file
+        const before = o.startsWith('BP ') ? memory.lastBp(this.patient.id) : undefined
+        if (before) this.addBullet(`${o} · was ${before.value}`)
+      }
       if (x.followup) this.followup = x.followup
       if (x.prescribing && this.facts.prescribingAt === undefined) this.facts.prescribingAt = at
-    } else {
-      for (const t of x.tags) if (!this.facts.tags.has(t)) this.facts.tags.set(t, { quote: text, at })
-      for (const b of x.bullets) {
-        if (this.bullets.some(e => e.text === b)) continue
-        this.bullets.push({ id: `b${this.bullets.length + 1}`, text: b })
-        const tag = x.tags.find(t => SYMPTOM_TAGS.has(t) && !this.symptomText.has(t))
-        if (tag) this.symptomText.set(tag, b)
+      return
+    }
+    for (const t of x.tags) if (!this.facts.tags.has(t)) this.facts.tags.set(t, { quote: text, at })
+    for (const b of x.bullets) {
+      const id = this.addBullet(b)
+      const tag = x.tags.find(t => SYMPTOM_TAGS.has(t) && !this.symptomText.has(t) && lineIsAbout(t, b))
+      if (tag && id) {
+        this.symptomText.set(tag, b)
+        this.symptomBullet = id
       }
     }
-    this.recode()
-    this.evaluate()
-    this.push()
+    // "Actually, more like a week": revise the line in place instead of adding a new one
+    if (x.revise && this.symptomBullet) {
+      const bl = this.bullets.find(b => b.id === this.symptomBullet)
+      if (bl) {
+        const old = bl.text
+        bl.text = `${bl.text.split(' · ')[0]} · ${x.revise.duration}`
+        for (const [k, v] of this.symptomText) if (v === old) this.symptomText.set(k, bl.text)
+      }
+    }
+  }
+
+  private addBullet(text: string): string | undefined {
+    if (this.struck.has(text) || this.bullets.some(e => e.text === text)) return
+    const id = `b${this.bullets.length + 1}`
+    this.bullets.push({ id, text })
+    return id
   }
 
   /** A finished sentence from live speech: decide whose it is, then hear it. */
   heardLive(text: string) {
     const who: Speaker = this.speaker === 'auto' ? guessSpeaker(text) : this.speaker
     this.hear(who, text)
+  }
+
+  /**
+   * Instant: the running guess while someone is still talking. Only a medicine named outright can
+   * act early, and only to raise a safety note; the finished sentence confirms or replaces it.
+   */
+  preview(partial: string) {
+    if (!this.listening) return
+    const r = recalibrate(partial, { lexicon: this.lexicon, learned: memory.doctor.corrections, record: this.recordNames() })
+    const lower = r.text.toLowerCase()
+    const found = findDrugs(lower).filter(d => !this.facts.spokenDrugs.has(d.id))
+    if (!found.length || /\b(never|don't|do not|not|allergic|allergy)\b/.test(lower)) return
+    const before = this.current?.id
+    for (const d of found) {
+      this.facts.spokenDrugs.set(d.id, { drug: d, quote: r.text, at: this.elapsed() })
+      this.provisional.add(d.id)
+    }
+    this.evaluate()
+    if (this.current?.id !== before && this.current?.verb === 'Note') this.push()
+    else {
+      // nothing urgent: forget it, the final sentence decides
+      for (const d of found) {
+        this.facts.spokenDrugs.delete(d.id)
+        this.provisional.delete(d.id)
+      }
+      this.evaluate()
+    }
+  }
+
+  /** The doctor fixes a line (words or who said it). The visit is re-read from the corrected transcript. */
+  correct(index: number, change: { text?: string; speaker?: Speaker }) {
+    const u = this.utterances[index]
+    if (!u) return
+    if (change.text !== undefined && change.text.trim() && change.text.trim() !== u.text) {
+      const next = change.text.trim()
+      const learned = learnFromEdit(u.text, next)
+      for (const l of learned) {
+        memory.learn(l.heard, l.correct)
+        for (const w of l.correct.split(/\s+/)) this.lexicon.add(w)
+      }
+      u.heard ??= u.text
+      u.fixes = [...(u.fixes ?? []), ...learned.map(l => ({ from: l.heard, to: l.correct, why: 'doctor' }) as TranscriptFix)]
+      u.text = next
+      this.writeSttPrompt()
+      this.emit({ type: 'memory', memory: this.memoryView() })
+    }
+    if (change.speaker && change.speaker !== u.speaker) u.speaker = change.speaker
+    this.rebuild()
+  }
+
+  /** Strike the newest line on the lens: it was wrong, and it stays gone for this visit. */
+  strike() {
+    const last = this.bullets.at(-1)
+    if (!last || !this.listening) return
+    this.struck.add(last.text)
+    this.bullets.pop()
+    this.push()
+  }
+
+  private rebuild() {
+    this.clearFacts()
+    for (const u of this.utterances) this.absorb(u)
+    this.recode()
+    this.evaluate()
+    this.emit({ type: 'transcript', utterances: this.utterances })
+    this.push()
   }
 
   setSpeaker(mode: SpeakerMode) {
@@ -182,7 +328,8 @@ export class Session {
       if (c) items.push({ text: this.symptomText.get(tag) ?? c.name, system: 'ICD-10-CM', code: c.code, name: c.name })
     }
     const seen = new Set<string>()
-    const meds = [...this.patient.medicines.map(m => ({ id: m.drug, text: `${m.text} (record)` })), ...[...this.facts.spokenDrugs.values()].map(m => ({ id: m.drug.id, text: `${m.drug.label} (said)` }))]
+    const said = [...this.facts.spokenDrugs.entries()].filter(([id]) => !this.provisional.has(id)).map(([, m]) => m)
+    const meds = [...this.patient.medicines.map(m => ({ id: m.drug, text: `${m.text} (record)` })), ...said.map(m => ({ id: m.drug.id, text: `${m.drug.label} (said)` }))]
     for (const m of meds) {
       if (seen.has(m.id)) continue
       seen.add(m.id)
@@ -201,6 +348,7 @@ export class Session {
     const next = choose(pending, this.current)
     if (this.current && next?.id !== this.current.id && this.screen === 'basis') this.screen = 'listen'
     this.current = next
+    if (next) this.shown.add(next.id)
   }
 
   private tick() {
@@ -247,6 +395,7 @@ export class Session {
     else if (a === 'why' && this.current && this.screen === 'listen') this.go('basis')
     else if (a === 'pause') this.screen === 'paused' ? this.resume() : this.pause()
     else if (a === 'end') this.toClose()
+    else if (a === 'strike') this.strike()
   }
 
   private handle() {
@@ -286,9 +435,33 @@ export class Session {
   private send() {
     this.outputs = buildOutputs(this)
     this.emit({ type: 'outputs', outputs: this.outputs })
+    this.remember()
     this.clearTimers()
     this.screen = 'sent'
     this.push()
+  }
+
+  /** At close: write the visit to the patient's memory, and learn how this doctor handles suggestions. */
+  private remember() {
+    memory.addVisit(this.patient.id, {
+      date: new Date().toISOString().slice(0, 10),
+      reason: this.patient.reason,
+      said: this.bullets.filter(b => !/ · was /.test(b.text)).map(b => b.text),
+      obs: [...this.obs],
+      plans: [...this.plans],
+      orders: [...this.orders],
+      followup: this.followup,
+    })
+    for (const a of askRules) {
+      if (![...this.shown].includes(a.id)) continue
+      const h = memory.habit(a.id)
+      h.shown++
+      const asked = this.facts.doctor.some(d => a.asked.some(k => d.quote.toLowerCase().includes(k)))
+      if (asked) h.acted++
+      else if (this.handled.has(a.id)) h.dismissed++
+    }
+    memory.saveDoctor()
+    this.emit({ type: 'memory', memory: this.memoryView() })
   }
 
   private clearTimers() {
@@ -299,21 +472,63 @@ export class Session {
     this.startedAt = 0
   }
 
+  /** One short line for the brief: when, the reading, what changed. */
+  private lastVisitLine(): string | undefined {
+    const v = memory.lastVisit(this.patient.id)
+    if (!v) return
+    const started = v.plans.find(p => /^start /i.test(p))
+    return [shortDate(v.date), v.obs.find(o => o.startsWith('BP ')), started ? started.replace(/^start /i, '').replace(/ \d+\s*mg.*$/i, '') + ' started' : v.plans[0]].filter(Boolean).join(' · ')
+  }
+
+  memoryView(): MemoryView {
+    return {
+      patient: this.patient.name,
+      visits: memory
+        .patient(this.patient.id)
+        .visits.slice(-5)
+        .reverse()
+        .map(v => ({ date: shortDate(v.date), line: [v.reason, ...v.obs, ...v.plans].filter(Boolean).join(' · ') })),
+      learned: memory.doctor.corrections.slice(-12).reverse(),
+    }
+  }
+
+  /** Tell Whisper which words to expect: this patient's medicines and allergies, and the doctor's own words. */
+  private writeSttPrompt() {
+    if (process.env.MEMORY === 'off') return
+    const meds = this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug)
+    const extra = [
+      `This patient takes ${meds.join(', ')}.`,
+      this.patient.allergies.length ? `Allergic to ${this.patient.allergies.join(', ')}.` : '',
+      memory.doctor.terms.length ? `Also: ${memory.doctor.terms.slice(-20).join(', ')}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+    try {
+      mkdirSync(dirname(STT_PROMPT_FILE), { recursive: true })
+      writeFileSync(STT_PROMPT_FILE, extra)
+    } catch {
+      /* the worker keeps its default prompt */
+    }
+  }
+
   state(): LensState {
     const s: LensState = { screen: this.screen, status: '', clock: clock(this.elapsed()), bullets: this.bullets.slice(-3) }
     switch (this.screen) {
-      case 'brief':
+      case 'brief': {
         s.status = 'Next patient'
         s.clock = this.patient.slot
+        const last = this.lastVisitLine()
         s.brief = {
           name: `${this.patient.name}, ${this.patient.age}`,
           rows: [
             ['Reason', this.patient.reason],
             ['Medicines', this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug).join(' · ')],
             ['Allergy', this.patient.allergies.length ? this.patient.allergies.map(a => a[0].toUpperCase() + a.slice(1)).join(', ') : 'None recorded'],
+            ...(last ? [['Last visit', last] as [string, string]] : []),
           ],
         }
         break
+      }
       case 'listen':
         s.status = '● Listening'
         s.suggestion = this.current && { id: this.current.id, verb: this.current.verb, text: this.current.text, basis: this.current.basis }

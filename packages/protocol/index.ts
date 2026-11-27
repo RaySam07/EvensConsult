@@ -49,7 +49,7 @@ export interface LensState {
 
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'long' | 'long_release'
 
-export type MenuAction = 'why' | 'pause' | 'end' | 'start'
+export type MenuAction = 'why' | 'pause' | 'end' | 'start' | 'strike'
 
 export type SpeakerMode = 'patient' | 'doctor' | 'auto'
 
@@ -75,11 +75,28 @@ export type ClientMsg =
   | { type: 'menu'; action: MenuAction }
   | { type: 'consent'; ok: boolean; language: string }
   | { type: 'replay'; visit: string; speed?: number }
+  | { type: 'correct'; index: number; text?: string; speaker?: 'doctor' | 'patient' }
+  | { type: 'strike' }
+
+export interface TranscriptFix {
+  from: string
+  to: string
+  why: 'learned' | 'sounds-like' | 'doctor'
+}
 
 export interface Utterance {
+  id?: number
   speaker: 'doctor' | 'patient'
-  text: string
+  text: string // after recalibration
   at: number // seconds since the visit started
+  heard?: string // what speech-to-text produced, when it was corrected
+  fixes?: TranscriptFix[]
+}
+
+export interface MemoryView {
+  patient: string
+  visits: { date: string; line: string }[]
+  learned: { heard: string; correct: string; count: number }[]
 }
 
 export interface VisitOutputs {
@@ -95,5 +112,7 @@ export type ServerMsg =
   | { type: 'hearing'; speaking: boolean; partial?: string }
   | { type: 'coded'; items: Coded[] }
   | { type: 'utterance'; utterance: Utterance }
+  | { type: 'transcript'; utterances: Utterance[] }
+  | { type: 'memory'; memory: MemoryView }
   | { type: 'outputs'; outputs: VisitOutputs }
   | { type: 'error'; message: string }

@@ -1,0 +1,19 @@
+{
+  "_about": "The Menon visit as a weak speech-to-text might hear it: medicine names split or misspelled. Same expected lens as menon.json.",
+  "patient": "menon",
+  "utterances": [
+    { "at": 2, "speaker": "doctor", "text": "Good morning Mr Menon, what brings you in today?" },
+    { "at": 6, "speaker": "patient", "text": "I've had this tightness in my chest for about three days." },
+    { "at": 12, "speaker": "doctor", "text": "When do you notice it most?" },
+    { "at": 15, "speaker": "patient", "text": "Mostly when I climb the stairs at home. It gets worse on the stairs." },
+    { "at": 21, "speaker": "patient", "text": "If I sit down and rest, it eases after a few minutes." },
+    { "at": 27, "speaker": "doctor", "text": "Does the pain go into your arm or your jaw? And any shortness of breath?" },
+    { "at": 31, "speaker": "patient", "text": "No, it stays in the middle of my chest. My breathing is fine." },
+    { "at": 36, "speaker": "doctor", "text": "Are you taking anything for it?" },
+    { "at": 40, "speaker": "patient", "text": "I took ibu profane a few times this week for the pain." },
+    { "at": 49, "speaker": "doctor", "text": "Okay. Because you're on war farin, please stop the ibuprofen. Take para set a mall instead if you need something." },
+    { "at": 57, "speaker": "doctor", "text": "Your blood pressure is 138 over 86. I'd like an ECG today." },
+    { "at": 63, "speaker": "doctor", "text": "Come back on Tuesday morning and we'll go through the results." },
+    { "at": 68, "speaker": "patient", "text": "Thank you, doctor." }
+  ]
+}

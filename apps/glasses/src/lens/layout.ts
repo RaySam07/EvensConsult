@@ -26,7 +26,7 @@ export interface PageSpec {
   menu?: MenuSpec[]
 }
 
-export const MENU_IDS = { why: 1, pause: 2, end: 3, start: 4 } as const
+export const MENU_IDS = { why: 1, pause: 2, end: 3, start: 4, strike: 5 } as const
 
 const EMPTY = ' '
 
@@ -68,6 +68,7 @@ export function layout(s: LensState): PageSpec {
       const g = s.suggestion
       const menu = [
         ...(g ? [{ name: g.verb === 'Note' ? 'Why this note' : g.verb === 'Check' ? 'Why this check' : 'Why this question', id: MENU_IDS.why }] : []),
+        ...(s.bullets.length ? [{ name: 'Strike last line', id: MENU_IDS.strike }] : []),
         { name: 'Pause listening', id: MENU_IDS.pause },
         { name: 'End visit', id: MENU_IDS.end },
       ]

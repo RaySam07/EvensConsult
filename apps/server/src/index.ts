@@ -26,7 +26,11 @@ const stt = STT_ON
   ? new Stt({
       ready: () => broadcast({ type: 'live', info: info() }),
       speech: () => session.listening && broadcast({ type: 'hearing', speaking: true }),
-      partial: text => session.listening && broadcast({ type: 'hearing', speaking: true, partial: text }),
+      partial: text => {
+        if (!session.listening) return
+        broadcast({ type: 'hearing', speaking: true, partial: text })
+        session.preview(text)
+      },
       final: (text, ms) => {
         if (!session.listening) return
         if (process.env.DEBUG_INPUT) console.log(`heard (${ms} ms): ${text}`)
@@ -90,6 +94,12 @@ wss.on('connection', (ws: WebSocket) => {
         break
       case 'replay':
         session.replay(msg.visit, msg.speed ?? 1)
+        break
+      case 'correct':
+        session.correct(msg.index, { text: msg.text, speaker: msg.speaker })
+        break
+      case 'strike':
+        session.strike()
         break
       case 'speaker':
         session.setSpeaker(msg.mode)

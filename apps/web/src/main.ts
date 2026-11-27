@@ -1,7 +1,7 @@
 // Consult Studio: the working dashboard. Speak to Consult in the browser, watch the G2 lens,
 // see what was heard, how it was coded, and what one tap wrote.
 import './style.css'
-import type { ClientMsg, Coded, LensState, LiveInfo, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { ClientMsg, Coded, LensState, LiveInfo, MemoryView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
 const SCREENS: Record<string, string> = {
@@ -63,6 +63,9 @@ let live: LiveInfo = { stt: 'loading', speaker: 'auto', replay: false }
 let coded: Coded[] = []
 let outputs: VisitOutputs | undefined
 let said: Utterance[] = []
+let mem: MemoryView | undefined
+let editing: number | undefined
+let lastTranscript = ''
 let partial = ''
 let patient = ''
 let speaking = false
@@ -103,9 +106,18 @@ function connect() {
         speaking = m.speaking
         partial = m.partial ?? (m.speaking ? partial : '')
         break
-      case 'utterance':
-        said.push(m.utterance)
+      case 'utterance': {
+        const i = said.findIndex(u => u.id !== undefined && u.id === m.utterance.id)
+        if (i >= 0) said[i] = m.utterance
+        else said.push(m.utterance)
         partial = ''
+        break
+      }
+      case 'transcript':
+        said = m.utterances
+        break
+      case 'memory':
+        mem = m.memory
         break
       case 'coded':
         coded = m.items
@@ -178,6 +190,7 @@ function controls(): Btn[] {
     case 'listen':
       return [
         ...(state.suggestion ? [{ label: 'Handled', primary: true, act: g({ type: 'gesture', gesture: 'tap' }) }, { label: 'Why?', act: g({ type: 'gesture', gesture: 'down' }) }] : []),
+        ...(state.bullets.length ? [{ label: 'Strike last line', act: g({ type: 'strike' }) }] : []),
         { label: 'Pause', act: g({ type: 'menu', action: 'pause' }) },
         { label: 'End visit', act: g({ type: 'menu', action: 'end' }) },
       ]
@@ -255,18 +268,49 @@ function renderUnderstood() {
         : `<span>No suggestion on the lens. Consult stays quiet until something matters.</span>`}
     </div>
     <div class="sec"><h3>Findings · ICD-10-CM</h3>${rows(symptoms)}</div>
-    <div class="sec"><h3>Medicines · RxNorm</h3>${rows(meds, true)}</div>`
+    <div class="sec"><h3>Medicines · RxNorm</h3>${rows(meds, true)}</div>
+    <div class="sec"><h3>Remembered · ${esc(mem?.patient ?? '')}</h3>${
+      mem?.visits.length
+        ? mem.visits.map(v => `<div class="row"><div>${esc(v.line)}</div><span class="code">${esc(v.date)}</span></div>`).join('')
+        : `<div class="empty">No past visits yet.</div>`
+    }</div>
+    <div class="sec"><h3>Learned from your fixes</h3>${
+      mem?.learned.length
+        ? mem.learned.map(l => `<div class="row"><div><s>${esc(l.heard)}</s> → ${esc(l.correct)}</div><span class="code">×${l.count}</span></div>`).join('')
+        : `<div class="empty">Click any transcript line to fix it. Consult remembers the fix next time.</div>`
+    }</div>`
+}
+
+/** Show the words Consult corrected by itself or learned, with what was actually heard on hover. */
+function marked(u: Utterance) {
+  let html = esc(u.text)
+  for (const f of u.fixes ?? []) {
+    const to = esc(f.to)
+    const tip = f.why === 'doctor' ? 'You fixed this' : f.why === 'learned' ? `Learned fix · heard “${f.from}”` : `Sounds like · heard “${f.from}”`
+    html = html.replace(to, `<mark title="${esc(tip)}">${to}</mark>`)
+  }
+  return html
 }
 
 // ---------- transcript ----------
 function renderTranscript() {
   const list = $('tlist')
   const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40
-  list.innerHTML =
-    said.map(u => `<div class="u ${u.speaker}"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><p>${esc(u.text)}</p></div>`).join('') +
+  if (editing !== undefined && list.querySelector('.u.edit')) return // don't wipe a line being fixed
+  const html =
+    said
+      .map((u, i) =>
+        editing === i
+          ? `<div class="u ${u.speaker} edit" data-i="${i}"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><div class="fix"><textarea rows="2">${esc(u.text)}</textarea><div class="fixbar"><button type="button" data-save>Save fix</button><button type="button" data-flip>Said by ${u.speaker === 'doctor' ? 'patient' : 'doctor'}</button><button type="button" data-cancel>Cancel</button></div></div></div>`
+          : `<div class="u ${u.speaker}" data-i="${i}" tabindex="0" title="Click to fix this line"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><p>${marked(u)}</p></div>`,
+      )
+      .join('') +
     (partial ? `<div class="u partial"><span class="who">hearing</span><p>${esc(partial)}</p></div>` : '') +
     (!said.length && !partial ? `<div class="empty">Start the visit and speak, or play the sample visit. Every sentence lands here as it is heard.</div>` : '')
   $('tcount').textContent = said.length ? `${said.length} lines` : ''
+  if (html === lastTranscript) return // the lens clock ticks every second; the transcript only redraws when it changes
+  lastTranscript = html
+  list.innerHTML = html
   if (atEnd) list.scrollTop = list.scrollHeight
 }
 
@@ -306,7 +350,7 @@ function render() {
   $('screenName').textContent = SCREENS[state.screen] ?? ''
   $('vclock').textContent = state.clock || '00:00'
   if (state.brief?.name) patient = state.brief.name
-  $('visit').textContent = state.screen === 'idle' ? '' : patient || 'Visit in progress'
+  $('visit').textContent = state.screen === 'idle' ? '' : patient || mem?.patient || 'Visit in progress'
   $('hud').innerHTML = hud(state)
   $('engine').textContent =
     live.stt === 'ready' ? `Whisper large-v3-turbo · ${live.device === 'cuda' ? 'GPU' : 'this computer'} · no audio kept` : live.stt === 'loading' ? 'Loading Whisper…' : 'Speech-to-text off'
@@ -321,6 +365,27 @@ function render() {
   $('micText').textContent = mic.on ? 'Mic on' : 'Mic off'
   m.setAttribute('aria-pressed', String(mic.on))
 }
+
+// ---------- fixing a line: words or speaker ----------
+$('tlist').addEventListener('click', e => {
+  const t = e.target as HTMLElement
+  const row = t.closest<HTMLElement>('.u[data-i]')
+  if (!row) return
+  const i = Number(row.dataset.i)
+  const u = said[i]
+  if (t.closest('[data-save]')) {
+    const text = row.querySelector('textarea')!.value
+    editing = undefined
+    send({ type: 'correct', index: u.id ?? i, text })
+  } else if (t.closest('[data-flip]')) {
+    editing = undefined
+    send({ type: 'correct', index: u.id ?? i, speaker: u.speaker === 'doctor' ? 'patient' : 'doctor' })
+  } else if (t.closest('[data-cancel]')) editing = undefined
+  else if (editing === undefined) editing = i
+  else return
+  renderTranscript()
+  row.ownerDocument.querySelector<HTMLTextAreaElement>('.u.edit textarea')?.focus()
+})
 
 $('mic').onclick = async () => {
   if (mic.on) mic.stop()

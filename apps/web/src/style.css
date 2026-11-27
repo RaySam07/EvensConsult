@@ -144,3 +144,15 @@ h2, h3, h4 { font-weight: 300; margin: 0; }
   .tile { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- recalibration: fixing a line ---------- */
+.u[data-i]:not(.edit) { cursor: text; transition: background 0.15s; }
+.u[data-i]:not(.edit):hover { background: var(--mist); }
+.u mark { background: #e9f9e6; color: inherit; border-bottom: 1px solid #56d14a; padding: 0 1px; }
+.u.edit { background: var(--mist); }
+.fix { display: flex; flex-direction: column; gap: 8px; }
+.fix textarea { width: 100%; resize: vertical; padding: 8px 10px; border: 1px solid var(--ink); background: #fff; font: inherit; font-size: 15.5px; line-height: 1.45; }
+.fixbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.fixbar button { height: 32px; padding: 0 12px; border: 1px solid var(--ink); background: #fff; font-size: 13.5px; }
+.fixbar button[data-save] { background: var(--ink); color: #fff; }
+.row s { color: var(--mute); }

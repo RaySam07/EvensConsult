@@ -16,6 +16,8 @@ export interface Extraction {
   followup?: string
   prescribing: boolean
   question: boolean
+  /** "Actually it's been more like a week": a new duration for the last symptom, not a new symptom. */
+  revise?: { duration: string }
 }
 
 export const SYMPTOM_TAGS = new Set([
@@ -58,6 +60,14 @@ const LABEL: Record<string, string> = {
   neck_stiffness: 'Stiff neck', self_harm: 'Mentions self-harm', abdominal_pain: 'Stomach pain', rash: 'Rash',
 }
 
+/** Which symptom a lens line is about, so codes carry the right words. */
+export function lineIsAbout(tag: string, line: string): boolean {
+  if (tag === 'chest_pain') return /^Chest\b/.test(line)
+  if (tag === 'headache') return /headache/i.test(line)
+  const label = LABEL[tag]
+  return !!label && line.startsWith(label)
+}
+
 const NEGATION = /\b(no|not|never|don't|doesn't|didn't|haven't|hasn't|isn't|wasn't|nothing|none|without)\b/
 const NUMBERS: Record<string, string> = {
   one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
@@ -90,6 +100,14 @@ export function findDrugs(text: string): Drug[] {
   return found
 }
 
+/** "I never take ibuprofen", "I'm allergic to penicillin": mentioned, but not taken. */
+function notTaken(lower: string, d: Drug): boolean {
+  const name = d.names.find(n => lower.includes(n))
+  if (!name) return false
+  const before = lower.slice(Math.max(0, lower.indexOf(name) - 28), lower.indexOf(name))
+  return /\b(never|don't|do not|haven't|have not|didn't|did not|not|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+}
+
 function clauses(text: string): string[] {
   return text
     .toLowerCase()
@@ -106,7 +124,7 @@ export class Extractor {
   run(text: string, speaker: Speaker): Extraction {
     const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, question: false }
     const lower = text.toLowerCase()
-    out.drugs = findDrugs(lower)
+    out.drugs = findDrugs(lower).filter(d => !notTaken(lower, d))
 
     if (speaker === 'doctor') {
       this.doctor(lower, out)
@@ -156,6 +174,18 @@ export class Extractor {
     for (const t of out.negated) {
       if (t === 'radiation_arm_jaw') out.bullets.push('No spread to arm or jaw')
       else if (t === 'breathless') out.bullets.push('Breathing fine')
+    }
+    if (!out.tags.some(t => SYMPTOM_TAGS.has(t))) {
+      const d = duration(lower) ?? lower.match(/\b(?:more like|about|nearly|almost|over|it's been|its been|been)\s+(?:a\s+)?(\w+)\s+(days?|weeks?|months?)\b/)?.slice(1).join(' ')
+      const norm = d && !/^\d|^(a|one|two|three|four|five|six|seven|eight|nine|ten|couple)\b/.test(d) ? undefined : d
+      if (norm && /\b(actually|more like|sorry|no wait|wait|correction|i mean|it's been|its been|been going on)\b/.test(lower)) {
+        const m = norm.match(/^(\w+)\s+(\w+)/)
+        if (m) {
+          const n = NUMBERS[m[1]] ?? m[1]
+          const unit = m[2].replace(/s$/, '')
+          if (/^\d+$/.test(n)) out.revise = { duration: `${n} ${unit}${n === '1' ? '' : 's'}` }
+        }
+      }
     }
     out.negated = [...new Set(out.negated)]
     out.tags = [...new Set(out.tags)]

@@ -13,6 +13,7 @@ const MENU: Record<number, MenuAction> = {
   [MENU_IDS.pause]: 'pause',
   [MENU_IDS.end]: 'end',
   [MENU_IDS.start]: 'start',
+  [MENU_IDS.strike]: 'strike',
 }
 
 let link: Link | undefined
