@@ -19,7 +19,7 @@ function xml(s) {
 }
 
 function slideSvg({ kicker, title, lines = [], foot = '' }) {
-  const lineEls = lines.map((line, i) => `<text x="96" y="${405 + i * 55}" fill="#cfe9dc" font-family="DejaVu Sans" font-size="34" font-weight="400">${xml(line)}</text>`).join('\n  ')
+  const lineEls = lines.map((line, i) => `<text x="96" y="${405 + i * 55}" fill="#cfe9dc" font-family="DejaVu Sans" font-size="${lines.some(line => line.length > 58) ? 30 : 34}" font-weight="400">${xml(line)}</text>`).join('\n  ')
   const titleSize = title.length > 40 ? 46 : title.length > 32 ? 54 : 64
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1364" height="850" viewBox="0 0 1364 850">
   <rect width="1364" height="850" fill="#050807"/>
@@ -49,7 +49,7 @@ const slides = [
   ['metrics.svg', {
     kicker: 'MEASURED ENGINEERING PROOF',
     title: '4/4 catches. 0 control false alarms.',
-    lines: ['74/74 automated tests · 16/16 planted mishearings fixed', '34/34 ordinary sentences untouched · 5/5 browser/server matches', 'Fresh-clone smoke and one-command verification pass'],
+    lines: ['74/74 automated tests · 16/16 planted mishearings fixed', '34/34 ordinary sentences untouched · 5/5 browser/server matches', 'Integration sandbox and fresh-clone smoke pass'],
     foot: 'Scripted invented validation cases — not clinical validation',
   }],
   ['safety.svg', {
@@ -61,7 +61,7 @@ const slides = [
   ['honesty.svg', {
     kicker: 'HONEST BY CONSTRUCTION',
     title: 'Demo is labelled demo.',
-    lines: ['The zero-key path never claims a real external write.', 'Real Gmail, Calendar, Notion and Claude paths are implemented.', 'Live account validation requires clinic-controlled credentials.'],
+    lines: ['The zero-key path never claims a real external write.', 'Local sandbox proves OAuth + Track 04 write wiring.', 'Claude rewrites are provenance-marked.', 'Live validation still requires clinic-controlled credentials.'],
     foot: 'sent · drafted · demo · failed',
   }],
   ['end.svg', {

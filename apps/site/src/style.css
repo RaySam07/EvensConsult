@@ -180,7 +180,7 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
 .video-transcript { margin-top: 10px; font-size: 13.5px; color: rgba(255,255,255,.7); }
 .video-transcript summary { cursor: pointer; color: var(--lens); }
 .video-transcript p { margin: 8px 0 0; line-height: 1.5; }
-.proof-grid { grid-column: 1 / -1; margin: 10px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(255,255,255,.18); }
+.proof-grid { grid-column: 1 / -1; margin: 10px 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid rgba(255,255,255,.18); }
 .proof-grid div { padding: 20px 18px 4px 0; }
 .proof-grid dt { font-weight: 200; font-size: clamp(38px, 4vw, 64px); line-height: 1; letter-spacing: -0.05em; color: var(--lens); }
 .proof-grid dd { margin: 9px 0 0; max-width: 230px; font-size: 13.5px; line-height: 1.35; color: rgba(255,255,255,.68); }
@@ -244,6 +244,10 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
 /* ---------- reveal: one calm fade, once ---------- */
 .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
 .js .reveal.in { opacity: 1; transform: none; }
+
+@media (max-width: 1160px) {
+  .proof-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 /* ---------- phones and tablets ---------- */
 @media (max-width: 900px) {
