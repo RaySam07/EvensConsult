@@ -253,13 +253,18 @@ describe('Claude writer guard', () => {
     expect(r.outputs.letter?.language).toBe('English')
   })
 
-  it('falls back deterministically when Claude introduces an unfounded medicine', async () => {
+  it('falls back deterministically when Claude introduces ungrounded clinical content', async () => {
     const o = outputs()
-    for (const medicine of ['amoxicillin', 'apixaban']) {
-      const fake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: `Take ${medicine}.`, o: '', a: '', p: '' }, letterBody: 'x' }) }] })
+    for (const bad of ['Take amoxicillin.', 'Take apixaban.', 'This is a heart attack. Admit immediately.']) {
+      const fake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: bad, o: '', a: '', p: '' }, letterBody: 'x' }) }] })
       const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'chest tightness', medicines: ['Warfarin'], language: 'Hindi' })
       expect(r.detail).toBe('deterministic')
       expect(r.outputs).toBe(o)
     }
+    const validSoap = { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.', a: 'Doctor assessment pending.', p: 'Stop ibuprofen; ECG today.' }
+    const fake = async () => json({ content: [{ text: JSON.stringify({ soap: validSoap, letterBody: 'This is a heart attack. Admit immediately.' }) }] })
+    const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
+    expect(r.detail).toBe('deterministic')
+    expect(r.outputs).toBe(o)
   })
 })
