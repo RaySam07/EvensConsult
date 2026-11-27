@@ -191,11 +191,20 @@ type Btn = { label: string; primary?: boolean; act: () => void }
 function controls(): Btn[] {
   const g = (x: ClientMsg) => () => send(x)
   switch (state.screen) {
-    case 'brief':
+    case 'brief': {
+      const sample = { label: 'Play the sample visit', act: () => send({ type: 'replay', visit: 'menon', speed: 1 }) }
+      if (state.consent === 'needed' || state.consent === 'declined') {
+        return [
+          { label: 'Patient agrees', primary: true, act: g({ type: 'consent', ok: true }) },
+          { label: 'Not today', act: g({ type: 'consent', ok: false }) },
+          sample,
+        ]
+      }
       return [
         { label: 'Start visit', primary: true, act: async () => { await ensureMic(); send({ type: 'menu', action: 'start' }) } },
-        { label: 'Play the sample visit', act: () => send({ type: 'replay', visit: 'menon', speed: 1 }) },
+        sample,
       ]
+    }
     case 'listen':
       return [
         ...(state.suggestion ? [{ label: 'Handled', primary: true, act: g({ type: 'gesture', gesture: 'tap' }) }, { label: 'Why?', act: g({ type: 'gesture', gesture: 'down' }) }] : []),
