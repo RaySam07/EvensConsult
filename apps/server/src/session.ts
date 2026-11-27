@@ -9,6 +9,7 @@
 import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
+import type { LabResult } from './engine/labs'
 import { askRules, drugById, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { shortDate } from './memory-core'
@@ -33,6 +34,34 @@ function fit(s: string, max: number) {
 
 function deliveryState(d: Delivery) {
   return d.status === 'sent' ? 'done' : d.status === 'drafted' ? 'draft' : d.status === 'pending' ? '…' : d.status
+}
+
+function briefName(p: Patient) {
+  const base = `${p.name}, ${p.age}`
+  if (!p.allergies.length) return fit(base, 36)
+  const first = p.allergies[0]
+  const allergyList = p.allergies.length === 1 ? first : `${first} +${p.allergies.length - 1}`
+  let suffix = ` · allergy: ${allergyList}`
+  if ((base + suffix).length > 36) suffix = ` · ⚠ ${first}`
+  return fit(base + suffix, 36)
+}
+
+export function takesLine(labels: string[]) {
+  if (!labels.length) return 'None recorded'
+  for (let count = labels.length; count >= 0; count--) {
+    const head = labels.slice(0, count).join(' · ')
+    const remaining = labels.length - count
+    const line = remaining ? (head ? `${head} +${remaining}` : `+${remaining}`) : head
+    if (line.length <= 30) return line
+  }
+  return `+${labels.length}`
+}
+
+function labLine(labs: VisitFacts['record']['labs']): [string, string] | undefined {
+  const sorted = [...labs].sort((a, b) => (a.date === b.date ? a.knownAt - b.knownAt : a.date < b.date ? -1 : 1))
+  const lab = [...sorted].reverse().find(l => l.name === 'INR') ?? sorted.at(-1)
+  if (!lab) return
+  return [`${lab.name} ${lab.value} · ${shortDate(lab.date)}`, lab.source]
 }
 
 export class Session {
@@ -128,6 +157,7 @@ export class Session {
     this.symptomBullet = undefined
     this.provisional.clear()
     const recDrugs = this.patient.medicines.map(m => drugById.get(m.drug)).filter(Boolean) as VisitFacts['record']['drugs']
+    const labs = (this.services.readLabs?.(this.patient.id) ?? []).map(lab => ({ ...lab, knownAt: 0 }))
     const askDelay: Record<string, number> = {}
     for (const a of askRules) {
       const h = this.services.memory.doctor.habits[a.id]
@@ -139,6 +169,7 @@ export class Session {
         drugs: recDrugs,
         texts: new Map(this.patient.medicines.map(m => [m.drug, m.text])),
         allergies: this.patient.allergies,
+        labs,
       },
       spokenDrugs: new Map(),
       tags: new Map(),
@@ -284,6 +315,15 @@ export class Session {
     }
   }
 
+  /** A lab result becomes known during the visit (demo fixture event now, Gmail poll in real mode). */
+  addLab(lab: LabResult, at = this.elapsed()) {
+    if (this.screen === 'sent') return
+    const key = (x: LabResult) => `${x.name}:${x.value}:${x.date}:${x.source}`
+    if (!this.facts.record.labs.some(x => key(x) === key(lab))) this.facts.record.labs.push({ ...lab, knownAt: at })
+    this.evaluate()
+    this.push()
+  }
+
   /** The doctor fixes a line (words or who said it). The visit is re-read from the corrected transcript. */
   correct(index: number, change: { text?: string; speaker?: Speaker }) {
     const u = this.utterances[index]
@@ -315,7 +355,9 @@ export class Session {
   }
 
   private rebuild() {
+    const labs = this.facts?.record.labs ?? []
     this.clearFacts()
+    this.facts.record.labs = labs
     for (const u of this.utterances) this.absorb(u)
     this.recode()
     this.evaluate()
@@ -546,12 +588,14 @@ export class Session {
     this.startedAt = 0
   }
 
-  /** One short line for the brief: when, the reading, what changed. */
+  /** One short line for the brief: when, the reading, what changed, dropping right-side parts to fit. */
   private lastVisitLine(): string | undefined {
     const v = this.services.memory.lastVisit(this.patient.id)
     if (!v) return
     const started = v.plans.find(p => /^start /i.test(p))
-    return [shortDate(v.date), v.obs.find(o => o.startsWith('BP ')), started ? started.replace(/^start /i, '').replace(/ \d+\s*mg.*$/i, '') + ' started' : v.plans[0]].filter(Boolean).join(' · ')
+    const parts = [shortDate(v.date), v.obs.find(o => o.startsWith('BP ')), started ? started.replace(/^start /i, '').replace(/ \d+\s*mg.*$/i, '') + ' started' : v.plans[0]].filter(Boolean) as string[]
+    while (parts.length > 1 && parts.join(' · ').length > 30) parts.pop()
+    return parts.join(' · ')
   }
 
   memoryView(): MemoryView {
@@ -586,13 +630,14 @@ export class Session {
         s.status = 'Next patient'
         s.clock = this.patient.slot
         const last = this.lastVisitLine()
+        const lab = labLine(this.facts.record.labs)
         s.brief = {
-          name: `${this.patient.name}, ${this.patient.age}`,
+          name: briefName(this.patient),
           rows: [
-            ['Reason', this.patient.reason],
-            ['Medicines', this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug).join(' · ')],
-            ['Allergy', this.patient.allergies.length ? this.patient.allergies.map(a => a[0].toUpperCase() + a.slice(1)).join(', ') : 'None recorded'],
-            ...(last ? [['Last visit', last] as [string, string]] : []),
+            ['When', `${this.patient.slot} · ${this.patient.reason}`, 'Record'],
+            ['Takes', takesLine(this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug)), 'Record'],
+            ...(lab ? [['Lab', lab[0], lab[1]?.startsWith('Gmail') ? 'Gmail' : 'Record'] as [string, string, string]] : []),
+            ...(last ? [['Last', last, 'Memory'] as [string, string, string]] : []),
           ],
         }
         break

@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { repoRoot } from './engine/rules'
+import { DEMO_LAB_SENDER, demoLabsFor } from './engine/labs'
 import { nodeDemoSinks } from './delivery-node'
 import { Memory } from './memory'
 import type { SessionServices } from './services'
@@ -28,6 +29,7 @@ export function nodeServices(): SessionServices {
   return {
     env: process.env,
     memory: sharedMemory(),
+    readLabs: patientId => demoLabsFor(patientId, process.env.LAB_SENDER || DEMO_LAB_SENDER),
     demoSinks: nodeDemoSinks,
     writeSttPrompt(text) {
       if (!memoryOn) return

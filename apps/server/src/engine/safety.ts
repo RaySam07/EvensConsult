@@ -1,7 +1,8 @@
 // Decides which suggestion may appear. Fixed, reviewable rules only:
 // the model never decides safety. Priority: Note > Check > Ask.
 import type { Basis, Verb } from '../../../../packages/protocol/index'
-import { allergyRules, askRules, pairs, redflags, type Drug } from './rules-data'
+import { allergyRules, askRules, labRules, pairs, redflags, type Drug } from './rules-data'
+import type { LabResult } from './labs'
 import { SYMPTOM_TAGS, short } from './extract'
 
 export interface Mention {
@@ -9,9 +10,14 @@ export interface Mention {
   at: number
 }
 
+export interface VisitLab extends LabResult {
+  /** Visit time when this lab became known; 0 when it was already known at the brief. */
+  knownAt: number
+}
+
 export interface VisitFacts {
   now: number
-  record: { drugs: Drug[]; texts: Map<string, string>; allergies: string[] }
+  record: { drugs: Drug[]; texts: Map<string, string>; allergies: string[]; labs: VisitLab[] }
   spokenDrugs: Map<string, Mention & { drug: Drug }>
   tags: Map<string, Mention>
   prescribingAt?: number
@@ -53,6 +59,13 @@ function spoken(f: VisitFacts, cls: string, requireId?: string) {
   }
 }
 
+function latestLab(f: VisitFacts, name: VisitLab['name']): VisitLab | undefined {
+  return [...f.record.labs]
+    .filter(l => l.name === name)
+    .sort((a, b) => (a.date === b.date ? a.knownAt - b.knownAt : a.date < b.date ? -1 : 1))
+    .at(-1)
+}
+
 export function candidates(f: VisitFacts): Candidate[] {
   const out: Candidate[] = []
 
@@ -65,21 +78,43 @@ export function candidates(f: VisitFacts): Candidate[] {
       const lead = other.fromRecord
         ? `On ${other.drug.label.toLowerCase()}`
         : `${other.drug.label} + ${said.drug.label.toLowerCase()}`
-      out.push({
-        id: `${p.id}:${other.drug.id}:${said.drug.id}`,
-        verb: 'Note',
-        text: `${lead} · ${p.say}`,
-        basis: {
-          heard: quote(said.quote),
-          at: clock(said.at),
-          record: other.fromRecord ? f.record.texts.get(other.drug.id) ?? other.drug.label : `Also said: ${other.drug.label.toLowerCase()}`,
-          risk: p.risk,
-          source: p.source,
-        },
-        priority: PRIORITY.Note,
-        createdAt: Math.max(said.at, other.mention?.at ?? 0),
-        resolve: p.resolve,
-      })
+      const labRule = other.fromRecord
+        ? labRules.find(r => other.drug.classes.includes(r.recordClass) && said.drug.classes.includes(r.spokenClass))
+        : undefined
+      const lab = labRule ? latestLab(f, labRule.lab) : undefined
+      if (labRule && lab && lab.value > labRule.above) {
+        out.push({
+          id: `${labRule.id}:${other.drug.id}:${said.drug.id}`,
+          verb: 'Note',
+          text: `${lab.name} ${lab.value} · on ${other.drug.label.toLowerCase()} · ${labRule.say}`,
+          basis: {
+            heard: quote(said.quote),
+            at: clock(said.at),
+            record: `${f.record.texts.get(other.drug.id) ?? other.drug.label} · ${lab.name} ${lab.value} · ${lab.date}`,
+            risk: labRule.risk,
+            source: `${labRule.source} · ${lab.source}`,
+          },
+          priority: PRIORITY.Note + 0.1,
+          createdAt: Math.max(said.at, other.mention?.at ?? 0, lab.knownAt),
+          resolve: p.resolve,
+        })
+      } else {
+        out.push({
+          id: `${p.id}:${other.drug.id}:${said.drug.id}`,
+          verb: 'Note',
+          text: `${lead} · ${p.say}`,
+          basis: {
+            heard: quote(said.quote),
+            at: clock(said.at),
+            record: other.fromRecord ? f.record.texts.get(other.drug.id) ?? other.drug.label : `Also said: ${other.drug.label.toLowerCase()}`,
+            risk: p.risk,
+            source: p.source,
+          },
+          priority: PRIORITY.Note,
+          createdAt: Math.max(said.at, other.mention?.at ?? 0),
+          resolve: p.resolve,
+        })
+      }
       break
     }
   }

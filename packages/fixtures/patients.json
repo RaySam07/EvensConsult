@@ -14,6 +14,50 @@
         { "drug": "amlodipine", "text": "Amlodipine 5 mg daily" }
       ],
       "allergies": ["penicillin"]
+    },
+    {
+      "id": "patel",
+      "name": "A. Patel",
+      "age": 34,
+      "email": "a.patel@example.com",
+      "language": "English",
+      "slot": "09:50",
+      "reason": "Sore throat",
+      "medicines": [],
+      "allergies": ["penicillin"]
+    },
+    {
+      "id": "nasser",
+      "name": "L. Nasser",
+      "age": 47,
+      "email": "l.nasser@example.com",
+      "language": "Arabic",
+      "slot": "10:10",
+      "reason": "Severe headache",
+      "medicines": [],
+      "allergies": []
+    },
+    {
+      "id": "chen",
+      "name": "M. Chen",
+      "age": 58,
+      "email": "m.chen@example.com",
+      "language": "English",
+      "slot": "10:30",
+      "reason": "Cough",
+      "medicines": [],
+      "allergies": []
+    },
+    {
+      "id": "ali",
+      "name": "S. Ali",
+      "age": 22,
+      "email": "s.ali@example.com",
+      "language": "English",
+      "slot": "10:50",
+      "reason": "Ankle injury",
+      "medicines": [],
+      "allergies": []
     }
   ]
 }

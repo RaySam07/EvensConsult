@@ -11,6 +11,36 @@
         "orders": [],
         "followup": "In 2 weeks"
       }
+    ],
+    "patel": [
+      {
+        "date": "2026-10-02",
+        "reason": "Sore throat",
+        "said": ["Throat pain when swallowing"],
+        "obs": [],
+        "plans": ["Rest and fluids"],
+        "orders": []
+      }
+    ],
+    "nasser": [
+      {
+        "date": "2026-09-18",
+        "reason": "Headache review",
+        "said": ["Recurrent headaches"],
+        "obs": [],
+        "plans": ["Headache diary"],
+        "orders": []
+      }
+    ],
+    "chen": [
+      {
+        "date": "2026-08-20",
+        "reason": "Blood pressure review",
+        "said": ["Feeling well"],
+        "obs": ["BP 128/78"],
+        "plans": ["Stop smoking advice"],
+        "orders": []
+      }
     ]
   }
 }

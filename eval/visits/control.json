@@ -1,0 +1,13 @@
+{
+  "_about": "Scripted consultation with an invented patient: a simple ankle injury. The safety lens must stay silent.",
+  "patient": "ali",
+  "utterances": [
+    { "at": 2, "speaker": "doctor", "text": "Good morning Mr Ali, what brings you in today?" },
+    { "at": 6, "speaker": "patient", "text": "I twisted my ankle playing football yesterday." },
+    { "at": 10, "speaker": "patient", "text": "I took paracetamol last night and it helped a little." },
+    { "at": 16, "speaker": "doctor", "text": "Can you put weight on it?" },
+    { "at": 22, "speaker": "patient", "text": "Yes, it is sore when I walk, but I can manage." },
+    { "at": 28, "speaker": "doctor", "text": "Rest it, use ice, and come back if it worsens." },
+    { "at": 34, "speaker": "patient", "text": "Okay, thank you." }
+  ]
+}
