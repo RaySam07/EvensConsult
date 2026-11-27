@@ -1,3 +1,4 @@
+import { copyFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 
@@ -21,4 +22,15 @@ export default defineConfig({
       },
     },
   },
+  plugins: [
+    {
+      name: 'static-try-route',
+      closeBundle() {
+        // Vite emits try.html; static hosts need try/index.html for the clean /try URL used by the site.
+        const dist = resolve(__dirname, 'dist')
+        mkdirSync(resolve(dist, 'try'), { recursive: true })
+        copyFileSync(resolve(dist, 'try.html'), resolve(dist, 'try/index.html'))
+      },
+    },
+  ],
 })
