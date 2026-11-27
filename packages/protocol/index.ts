@@ -45,6 +45,7 @@ export interface LensState {
   suggestion?: Suggestion
   close?: CloseItem[]
   sent?: string[]
+  sentTitle?: string // "4 of 4 sent", "Sending…", "Ready · not connected"
 }
 
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'long' | 'long_release'
@@ -115,4 +116,18 @@ export type ServerMsg =
   | { type: 'transcript'; utterances: Utterance[] }
   | { type: 'memory'; memory: MemoryView }
   | { type: 'outputs'; outputs: VisitOutputs }
+  | { type: 'delivered'; deliveries: Delivery[] }
   | { type: 'error'; message: string }
+
+/** Where one tap sends things. Each connector is off until its keys are set. */
+export type Channel = 'docs' | 'notion' | 'calendar' | 'gmail' | 'telegram' | 'slack' | 'telegram_team'
+
+export interface Delivery {
+  item: 'note' | 'followup' | 'letter' | 'orders'
+  channel: Channel
+  app: string // "Notion", "Telegram", "Slack"…
+  status: 'sending' | 'sent' | 'preview' | 'failed'
+  detail: string // what happened, or why it is only a preview
+  link?: string // the Doc, the event, the Notion page
+  preview?: string // exactly what would be sent
+}

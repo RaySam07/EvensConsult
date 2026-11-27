@@ -1,6 +1,6 @@
 // The phone side of Consult, shown inside the Even Realities app.
 // Before the visit it is the patient's consent screen; during and after, the doctor's mirror.
-import type { ClientMsg, LensState, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { ClientMsg, Delivery, LensState, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 
 type Send = (msg: ClientMsg) => void
 
@@ -58,6 +58,7 @@ export class Phone {
   private state?: LensState
   private talk: Utterance[] = []
   private outputs?: VisitOutputs
+  private deliveries: Delivery[] = []
 
   constructor(private send: Send) {
     const style = document.createElement('style')
@@ -82,6 +83,7 @@ export class Phone {
     if (s.screen === 'brief' && this.state?.screen !== 'brief') {
       this.talk = []
       this.outputs = undefined
+      this.deliveries = []
       this.consented = false
     }
     this.state = s
@@ -97,6 +99,18 @@ export class Phone {
   setOutputs(o: VisitOutputs) {
     this.outputs = o
     this.render()
+  }
+
+  setDeliveries(d: Delivery[]) {
+    this.deliveries = d
+    this.render()
+  }
+
+  /** "Notion · Docs", with what happened: sent, sending, preview or failed. */
+  private where(item: Delivery['item'], fallback: string) {
+    const mine = this.deliveries.filter(d => d.item === item)
+    if (!mine.length) return fallback
+    return mine.map(d => `${d.app} ${d.status === 'sent' ? '●' : d.status === 'sending' ? '…' : d.status === 'failed' ? '× failed' : '○ preview'}`).join(' · ')
   }
 
   private render() {
@@ -179,11 +193,11 @@ export class Phone {
     const kids: Node[] = [el('div', { cls: 'label', textContent: 'Visit closed' }), el('h1', { textContent: 'Sent in one tap' })]
     if (o) {
       kids.push(
-        el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: 'Google Docs · note' }), el('b', { textContent: o.note.title }), el('pre', { textContent: `S  ${o.note.soap.s}\nO  ${o.note.soap.o}\nA  ${o.note.soap.a}\nP  ${o.note.soap.p}` })),
+        el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: `Note · ${this.where('note', 'Docs')}` }), el('b', { textContent: o.note.title }), el('pre', { textContent: `S  ${o.note.soap.s}\nO  ${o.note.soap.o}\nA  ${o.note.soap.a}\nP  ${o.note.soap.p}` })),
       )
-      if (o.followup) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: 'Calendar · follow-up' }), el('b', { textContent: `${o.followup.title} · ${o.followup.when}` })))
-      if (o.letter) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: `Gmail · to ${o.letter.to}` }), el('pre', { textContent: o.letter.body })))
-      if (o.orders.length) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: 'Slack · nurse' }), el('b', { textContent: o.orders.join(', ') })))
+      if (o.followup) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: `Follow-up · ${this.where('followup', 'Calendar')}` }), el('b', { textContent: `${o.followup.title} · ${o.followup.when}` })))
+      if (o.letter) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: `Letter · ${this.where('letter', 'Telegram')}` }), el('pre', { textContent: o.letter.body })))
+      if (o.orders.length) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: `Order · ${this.where('orders', 'Slack')}` }), el('b', { textContent: o.orders.join(', ') })))
     }
     kids.push(el('div', { cls: 'btns' }, el('button', { cls: 'fill', type: 'button', textContent: 'Next patient', onclick: () => this.send({ type: 'gesture', gesture: 'tap' }) })))
     this.main.replaceChildren(...kids)

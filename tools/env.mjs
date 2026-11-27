@@ -20,5 +20,10 @@ for (const kv of args.slice(0, cut)) {
   if (i > 0) env[kv.slice(0, i)] = kv.slice(i + 1)
 }
 const [cmd, ...rest] = args.slice(cut + 1)
-const child = spawn(cmd, rest, { cwd, env, stdio: 'inherit', shell: process.platform === 'win32' })
+// Windows needs a shell to find npx.cmd; hand it one quoted command line rather than loose arguments.
+const quote = a => (/^[\w./:=@+-]+$/.test(a) ? a : `"${a.replace(/"/g, '\\"')}"`)
+const child =
+  process.platform === 'win32'
+    ? spawn([cmd, ...rest].map(quote).join(' '), { cwd, env, stdio: 'inherit', shell: true })
+    : spawn(cmd, rest, { cwd, env, stdio: 'inherit' })
 child.on('exit', code => process.exit(code ?? 1))

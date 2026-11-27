@@ -1,7 +1,7 @@
 // Consult Studio: the working dashboard. Speak to Consult in the browser, watch the G2 lens,
 // see what was heard, how it was coded, and what one tap wrote.
 import './style.css'
-import type { ClientMsg, Coded, LensState, LiveInfo, MemoryView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { ClientMsg, Coded, Delivery, LensState, LiveInfo, MemoryView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
 const SCREENS: Record<string, string> = {
@@ -62,6 +62,7 @@ let state: LensState = { screen: 'idle', status: 'Connecting…', clock: '', bul
 let live: LiveInfo = { stt: 'loading', speaker: 'auto', replay: false }
 let coded: Coded[] = []
 let outputs: VisitOutputs | undefined
+let deliveries: Delivery[] = []
 let said: Utterance[] = []
 let mem: MemoryView | undefined
 let editing: number | undefined
@@ -95,6 +96,7 @@ function connect() {
         if (m.state.screen === 'brief' && state.screen !== 'brief') {
           coded = []
           outputs = undefined
+          deliveries = []
           said = []
         }
         state = m.state
@@ -124,6 +126,9 @@ function connect() {
         break
       case 'outputs':
         outputs = m.outputs
+        break
+      case 'delivered':
+        deliveries = m.deliveries
         break
     }
     render()
@@ -314,23 +319,44 @@ function renderTranscript() {
   if (atEnd) list.scrollTop = list.scrollHeight
 }
 
-// ---------- what one tap wrote ----------
+// ---------- what one tap wrote, and where it went ----------
+const DEFAULT_APPS: Record<Delivery['item'], string> = { note: 'Docs · Notion', followup: 'Calendar', letter: 'Telegram · Gmail', orders: 'Slack · Telegram' }
+
+/** One card's header and status: which apps, and what each one did. */
+function where(item: Delivery['item']) {
+  const mine = deliveries.filter(d => d.item === item)
+  const apps = mine.length ? [...new Set(mine.map(d => d.app))].join(' · ') : DEFAULT_APPS[item]
+  const status = mine
+    .map(d => {
+      const mark = d.status === 'sent' ? 'ok' : d.status === 'failed' ? 'bad' : d.status === 'sending' ? 'busy' : 'off'
+      const word = d.status === 'sent' ? d.detail : d.status === 'sending' ? `Sending to ${d.app}…` : d.status === 'failed' ? d.detail : `Preview · ${d.detail}`
+      const open = d.link ? ` <a href="${esc(d.link)}" target="_blank" rel="noopener">Open</a>` : ''
+      return `<li class="${mark}">${esc(word)}${open}</li>`
+    })
+    .join('')
+  return { apps, status: status ? `<ul class="sentto">${status}</ul>` : '' }
+}
+
 function renderOutputs() {
   const box = $('outputs')
   if (!outputs) {
-    box.innerHTML = ['Google Docs · visit note', 'Google Calendar · follow-up', 'Gmail · to the patient', 'Slack · #nurse-station']
-      .map(k => `<article class="card wait"><span class="k">${k}</span><p>Written when the visit closes.</p></article>`)
+    box.innerHTML = (['note', 'followup', 'letter', 'orders'] as const)
+      .map(k => `<article class="card wait"><span class="k">${{ note: 'Visit note', followup: 'Follow-up', letter: 'To the patient', orders: 'Nurse order' }[k]} · ${DEFAULT_APPS[k]}</span><p>Written when the visit closes.</p></article>`)
       .join('')
     return
   }
   const o = outputs
+  const n = where('note')
+  const f = where('followup')
+  const l = where('letter')
+  const r = where('orders')
   box.innerHTML = `
-    <article class="card"><span class="k">Google Docs · visit note</span><h4>${esc(o.note.title)}</h4>
+    <article class="card"><span class="k">Visit note · ${esc(n.apps)}</span><h4>${esc(o.note.title)}</h4>
       <pre><b>S</b>  ${esc(o.note.soap.s)}\n<b>O</b>  ${esc(o.note.soap.o)}\n<b>A</b>  ${esc(o.note.soap.a)}\n<b>P</b>  ${esc(o.note.soap.p)}</pre>
-      <p class="codes">${o.note.codes.map(esc).join('<br>')}</p></article>
-    <article class="card"><span class="k">Google Calendar · follow-up</span><h4>${esc(o.followup ? o.followup.title : 'No follow-up said')}</h4><p>${esc(o.followup?.when ?? '')}</p></article>
-    <article class="card"><span class="k">Gmail · to ${esc(o.letter?.to ?? 'the patient')}</span><h4>${esc(o.letter?.subject ?? 'No letter')}</h4><pre>${esc(o.letter?.body ?? '')}</pre></article>
-    <article class="card"><span class="k">Slack · #nurse-station</span><h4>${esc(o.orders.length ? o.orders.join(', ') : 'No orders said')}</h4><p>Orders the doctor said out loud, sent the moment the visit closed.</p></article>`
+      <p class="codes">${o.note.codes.map(esc).join('<br>')}</p>${n.status}</article>
+    <article class="card"><span class="k">Follow-up · ${esc(f.apps)}</span><h4>${esc(o.followup ? o.followup.title : 'No follow-up said')}</h4><p>${esc(o.followup?.when ?? '')}</p>${f.status}</article>
+    <article class="card"><span class="k">To the patient · ${esc(l.apps)}</span><h4>${esc(o.letter?.subject ?? 'No letter')}</h4><pre>${esc(o.letter?.body ?? '')}</pre>${l.status}</article>
+    <article class="card"><span class="k">Nurse order · ${esc(r.apps)}</span><h4>${esc(o.orders.length ? o.orders.join(', ') : 'No orders said')}</h4><p>Orders the doctor said out loud, sent the moment the visit closed.</p>${r.status}</article>`
 }
 
 // ---------- the live line under the lens ----------

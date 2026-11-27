@@ -1,3 +1,4 @@
+import './connectors/load-env'
 import { createServer } from 'node:http'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { ClientMsg, LiveInfo, ServerMsg } from '../../../packages/protocol/index'

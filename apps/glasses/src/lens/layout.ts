@@ -130,8 +130,8 @@ export function layout(s: LensState): PageSpec {
         key: 'sent',
         texts: [
           ...header(s),
-          t(3, 'big', 16, 56, 544, 44, `${lines.length} of ${lines.length} sent`, 4),
-          t(4, 'lines', 16, 106, 544, 132, lines.join('\n'), 3),
+          t(3, 'big', 16, 56, 544, 44, s.sentTitle ?? `${lines.length} of ${lines.length} sent`, 4),
+          t(4, 'lines', 16, 106, 544, 132, lines.map(l => fit(l, 36)).join('\n'), 3),
           t(5, 'hint', 16, 244, 544, 32, 'Tap: next patient', 1, { capture: true }),
         ],
       }

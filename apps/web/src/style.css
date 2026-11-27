@@ -156,3 +156,13 @@ h2, h3, h4 { font-weight: 300; margin: 0; }
 .fixbar button { height: 32px; padding: 0 12px; border: 1px solid var(--ink); background: #fff; font-size: 13.5px; }
 .fixbar button[data-save] { background: var(--ink); color: #fff; }
 .row s { color: var(--mute); }
+
+/* where one tap sent each part */
+.sentto { list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid #ececea; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #6b6b68; }
+.sentto li { display: flex; align-items: baseline; gap: 8px; }
+.sentto li::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; transform: translateY(-1px); }
+.sentto li.ok { color: #1f7a35; }
+.sentto li.ok::before { background: currentColor; }
+.sentto li.bad { color: #b3261e; }
+.sentto li.busy::before { border-style: dotted; }
+.sentto a { margin-left: auto; color: inherit; text-decoration: underline; text-underline-offset: 2px; }

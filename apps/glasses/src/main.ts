@@ -41,6 +41,7 @@ link = new Link(
       void setMic(state.screen === 'listen' || state.screen === 'basis')
     } else if (msg.type === 'utterance') phone.heard(msg.utterance)
     else if (msg.type === 'outputs') phone.setOutputs(msg.outputs)
+    else if (msg.type === 'delivered') phone.setDeliveries(msg.deliveries)
   },
   connected => {
     phone.connected(connected)

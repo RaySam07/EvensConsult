@@ -8,7 +8,8 @@
 //   instant        a safety note can fire from the live partial, before the sentence ends
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import type { Bullet, Coded, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { Bullet, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import { appsFor, deliver, pending, routes, sentLines } from './connectors/deliver'
 import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
 import { askRules, drugById, loadVisit, patients, repoRoot, terminology, type Patient } from './engine/rules'
@@ -42,6 +43,8 @@ export class Session {
   obs: string[] = []
   followup?: string
   outputs?: VisitOutputs
+  deliveries?: Delivery[]
+  private visitNo = 0 // a late reply from an app never lands on the next patient's visit
   private listeners = new Set<Listener>()
   private extractor = new Extractor()
   private facts!: VisitFacts
@@ -75,6 +78,7 @@ export class Session {
     if (this.coded.length) fn({ type: 'coded', items: this.coded })
     if (this.utterances.length) fn({ type: 'transcript', utterances: this.utterances })
     if (this.outputs) fn({ type: 'outputs', outputs: this.outputs })
+    if (this.deliveries) fn({ type: 'delivered', deliveries: this.deliveries })
     return () => this.listeners.delete(fn)
   }
 
@@ -92,6 +96,8 @@ export class Session {
     this.screen = 'brief'
     this.utterances = []
     this.outputs = undefined
+    this.deliveries = undefined
+    this.visitNo++
     this.replayName = undefined
     this.handled.clear()
     this.shown.clear()
@@ -433,12 +439,22 @@ export class Session {
   }
 
   private send() {
-    this.outputs = buildOutputs(this)
-    this.emit({ type: 'outputs', outputs: this.outputs })
+    const outputs = (this.outputs = buildOutputs(this))
+    this.emit({ type: 'outputs', outputs })
     this.remember()
     this.clearTimers()
     this.screen = 'sent'
+    // the lens says what is happening at once; each app's answer updates it as it arrives
+    this.deliveries = pending(outputs, this.patient)
+    this.emit({ type: 'delivered', deliveries: this.deliveries })
     this.push()
+    const visit = this.visitNo
+    void deliver(outputs, this.patient).then(ds => {
+      if (visit !== this.visitNo) return
+      this.deliveries = ds
+      this.emit({ type: 'delivered', deliveries: ds })
+      this.push()
+    })
   }
 
   /** At close: write the visit to the patient's memory, and learn how this doctor handles suggestions. */
@@ -542,24 +558,23 @@ export class Session {
         break
       case 'close': {
         s.status = 'Close visit?'
-        const lang = this.patient.language
+        // each part shows the apps it will reach: the connected ones, or the defaults as previews
+        const rs = routes({ followup: !!this.followup, orders: this.orders.length > 0 }, this.patient)
         s.close = [
-          { id: 'note', label: 'Visit note', app: 'Docs' },
-          ...(this.followup ? [{ id: 'followup' as const, label: `Follow-up ${this.followup.replace(' morning', ' am').replace(' afternoon', ' pm')}`, app: 'Calendar' }] : []),
-          { id: 'letter', label: `Letter in ${lang}`, app: 'Gmail' },
-          ...(this.orders.length ? [{ id: 'orders' as const, label: `${this.orders.join(', ')} order`, app: 'Nurse · Slack' }] : []),
+          { id: 'note', label: 'Visit note', app: appsFor(rs, 'note') },
+          ...(this.followup ? [{ id: 'followup' as const, label: `Follow-up ${this.followup.replace(' morning', ' am').replace(' afternoon', ' pm')}`, app: appsFor(rs, 'followup') }] : []),
+          { id: 'letter', label: 'Letter to patient', app: appsFor(rs, 'letter') },
+          ...(this.orders.length ? [{ id: 'orders' as const, label: `${this.orders.join(', ')} order`, app: appsFor(rs, 'orders') }] : []),
         ]
         break
       }
-      case 'sent':
+      case 'sent': {
         s.status = 'Visit closed'
-        s.sent = [
-          'Note saved to Docs',
-          ...(this.followup ? ['Follow-up booked'] : []),
-          `Letter sent in ${this.patient.language}`,
-          ...(this.orders.length ? ['Nurse notified'] : []),
-        ]
+        const sent = sentLines(this.deliveries ?? [])
+        s.sentTitle = sent.title
+        s.sent = sent.lines
         break
+      }
     }
     return s
   }

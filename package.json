@@ -17,6 +17,9 @@
     "site": "npm run dev --prefix apps/site",
     "test": "npm test --prefix apps/server",
     "bench": "node tools/env.mjs --cwd apps/server MEMORY=off -- node --import tsx scripts/bench.ts",
+    "connectors:test": "node tools/env.mjs --cwd apps/server -- npx tsx scripts/connectors-test.ts",
+    "telegram:chats": "node tools/env.mjs --cwd apps/server -- npx tsx scripts/telegram-chats.ts",
+    "google:auth": "node tools/env.mjs --cwd apps/server -- npx tsx scripts/google-auth.ts",
     "codes": "node tools/terminology/build.mjs",
     "build": "npm run build --prefix apps/glasses && npm run build --prefix apps/web && npm run build --prefix apps/site"
   }

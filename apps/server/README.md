@@ -19,6 +19,7 @@ audio ─► Whisper worker ─► recalibrate ─► extract ─► rules ─�
 | `src/memory.ts` | Past visits per patient and the doctor's learned fixes and habits, as JSON on the clinic machine (`.local/memory`) |
 | `src/outputs.ts` | The one-tap outputs: SOAP note with codes, follow-up, the patient's letter, the nurse's order |
 | `src/stt.ts` | Spawns and restarts the Whisper worker |
+| `src/connectors/` | One tap → Telegram, Slack, Notion, Google Docs, Calendar, Gmail. `deliver.ts` routes each part to the connected apps (or previews it), runs them in parallel and reports per app; one file per service |
 
 ## Run
 
@@ -26,7 +27,8 @@ audio ─► Whisper worker ─► recalibrate ─► extract ─► rules ─�
 npm install
 npx tsx src/index.ts                 # live: local Whisper listens
 STT=off npx tsx src/index.ts         # no GPU: starting a visit replays eval/visits/menon.json
-npm test                             # vitest
+npm test                             # vitest: engine + connectors (against a local stand-in for each API)
+npx tsx scripts/connectors-test.ts   # checks the apps in .env
 MEMORY=off node --import tsx scripts/bench.ts   # the bench in the main README
 npx tsx scripts/voice-test.ts file.pcm auto     # stream a 16 kHz PCM file through the live path
 ```
@@ -39,3 +41,4 @@ npx tsx scripts/voice-test.ts file.pcm auto     # stream a 16 kHz PCM file throu
 | `SPEAKER` | `auto` | `auto` decides doctor or patient per sentence; `doctor` / `patient` force it |
 | `MEMORY` / `MEMORY_DIR` | on / `.local/memory` | `off` for tests and benches |
 | `DEBUG_INPUT` | off | log every message the server receives |
+| Connector keys | | see [`.env.example`](.env.example); read from `apps/server/.env` at start |

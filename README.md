@@ -15,12 +15,13 @@ A clinical mode for **Even Realities G2**. While the patient talks, the doctor's
 ![Even G2](https://img.shields.io/badge/Even_G2-576%C3%97288_lens-7dff6e?style=flat-square&labelColor=0d0d0c)
 ![Track](https://img.shields.io/badge/Heads_Up-AI_Assistants_%26_Work-232323?style=flat-square)
 ![Speech](https://img.shields.io/badge/speech-local_Whisper_on_GPU-232323?style=flat-square)
-![Tests](https://img.shields.io/badge/tests-21_passing-232323?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-26_passing-232323?style=flat-square)
+![Connectors](https://img.shields.io/badge/one_tap-Telegram_·_Slack_·_Notion_·_Google-232323?style=flat-square)
 ![Bench](https://img.shields.io/badge/mishearings_fixed-16%2F16-232323?style=flat-square)
 
 **[even-consult.vercel.app](https://even-consult.vercel.app)**
 
-[What it does](#what-it-does) · [See it run](#see-it-run) · [How it works](#how-it-works) · [Measured](#measured) · [Run it](#run-it) · [Repo map](#repo-map) · [Safety](#safety-and-privacy)
+[What it does](#what-it-does) · [See it run](#see-it-run) · [How it works](#how-it-works) · [Measured](#measured) · [Run it](#run-it) · [Connect your apps](#connect-your-apps) · [Repo map](#repo-map) · [Safety](#safety-and-privacy)
 
 <sub>A concept built for the <b>Heads Up</b> hackathon by Even Realities × TVM Ventures × Daos Hub. Not an official Even Realities product. Not a medical device. Every patient in this repo is invented.</sub>
 
@@ -79,7 +80,7 @@ The record checks what is typed. **Consult catches what is said**, and it does i
 <td valign="top">
 
 **One tap sends it all**<br>
-<sub>SOAP note with ICD-10-CM and RxNorm codes to Docs, follow-up to Calendar, the patient's letter in their language by Gmail, the order to the nurse on Slack.</sub>
+<sub>The SOAP note with ICD-10-CM and RxNorm codes to Google Docs and Notion, the follow-up to Calendar, the patient's summary on Telegram or Gmail, the order to the nurse on Slack or the care-team Telegram group.</sub>
 
 </td>
 </tr>
@@ -126,14 +127,15 @@ flowchart LR
   MEM <--> RULES
   RULES -- LensState --> UI --> LENS
   RULES --> OUT
-  OUT --> DOCS["Docs · Calendar · Gmail · Slack"]
+  OUT --> DOCS["Docs · Notion · Calendar"]
+  OUT --> MSG["Telegram · Gmail · Slack"]
 ```
 
 1. **Hear.** The glasses stream the mic over a WebSocket. A local Whisper worker on the clinic's GPU sends a running guess every second and a finished sentence after 700 ms of quiet. No audio is written to disk.
 2. **Correct.** Every sentence is recalibrated before anything reads it: the doctor's past corrections first, then sounds-like matching against 113 medicine names, with this patient's own medicines trusted most. Whisper itself is primed with the patient's medicines and allergies.
 3. **Understand.** A deterministic extractor turns sentences into facts: symptom tags with negation ("No, it stays in my chest"), durations and their revisions ("more like a week"), medicines taken vs. merely mentioned ("allergic to", "never take"), plans, orders, follow-up, blood pressure.
 4. **Decide.** Fixed, reviewable rules turn facts into candidates, each with a source: drug pairs, allergies, warning signs, missing questions. Only one shows at a time, by priority **Note › Check › Ask**; a handled one never returns. A Note can fire from the running guess, before the sentence ends.
-5. **Close.** One tap writes the SOAP note (with ICD-10-CM and RxNorm codes from the U.S. National Library of Medicine), books the follow-up, writes the patient's letter and posts the order, then saves the visit to memory.
+5. **Close.** One tap writes the SOAP note (with ICD-10-CM and RxNorm codes from the U.S. National Library of Medicine), books the follow-up, sends the patient's summary and posts the order, through every app the clinic connected, in parallel; the lens shows what reached where. Then the visit is saved to memory.
 
 ### The intelligence, honestly
 
@@ -158,7 +160,8 @@ Numbers from `npm run bench` and `npm test` on this repo, plus one live run thro
 | Suggestions in the sample visit | Check ECG at 0:15 · Note warfarin + ibuprofen at 0:40 |
 | Engine time per sentence (recalibrate + extract + rules) | **≈ 4 ms median · 6–10 ms p95** across runs |
 | Live voice: warfarin Note shown before the sentence ended | **1.5 s early** |
-| Automated tests | **21 passing** |
+| One tap through the simulator → stand-ins for every API | **7 of 7 deliveries** in the same second; lens shows "4 of 4 sent" |
+| Automated tests | **26 passing** (21 engine, 5 connectors) |
 
 <sub>The bench sentences are hand-written; accuracy on real clinic audio is not measured yet.</sub>
 
@@ -202,13 +205,37 @@ npm run server                              # Whisper loads, then the mic in the
 | `npm run server` / `server:replay` | the visit server, live or replaying `eval/visits/menon.json` |
 | `npm run glasses` / `simulator` / `pack` | the G2 app, the simulator on it, the Even Hub package |
 | `npm run studio` / `site` | Consult Studio, the website |
-| `npm test` / `npm run bench` | 21 engine tests / the bench above |
+| `npm test` / `npm run bench` | 26 tests / the bench above |
+| `npm run connectors:test` | checks every connected app (one short hello to Telegram and Slack) |
+| `npm run telegram:chats` / `google:auth` | find your Telegram chat ids / connect Google once |
 | `npm run codes` | rebuilds `packages/rules/terminology.json` from NLM RxNav and Clinical Tables |
 | `npm run build` | type-checks and builds the glasses app, studio and site |
 
 Server settings (`apps/server`): `PORT` (8787), `STT=off`, `REPLAY` / `SPEED`, `SPEAKER=auto|doctor|patient`, `MEMORY=off`, `MEMORY_DIR`, `DEBUG_INPUT=1`. Whisper settings (`apps/stt`): `STT_MODEL`, `STT_DEVICE`, `STT_LANG`, `STT_PYTHON`. Glasses: `VITE_SERVER_URL`.
 
 </details>
+
+<br>
+
+## Connect your apps
+
+One tap sends each part of the visit to every app the clinic connects. Copy [`apps/server/.env.example`](apps/server/.env.example) to `apps/server/.env` (git-ignored; keys stay on the server, never in the glasses or the browser) and fill in what you use. **Anything not connected is shown as a preview of exactly what would be sent**, so nothing is ever faked as sent.
+
+| App | What it gets | Keys | Set up |
+|---|---|---|---|
+| **Telegram** | The patient's visit summary in their own chat; the order in the care-team group | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_PATIENT_CHAT`, `TELEGRAM_TEAM_CHAT` | Create a bot with [@BotFather](https://t.me/BotFather), send it `/start`, add it to the team group, then `npm run telegram:chats` |
+| **Slack** | The nurse's order, e.g. in `#nurse-station` | `SLACK_WEBHOOK_URL` | Your Slack app → Incoming Webhooks → Add to a channel |
+| **Notion** | The visit note as a page in the clinic's visit-notes database | `NOTION_TOKEN`, `NOTION_DATABASE_ID` | Create an internal integration, then connect it to the database (••• → Connections) |
+| **Google Docs** | The visit note as a Google Doc | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A "Desktop app" OAuth client with the Drive, Calendar and Gmail APIs on, then `npm run google:auth` once |
+| **Google Calendar** | The follow-up ("Tuesday morning" → Tue 09:00, 20 min) | same sign-in | |
+| **Gmail** | The patient's summary by email | same sign-in, `GMAIL_PATIENT_TO` | The patients here are invented, so their letters go to `GMAIL_PATIENT_TO` instead; invented addresses are never emailed |
+
+```bash
+cp apps/server/.env.example apps/server/.env   # then fill it in
+npm run connectors:test                         # ● connected · ○ not connected · × failed
+```
+
+The lens shows where everything went: **Close** lists each part with its apps, **Sent** shows ● sent, ○ preview or × failed per part. One app failing never blocks the others.
 
 <br>
 
@@ -238,6 +265,7 @@ docs/media/    the images in this README
 - **Quiet unless sure.** One suggestion at a time; what was heard, the record line and the source are one swipe away ("Why this note").
 - **Consent first, nothing kept.** Speech is recognised on the clinic's own machine and no audio is written to disk. Memory is local JSON in `.local/` (git-ignored).
 - **Invented data only.** Every patient, visit and record here is made up. Not for clinical use.
+- **Connectors carry invented data here.** With real patients, only channels covered by a BAA should carry health data (Google Workspace and Slack offer one; Telegram bots and Notion are for the demo and non-clinical messages), and the patient opts in to messages.
 - **The real path:** a scribe that drafts notes, with reference-only safety cues that show their source, plus BAAs with every vendor (speech, LLM, Google, Slack) and health data kept in-country.
 
 <br>
@@ -252,7 +280,7 @@ Everything in this repo was written from **27 Nov 2026**, inside the build week 
 - Open-source libraries: TypeScript, Vite, ws, tsx, Vitest, NumPy
 - Fonts: Hanken Grotesk, Oxanium, Doto (Google Fonts, OFL)
 
-**Track:** 04 · AI Assistants & Work (Google Workspace: Docs, Calendar, Gmail), with Slack from Messaging.
+**Tracks:** 04 · AI Assistants & Work (Google Workspace: Docs, Calendar, Gmail; Notion) and 01 · Messaging (Telegram bot for patients and the care team; Slack).
 
 <details>
 <summary><b>Feature requests for the Even Hub SDK</b></summary>
