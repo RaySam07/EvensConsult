@@ -1,0 +1,19 @@
+{
+  "_about": "Warning-sign patterns over what the patient said. They suggest an exam (Check) or a question (Ask). They never name a disease.",
+  "redflags": [
+    { "id": "rf-exertional-chest", "all": ["chest_pain", "exertional"], "verb": "Check", "text": "ECG", "risk": "Chest symptoms on exertion", "source": "Chest pain warning signs, NICE CKS", "resolve": ["ecg", "electrocardiogram"] },
+    { "id": "rf-chest-radiating", "all": ["chest_pain"], "any": ["radiation_arm_jaw", "sweating"], "verb": "Check", "text": "ECG now", "risk": "Chest pain spreading or with sweating", "source": "Chest pain warning signs, NICE CKS", "resolve": ["ecg", "ambulance", "emergency"] },
+    { "id": "rf-thunderclap", "all": ["headache", "sudden_severe"], "verb": "Check", "text": "urgent same-day review", "risk": "Sudden, severe headache", "source": "Headache warning signs, NICE CKS", "resolve": ["emergency", "urgent", "scan", "hospital"] },
+    { "id": "rf-meningism", "all": ["headache", "fever", "neck_stiffness"], "verb": "Check", "text": "neck and skin for rash", "risk": "Headache, fever and stiff neck", "source": "Headache warning signs, NICE CKS", "resolve": ["rash", "neck", "hospital"] },
+    { "id": "rf-calf", "all": ["one_leg"], "any": ["leg_swelling", "calf_pain"], "verb": "Check", "text": "calf and heart rate", "risk": "One swollen or painful calf", "source": "Leg swelling warning signs, NICE CKS", "resolve": ["calf", "scan", "d-dimer", "heart rate"] },
+    { "id": "rf-bleed-anticoag", "record": "anticoagulant", "any": ["black_stool", "blood_stool", "vomiting_blood"], "verb": "Check", "text": "blood count today", "risk": "Bleeding while on a blood thinner", "source": "Anticoagulant safety, drug label", "resolve": ["blood count", "fbc", "blood test", "hospital"] },
+    { "id": "rf-exertional-faint", "all": ["faint", "exertional"], "verb": "Check", "text": "ECG", "risk": "Fainting during exertion", "source": "Blackout warning signs, NICE CKS", "resolve": ["ecg"] },
+    { "id": "rf-safety", "all": ["self_harm"], "verb": "Ask", "text": "Are you safe today?", "risk": "Thoughts of self-harm mentioned", "source": "Self-harm assessment, NICE", "resolve": ["safe", "plan", "crisis"] }
+  ],
+  "asks": [
+    { "id": "ask-radiation", "after": "chest_pain", "delay": 12, "text": "Does it spread to the arm or jaw?", "asked": ["arm", "jaw", "spread", "radiat", "go anywhere"] },
+    { "id": "ask-breath", "after": "chest_pain", "delay": 18, "text": "Any breathlessness?", "asked": ["breath", "breathless", "short of"] },
+    { "id": "ask-meds", "after": "any_symptom", "delay": 50, "text": "Any medicines, even over the counter?", "asked": ["taking", "medicine", "medication", "tablets", "pills", "anything for"] },
+    { "id": "ask-allergies", "after": "plan_prescribe", "delay": 4, "noRecord": "allergies", "text": "Any allergies?", "asked": ["allerg"] }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "_about": "Invented patients for demos and tests. No real people.",
+  "patients": [
+    {
+      "id": "menon",
+      "name": "R. Menon",
+      "age": 61,
+      "email": "r.menon@example.com",
+      "language": "Hindi",
+      "slot": "09:30",
+      "reason": "Chest tightness",
+      "medicines": [
+        { "drug": "warfarin", "text": "Warfarin 5 mg daily" },
+        { "drug": "amlodipine", "text": "Amlodipine 5 mg daily" }
+      ],
+      "allergies": ["penicillin"]
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+// Rule-based extraction: what was said → symptom tags, medicines, bullets, plans.
+// Deterministic and offline. Claude can replace or enrich it, but the safety
+// engine only ever trusts these structured facts, never free model text.
+import { drugs, type Drug } from './rules'
+
+export type Speaker = 'doctor' | 'patient'
+
+export interface Extraction {
+  tags: string[]
+  negated: string[]
+  drugs: Drug[]
+  bullets: string[]
+  plans: string[]
+  orders: string[]
+  obs: string[]
+  followup?: string
+  prescribing: boolean
+  question: boolean
+  /** "Actually it's been more like a week": a new duration for the last symptom, not a new symptom. */
+  revise?: { duration: string }
+}
+
+export const SYMPTOM_TAGS = new Set([
+  'chest_pain', 'breathless', 'headache', 'fever', 'cough', 'dizziness', 'faint', 'palpitations',
+  'nausea', 'sweating', 'leg_swelling', 'calf_pain', 'black_stool', 'blood_stool', 'vomiting_blood',
+  'neck_stiffness', 'self_harm', 'abdominal_pain', 'rash',
+])
+
+const TAGS: { tag: string; re: RegExp }[] = [
+  { tag: 'chest_pain', re: /\bchest\b[^.]*\b(pain|tight\w*|pressure|heav\w*|discomfort|ache)\b|\b(pain|tight\w*|pressure|heaviness|discomfort|ache)\b[^.]*\bchest\b/ },
+  { tag: 'exertional', re: /\b(stairs|climb\w*|walk\w*|exercis\w*|exert\w*|uphill|running|gym|effort)\b/ },
+  { tag: 'rest_relief', re: /\b(rest\w*|sit down|sitting)\b[^.]*\b(eases?|better|goes away|settles?|improves?|stops)\b|\b(eases?|settles?|improves?)\b[^.]*\brest/ },
+  { tag: 'radiation_arm_jaw', re: /\b(arm|jaw|shoulder)\b/ },
+  { tag: 'sweating', re: /\bsweat\w*|\bclammy\b/ },
+  { tag: 'breathless', re: /\bshort(ness)? of breath\b|\bbreathless\w*|\bout of breath\b|\bbreath(ing)?\b[^.]*\b(hard|difficult|bad|worse)\b/ },
+  { tag: 'headache', re: /\bheadaches?\b|\bhead (hurts|pain)\b/ },
+  { tag: 'sudden_severe', re: /\bworst headache\b|\bthunderclap\b|\bsudden\w*\b[^.]*\b(severe|bad|worst)\b|\blike being hit\b/ },
+  { tag: 'fever', re: /\bfevers?\b|\bfeverish\b|\b(high )?temperature\b/ },
+  { tag: 'neck_stiffness', re: /\bstiff neck\b|\bneck\b[^.]*\bstiff\b/ },
+  { tag: 'cough', re: /\bcough\w*\b/ },
+  { tag: 'dizziness', re: /\bdizz\w*|\blight-?headed\b/ },
+  { tag: 'faint', re: /\bfaint\w*|\bpassed out\b|\bblacked out\b|\bcollaps\w*/ },
+  { tag: 'palpitations', re: /\bpalpitations?\b|\bheart (is )?racing\b|\bpounding heart\b/ },
+  { tag: 'nausea', re: /\bnause\w*|\bfeel(ing)? sick\b/ },
+  { tag: 'leg_swelling', re: /\b(leg|ankle|calf)\b[^.]*\bswoll?\w*|\bswollen (leg|ankle|calf)\b/ },
+  { tag: 'calf_pain', re: /\bcalf\b[^.]*\b(pain|hurts|sore|tender)\b/ },
+  { tag: 'one_leg', re: /\b(one|left|right) (leg|calf|ankle)\b/ },
+  { tag: 'black_stool', re: /\b(black|tarry) (stools?|poo\w*)\b|\bstools? (are|were|is|was) black\b/ },
+  { tag: 'blood_stool', re: /\bblood\b[^.]*\b(stools?|poo\w*|toilet)\b/ },
+  { tag: 'vomiting_blood', re: /\b(vomit\w*|threw up|been sick)\b[^.]*\bblood\b/ },
+  { tag: 'self_harm', re: /\bkill myself\b|\bend (it all|my life)\b|\bsuicid\w*|\bhurt myself\b|\bself[- ]harm\b/ },
+  { tag: 'abdominal_pain', re: /\b(stomach|tummy|abdomen|abdominal)\b[^.]*\b(pain|ache|hurts)\b/ },
+  { tag: 'rash', re: /\brash\b/ },
+]
+
+const LABEL: Record<string, string> = {
+  breathless: 'Short of breath', headache: 'Headache', fever: 'Fever', cough: 'Cough', dizziness: 'Dizzy spells',
+  faint: 'Fainted', palpitations: 'Palpitations', nausea: 'Feels sick', sweating: 'Sweating', leg_swelling: 'Swollen leg',
+  calf_pain: 'Calf pain', black_stool: 'Black stools', blood_stool: 'Blood in stool', vomiting_blood: 'Vomited blood',
+  neck_stiffness: 'Stiff neck', self_harm: 'Mentions self-harm', abdominal_pain: 'Stomach pain', rash: 'Rash',
+}
+
+/** Which symptom a lens line is about, so codes carry the right words. */
+export function lineIsAbout(tag: string, line: string): boolean {
+  if (tag === 'chest_pain') return /^Chest\b/.test(line)
+  if (tag === 'headache') return /headache/i.test(line)
+  const label = LABEL[tag]
+  return !!label && line.startsWith(label)
+}
+
+const NEGATION = /\b(no|not|never|don't|doesn't|didn't|haven't|hasn't|isn't|wasn't|nothing|none|without)\b/
+const NUMBERS: Record<string, string> = {
+  one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
+  eleven: '11', twelve: '12', couple: '2', a: '1',
+}
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+export function short(s: string, max = 34) {
+  return s.length <= max ? s : s.slice(0, max - 1).trimEnd() + '…'
+}
+
+function duration(text: string): string | undefined {
+  const m = text.match(/\b(?:for|since|past|last)\s+(?:about\s+|around\s+|almost\s+|nearly\s+)?(?:a\s+)?(\w+)\s+(day|days|week|weeks|month|months|hour|hours)\b/)
+  if (!m) return
+  const n = NUMBERS[m[1]] ?? (/^\d+$/.test(m[1]) ? m[1] : undefined)
+  if (!n) return
+  const unit = m[2].replace(/s$/, '')
+  return `${n} ${unit}${n === '1' ? '' : 's'}`
+}
+
+export function findDrugs(text: string): Drug[] {
+  const found: Drug[] = []
+  for (const d of drugs) {
+    if (d.names.some(n => new RegExp(`\\b${n.replace(/[-]/g, '[- ]?')}\\b`).test(text))) found.push(d)
+  }
+  return found
+}
+
+/** "I never take ibuprofen", "I'm allergic to penicillin": mentioned, but not taken. */
+function notTaken(lower: string, d: Drug): boolean {
+  const name = d.names.find(n => lower.includes(n))
+  if (!name) return false
+  const before = lower.slice(Math.max(0, lower.indexOf(name) - 28), lower.indexOf(name))
+  return /\b(never|don't|do not|haven't|have not|didn't|did not|not|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+}
+
+function clauses(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .split(/[.!?;]+|,\s*(?=but\b|and\b|so\b)|\bbut\b/)
+    .map(s => s.trim())
+    .filter(Boolean)
+}
+
+/** One extractor per visit: it remembers the doctor's last question so a bare "No" can answer it. */
+export class Extractor {
+  private lastQuestionTags: string[] = []
+
+  run(text: string, speaker: Speaker): Extraction {
+    const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, question: false }
+    const lower = text.toLowerCase()
+    out.drugs = findDrugs(lower).filter(d => !notTaken(lower, d))
+
+    if (speaker === 'doctor') {
+      this.doctor(lower, out)
+      return out
+    }
+
+    for (const clause of clauses(text)) {
+      const pos: string[] = []
+      for (const { tag, re } of TAGS) {
+        const m = clause.match(re)
+        if (!m) continue
+        const before = clause.slice(0, m.index ?? 0)
+        if (NEGATION.test(before)) out.negated.push(tag)
+        else pos.push(tag)
+      }
+      // "My breathing is fine"
+      if (/\bbreath(ing)?\b[^.]*\b(fine|ok|okay|normal|good)\b/.test(clause)) {
+        out.negated.push('breathless')
+        const i = pos.indexOf('breathless')
+        if (i >= 0) pos.splice(i, 1)
+      }
+      // A bare "No, ..." answers the doctor's last question.
+      if (/^(no|nope|not really|never)\b/.test(clause) && this.lastQuestionTags.length) {
+        for (const t of this.lastQuestionTags) if (!pos.includes(t)) out.negated.push(t)
+        // "it stays in the middle of my chest" restates the symptom, not a new one
+        const ci = pos.indexOf('chest_pain')
+        if (ci >= 0 && !/\b(pain|tight)/.test(clause)) pos.splice(ci, 1)
+      }
+      // exertion words only count with a symptom nearby or "worse"/"when"
+      if (pos.includes('exertional') && !/\b(worse|when|after|during|on the|climb)\b/.test(clause)) {
+        pos.splice(pos.indexOf('exertional'), 1)
+      }
+      // radiation needs a pain word or "spread"/"go"
+      if (pos.includes('radiation_arm_jaw') && !/\b(pain|spread\w*|goes?|going|into|down|ache)\b/.test(clause)) {
+        pos.splice(pos.indexOf('radiation_arm_jaw'), 1)
+      }
+      out.tags.push(...pos)
+      out.bullets.push(...this.bulletsFor(clause, pos))
+    }
+
+    for (const d of out.drugs) {
+      const took = /\b(took|taken|been taking|was taking|i take|i'm taking|i am taking|using|used)\b/.test(lower)
+      if (!took) continue
+      const when = lower.match(/\b(this week|today|yesterday|last night|this morning|every day|daily)\b/)
+      out.bullets.push(short(`${/\b(took|taken|used)\b/.test(lower) ? 'Took' : 'Takes'} ${d.label.toLowerCase()}${when ? ' ' + when[1] : ''}`))
+    }
+    for (const t of out.negated) {
+      if (t === 'radiation_arm_jaw') out.bullets.push('No spread to arm or jaw')
+      else if (t === 'breathless') out.bullets.push('Breathing fine')
+    }
+    if (!out.tags.some(t => SYMPTOM_TAGS.has(t))) {
+      const d = duration(lower) ?? lower.match(/\b(?:more like|about|nearly|almost|over|it's been|its been|been)\s+(?:a\s+)?(\w+)\s+(days?|weeks?|months?)\b/)?.slice(1).join(' ')
+      const norm = d && !/^\d|^(a|one|two|three|four|five|six|seven|eight|nine|ten|couple)\b/.test(d) ? undefined : d
+      if (norm && /\b(actually|more like|sorry|no wait|wait|correction|i mean|it's been|its been|been going on)\b/.test(lower)) {
+        const m = norm.match(/^(\w+)\s+(\w+)/)
+        if (m) {
+          const n = NUMBERS[m[1]] ?? m[1]
+          const unit = m[2].replace(/s$/, '')
+          if (/^\d+$/.test(n)) out.revise = { duration: `${n} ${unit}${n === '1' ? '' : 's'}` }
+        }
+      }
+    }
+    out.negated = [...new Set(out.negated)]
+    out.tags = [...new Set(out.tags)]
+    out.bullets = [...new Set(out.bullets)]
+    this.lastQuestionTags = []
+    return out
+  }
+
+  private bulletsFor(clause: string, tags: string[]): string[] {
+    const b: string[] = []
+    if (tags.includes('chest_pain')) {
+      const word = clause.match(/\b(tightness|tight|pain|pressure|heaviness|discomfort|ache)\b/)?.[1] ?? 'pain'
+      const w = word === 'tight' ? 'tightness' : word
+      const d = duration(clause)
+      b.push(short(`Chest ${w}${d ? ' · ' + d : ''}`))
+    }
+    if (tags.includes('exertional')) {
+      if (/\bstairs\b/.test(clause)) b.push('Worse on stairs')
+      else if (/\bwalk/.test(clause)) b.push('Worse when walking')
+      else if (/\buphill\b/.test(clause)) b.push('Worse uphill')
+      else b.push('Worse with exertion')
+    }
+    if (tags.includes('rest_relief')) b.push('Eases with rest')
+    if (tags.includes('radiation_arm_jaw')) b.push('Spreads to arm or jaw')
+    if (tags.includes('headache') && tags.includes('sudden_severe')) b.push('Sudden, severe headache')
+    for (const t of tags) {
+      if (t === 'headache' && tags.includes('sudden_severe')) continue
+      const label = LABEL[t]
+      if (!label) continue
+      const d = duration(clause)
+      b.push(short(d ? `${label} · ${d}` : label))
+    }
+    return b
+  }
+
+  private doctor(lower: string, out: Extraction) {
+    out.question = lower.includes('?') || /^(does|do|is|are|any|have|has|did|can|could|how|when|where|what)\b/.test(lower)
+    if (out.question) {
+      const q: string[] = []
+      if (/\b(arm|jaw|spread|radiat)/.test(lower)) q.push('radiation_arm_jaw')
+      if (/\bbreath/.test(lower)) q.push('breathless')
+      if (/\bsweat/.test(lower)) q.push('sweating')
+      if (/\bfever|temperature\b/.test(lower)) q.push('fever')
+      this.lastQuestionTags = q
+    }
+    if (/\becg\b|\belectrocardiogram\b/.test(lower)) out.orders.push('ECG')
+    if (/\b(blood tests?|bloods|blood count|fbc)\b/.test(lower)) out.orders.push('Blood tests')
+    if (/\bx-?ray\b/.test(lower)) out.orders.push('X-ray')
+    const bp = lower.match(/\b(\d{2,3})\s*(?:over|\/)\s*(\d{2,3})\b/)
+    if (bp && /\b(blood pressure|bp)\b/.test(lower)) out.obs.push(`BP ${bp[1]}/${bp[2]}`)
+    for (const d of out.drugs) {
+      const name = d.names.find(n => lower.includes(n)) ?? d.id
+      if (new RegExp(`\\bstop\\b[^.]*\\b${name}\\b`).test(lower)) out.plans.push(`Stop ${d.label.toLowerCase()}`)
+      else if (new RegExp(`\\b(take|use|start|try)\\b[^.]*\\b${name}\\b`).test(lower)) {
+        out.plans.push(/\bif (you need|needed|required)\b/.test(lower) ? `${d.label} if needed` : `Start ${d.label.toLowerCase()}`)
+      }
+    }
+    const back = lower.match(/\bcome back\b([^.]*)/) ?? lower.match(/\bsee you\b([^.]*)/)
+    if (back) {
+      const rest = back[1]
+      const day = DAYS.find(d => rest.includes(d))
+      const part = rest.match(/\b(morning|afternoon|evening)\b/)?.[1]
+      const inN = rest.match(/\bin (\w+) (days?|weeks?)\b/)
+      if (day) out.followup = cap(day) + (part ? ' ' + part : '')
+      else if (/\bnext week\b/.test(rest)) out.followup = 'Next week'
+      else if (inN) out.followup = `In ${NUMBERS[inN[1]] ?? inN[1]} ${inN[2]}`
+    }
+    out.prescribing = /\b(prescrib\w*|i'll give you|start you on|put you on)\b/.test(lower)
+  }
+}

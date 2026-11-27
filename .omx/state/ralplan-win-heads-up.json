@@ -1,0 +1,5 @@
+{"slug":"win-heads-up","mode":"deliberate","status":"complete",
+ "planning_artifacts":{"context":".omx/context/win-heads-up-20261127T1915Z.md","prd":".omx/plans/prd-win-heads-up.md","test_spec":".omx/plans/prd-win-heads-up.md#test-plan-expanded"},
+ "ralplan_architect_review":{"verdict":"ITERATE","iteration":1,"addressed_by":"Revision 1","agent_id":"0464c44a"},
+ "ralplan_critic_review":{"verdict":"APPROVE","iteration":1,"after_architect":true,"agent_id":"fa6770f9"},
+ "ralplan_consensus_gate":{"complete":true}}

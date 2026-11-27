@@ -1,0 +1,228 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { Extractor } from '../src/engine/extract'
+import { loadVisit } from '../src/engine/rules'
+import { Session } from '../src/session'
+import { buildOutputs } from '../src/outputs'
+
+const sessions: Session[] = []
+function visit() {
+  const s = new Session()
+  sessions.push(s)
+  s.start()
+  return s
+}
+afterEach(async () => {
+  for (const s of sessions.splice(0)) {
+    await s.delivering
+    s.gesture('tap')
+    s.reset()
+  }
+})
+
+describe('extractor', () => {
+  it('turns a sentence into a short bullet', () => {
+    const x = new Extractor().run("I've had this tightness in my chest for about three days.", 'patient')
+    expect(x.tags).toContain('chest_pain')
+    expect(x.bullets).toEqual(['Chest tightness · 3 days'])
+  })
+
+  it('reads a bare "No" as the answer to the last question', () => {
+    const e = new Extractor()
+    e.run('Does the pain go into your arm or your jaw?', 'doctor')
+    const x = e.run('No, it stays in the middle of my chest.', 'patient')
+    expect(x.negated).toContain('radiation_arm_jaw')
+    expect(x.tags).not.toContain('chest_pain')
+    expect(x.bullets).toContain('No spread to arm or jaw')
+  })
+
+  it('pulls plans, orders, blood pressure and follow-up from the doctor', () => {
+    const e = new Extractor()
+    const a = e.run("Because you're on warfarin, please stop the ibuprofen. Take paracetamol instead if you need something.", 'doctor')
+    expect(a.plans).toEqual(['Stop ibuprofen', 'Paracetamol if needed'])
+    const b = e.run("Your blood pressure is 138 over 86. I'd like an ECG today.", 'doctor')
+    expect(b.obs).toEqual(['BP 138/86'])
+    expect(b.orders).toEqual(['ECG'])
+    const c = e.run("Come back on Tuesday morning and we'll go through the results.", 'doctor')
+    expect(c.followup).toBe('Tuesday morning')
+  })
+})
+
+describe('the Menon visit', () => {
+  const script = loadVisit('menon').utterances
+  function playUntil(s: Session, t: number) {
+    for (const u of script) if (u.at <= t && !s.utterances.includes(u as never)) s.hear(u.speaker, u.text, u.at)
+  }
+
+  it('shows the right suggestion at each moment', () => {
+    const s = visit()
+    const seen: (string | undefined)[] = []
+    for (const u of script) {
+      s.hear(u.speaker, u.text, u.at)
+      const g = s.state().suggestion
+      seen.push(g ? `${g.verb}: ${g.text}` : undefined)
+    }
+    // after "worse on the stairs"
+    expect(seen[3]).toBe('Check: ECG')
+    // after "I took ibuprofen"
+    expect(seen[8]).toBe('Note: On warfarin · avoid NSAIDs')
+    // the doctor stops the ibuprofen, so the note goes and the ECG check comes back
+    expect(seen[9]).toBe('Check: ECG')
+    // the doctor orders the ECG
+    expect(seen[10]).toBeUndefined()
+    // never a suggestion the doctor had already covered
+    expect(seen.filter(Boolean).every(x => !x!.startsWith('Ask'))).toBe(true)
+  })
+
+  it('explains the note with what was heard, the record and the source', () => {
+    const s = visit()
+    playUntil(s, 40)
+    const g = s.state().suggestion!
+    expect(g.basis.heard).toContain('ibuprofen')
+    expect(g.basis.at).toBe('00:40')
+    expect(g.basis.record).toBe('Warfarin 5 mg daily')
+    expect(g.basis.source).toBe('Warfarin label, interactions')
+  })
+
+  it('builds clean bullets and the one-tap outputs', () => {
+    const s = visit()
+    playUntil(s, 100)
+    expect(s.bullets.map(b => b.text)).toEqual([
+      'Chest tightness · 3 days',
+      'Worse on stairs',
+      'Eases with rest',
+      'No spread to arm or jaw',
+      'Breathing fine',
+      'Took ibuprofen this week',
+      'BP 138/86 · was 152/94', // today's reading next to the last one in memory
+    ])
+    const o = buildOutputs(s)
+    expect(o.note.soap.p).toBe('Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.')
+    expect(o.note.soap.o).toBe('BP 138/86.')
+    expect(o.followup?.when).toBe('Tuesday morning')
+    expect(o.orders).toEqual(['ECG for R. Menon'])
+  })
+})
+
+describe('safety rules', () => {
+  it('flags a penicillin when the record says penicillin allergy', () => {
+    const s = visit()
+    s.hear('patient', 'I have a sore throat and a fever.', 5)
+    s.hear('doctor', "I'll prescribe amoxicillin for a week.", 20)
+    expect(s.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+  })
+
+  it('stays quiet for a safe painkiller on warfarin', () => {
+    const s = visit()
+    s.hear('patient', 'I took paracetamol for a headache yesterday.', 5)
+    expect(s.state().suggestion?.verb).not.toBe('Note')
+  })
+
+  it('asks about spread when chest pain is not followed up', () => {
+    const s = visit()
+    s.hear('patient', 'I get a pain in my chest sometimes.', 4)
+    s.hear('doctor', 'Okay, let me have a look.', 20)
+    expect(s.state().suggestion).toMatchObject({ verb: 'Ask', text: 'Does it spread to the arm or jaw?' })
+  })
+
+  it('never shows a handled suggestion again', () => {
+    const s = visit()
+    s.hear('patient', 'It gets worse when I climb the stairs, this pain in my chest.', 4)
+    expect(s.state().suggestion?.text).toBe('ECG')
+    s.gesture('tap')
+    s.hear('patient', 'The chest pain is worse walking up stairs.', 30)
+    expect(s.state().suggestion?.text).not.toBe('ECG')
+  })
+})
+
+describe('recalibration', () => {
+  it('still catches the interaction when speech-to-text mishears both medicines', () => {
+    const s = visit()
+    s.hear('patient', 'I took ibu profane a few times this week for the pain.', 40)
+    const u = s.utterances.at(-1)!
+    expect(u.text).toBe('I took ibuprofen a few times this week for the pain.')
+    expect(u.heard).toBe('I took ibu profane a few times this week for the pain.')
+    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+  })
+
+  it('leaves ordinary sentences alone', () => {
+    const s = visit()
+    s.hear('patient', 'I was in the war, fair enough, and I prefer the morning.', 5)
+    expect(s.utterances[0].fixes).toBeUndefined()
+  })
+
+  it("re-reads the visit when the doctor corrects a line, and learns the fix", () => {
+    const s = visit()
+    s.hear('patient', 'I took some Bruce fen this week.', 30)
+    expect(s.state().suggestion?.verb).not.toBe('Note')
+    s.correct(0, { text: 'I took some Brufen this week.' })
+    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+    // next time the same mishearing is fixed before anyone sees it
+    s.reset()
+    s.start()
+    s.hear('patient', 'I took some Bruce fen again.', 5)
+    expect(s.utterances[0].text).toBe('I took some Brufen again.')
+  })
+
+  it('moves a line to the right speaker', () => {
+    const s = visit()
+    s.hear('doctor', 'My chest feels tight when I climb the stairs.', 5)
+    expect(s.bullets).toHaveLength(0)
+    s.correct(0, { speaker: 'patient' })
+    expect(s.bullets.map(b => b.text)).toContain('Worse on stairs')
+  })
+})
+
+describe('the lens keeps up', () => {
+  it('revises a duration in place instead of adding a line', () => {
+    const s = visit()
+    s.hear('patient', "I've had this tightness in my chest for about three days.", 5)
+    s.hear('patient', "Actually, it's been more like a week.", 9)
+    expect(s.bullets.map(b => b.text)).toEqual(['Chest tightness · 1 week'])
+  })
+
+  it('strikes the last line and keeps it gone', () => {
+    const s = visit()
+    s.hear('patient', 'I feel dizzy in the mornings.', 5)
+    s.strike()
+    expect(s.bullets).toHaveLength(0)
+    s.hear('patient', 'I feel dizzy in the mornings, like I said.', 9)
+    expect(s.bullets).toHaveLength(0)
+  })
+
+  it('raises a safety note from the running partial, before the sentence ends', () => {
+    const s = visit()
+    s.preview('I took ibuprofen a few')
+    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+  })
+
+  it('does not act early on anything that is not urgent', () => {
+    const s = visit()
+    s.preview('I took paracetamol')
+    expect(s.state().suggestion).toBeUndefined()
+    s.hear('patient', 'I took paracetamol for a headache.', 5)
+    expect(s.coded.some(c => c.text === 'Paracetamol (said)')).toBe(true)
+  })
+
+  it('does not treat an allergy or a refusal as taking a medicine', () => {
+    const s = visit()
+    s.hear('patient', "I never take ibuprofen, and I'm allergic to penicillin.", 5)
+    expect(s.state().suggestion?.verb).not.toBe('Note')
+  })
+})
+
+describe('memory', () => {
+  it('shows the last visit in the brief', () => {
+    const s = new Session()
+    sessions.push(s)
+    const rows = s.state().brief!.rows
+    expect(rows.at(-1)).toEqual(['Last visit', '12 Nov · BP 152/94 · amlodipine started'])
+  })
+})
+
+describe('codes', () => {
+  it('labels each code with its own lens line', () => {
+    const s = visit()
+    s.hear('patient', 'It gets worse when I climb the stairs, and I feel dizzy.', 5)
+    expect(s.coded.find(c => c.code === 'R42')?.text).toBe('Dizzy spells')
+  })
+})

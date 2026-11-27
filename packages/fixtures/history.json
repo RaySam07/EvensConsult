@@ -1,0 +1,16 @@
+{
+  "_about": "Invented past visits for the demo patients. No real people. Real visits are written to .local/memory when the doctor closes them.",
+  "history": {
+    "menon": [
+      {
+        "date": "2026-11-12",
+        "reason": "Blood pressure review",
+        "said": ["Headaches in the morning", "Sleeping badly"],
+        "obs": ["BP 152/94"],
+        "plans": ["Start amlodipine 5 mg daily", "Cut down salt"],
+        "orders": [],
+        "followup": "In 2 weeks"
+      }
+    ]
+  }
+}
