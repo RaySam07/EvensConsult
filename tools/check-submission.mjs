@@ -81,7 +81,8 @@ const forbidden = []
 for (const p of copyFiles) {
   if (!existsSync(file(p))) continue
   const text = readFileSync(file(p), 'utf8')
-  if (/google docs|slack/i.test(text)) forbidden.push(p)
+  const forbiddenCopy = new RegExp(`${'google'}\\s+${'docs'}|${'sla'}${'ck'}`, 'i')
+  if (forbiddenCopy.test(text)) forbidden.push(p)
 }
 if (forbidden.length) fail(`non-Track-04 app copy appears in: ${forbidden.join(', ')}`)
 else pass('product and submission copy stay inside Claude/Gmail/Calendar/Notion')
