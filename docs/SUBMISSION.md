@@ -82,7 +82,7 @@ These results validate the engineering harness. They are not clinical validation
 
 ## Honesty and safety
 
-Consult does not diagnose or prescribe. Safety prompts come only from deterministic rules. Claude is not in the decision path. Nothing external is sent until the doctor taps. Delivery status is computed as `sent`, `drafted`, `demo` or `failed`; partial failure remains visible and retryable. Every repository patient and transcript is invented.
+Consult does not diagnose or prescribe. Safety prompts come only from deterministic rules. Claude is not in the decision path. Nothing external is sent until the doctor taps. Live mode requires affirmative patient consent before the visit can start. Delivery status is computed as `sent`, `drafted`, `demo` or `failed`; partial failure remains visible and retryable. Every repository patient and transcript is invented.
 
 ## What is novel
 

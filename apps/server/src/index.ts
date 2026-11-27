@@ -17,7 +17,7 @@ const SPEED = Number(process.env.SPEED ?? 1)
 
 if (process.env.INTEGRATIONS !== 'off') await refreshIntegrationReads(process.env, patients, fetch)
 
-const session = new Session({ replay: REPLAY || undefined, speed: SPEED })
+const session = new Session({ replay: REPLAY || undefined, speed: SPEED, requireConsent: !REPLAY })
 const clients = new Set<WebSocket>()
 
 async function pollIntegrationReads() {
