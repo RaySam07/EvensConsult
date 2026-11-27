@@ -68,6 +68,7 @@ let mem: MemoryView | undefined
 let editing: number | undefined
 let lastTranscript = ''
 let partial = ''
+let notice = ''
 let patient = ''
 let speaking = false
 let ws: WebSocket | undefined
@@ -109,6 +110,7 @@ function connect() {
       case 'hearing':
         speaking = m.speaking
         partial = m.partial ?? (m.speaking ? partial : '')
+        if (m.partial) notice = ''
         break
       case 'utterance': {
         const i = said.findIndex(u => u.id !== undefined && u.id === m.utterance.id)
@@ -230,7 +232,7 @@ async function ensureMic() {
   try {
     await mic.start()
   } catch {
-    partial = 'Allow the microphone to speak to Consult.'
+    notice = 'Allow the microphone to speak to Consult.'
   }
   render()
 }
@@ -383,7 +385,8 @@ function renderCaption() {
   $('chipText').textContent = !mic.on ? 'Microphone off' : !listening ? 'Microphone ready' : speaking ? `Hearing · ${who}` : `Listening · ${who}`
   const last = said.at(-1)
   const line = $('line')
-  if (partial) line.innerHTML = `<i>${esc(partial)}</i>`
+  if (notice) line.innerHTML = `<i>${esc(notice)}</i>`
+  else if (partial) line.innerHTML = `<i>${esc(partial)}</i>`
   else if (last) line.innerHTML = `<span class="who">${last.speaker}</span>${esc(last.text)}`
   else line.textContent = state.screen === 'brief' ? 'Start the visit, then speak. Consult turns what is said into the doctor’s lens.' : ''
 }
