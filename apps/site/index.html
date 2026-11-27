@@ -18,7 +18,7 @@
         <i class="bar" aria-hidden="true"></i><span>Consult</span>
       </a>
       <nav class="links" id="links" aria-label="Sections">
-        <a href="#how">How it works</a>
+        <a href="#features">What it does</a>
         <a href="#listen">Hear a visit</a>
         <a href="#safety">Safety</a>
         <a href="#onetap">One tap</a>
@@ -79,48 +79,21 @@
         </div>
       </section>
 
-      <!-- Three powers: Even's expanding cards. -->
-      <section class="powers" aria-labelledby="powers-h">
-        <h2 id="powers-h" class="head reveal">Making doctors better<br><span>at what they do best.</span></h2>
-        <div class="cards">
-          <article class="card open">
-            <img class="bg" src="https://cdn.sanity.io/images/wfyhg2qw/production/eef30ceeb045e72ee4e624b127f925df2049f11e-1404x900.jpg?w=1400&q=85&auto=format" alt="" style="object-position:45% 40%" loading="lazy" />
-            <div class="shade"></div>
-            <h3>Hears what's said<br><span>in every consultation.</span></h3>
-            <button class="plus" type="button" aria-expanded="true" aria-label="Hears what's said"><i></i><i></i></button>
-            <div class="panel mini" aria-hidden="true">
-              <div class="prow"><span>● Listening</span><span>02:47</span></div>
-              <span class="bl o2">Chest tightness · 3 days</span>
-              <span class="bl o1">Worse on stairs</span>
-              <span class="bl">Eases when resting</span>
-            </div>
-            <p class="cbody">What the patient says becomes three short lines on the lens, newest brightest. Nothing to type, nothing to tap.</p>
-          </article>
-          <article class="card">
-            <img class="bg" src="https://cdn.sanity.io/images/wfyhg2qw/production/b56c2054b633eb1c57a847834f5eeb19f0ec2060-2000x1732.jpg?w=1400&q=85&auto=format" alt="" style="object-position:50% 25%" loading="lazy" />
-            <div class="shade"></div>
-            <h3>Catches<br><span>what's missed.</span></h3>
-            <button class="plus" type="button" aria-expanded="false" aria-label="Catches what's missed"><i></i><i></i></button>
-            <div class="panel mini" aria-hidden="true">
-              <div class="note on"><div class="nrow"><span>▲ Note</span><span>04:09</span></div><div class="ntext">On warfarin · avoid NSAIDs</div></div>
-              <span class="bl small">Heard: “I took ibuprofen this week”</span>
-            </div>
-            <p class="cbody">One suggestion, only when it matters: a question not asked, an exam worth doing, a risk said out loud. Never a diagnosis.</p>
-          </article>
-          <article class="card">
-            <img class="bg" src="https://cdn.sanity.io/images/wfyhg2qw/production/29d5493573fb63c24275c99556fa993be31ef5d1-1888x1080.jpg?w=1400&q=85&auto=format" alt="" style="object-position:40% 50%" loading="lazy" />
-            <div class="shade"></div>
-            <h3>Closes the visit<br><span>in one tap.</span></h3>
-            <button class="plus" type="button" aria-expanded="false" aria-label="Closes the visit in one tap"><i></i><i></i></button>
-            <div class="panel mini" aria-hidden="true">
-              <div class="prow"><span>Visit closed</span><span>4 of 4 sent</span></div>
-              <span class="bl">▶ Visit note · Docs</span>
-              <span class="bl">▶ Follow-up · Calendar</span>
-              <span class="bl">▶ Letter in Hindi · Gmail</span>
-              <span class="bl">▶ ECG order · Slack</span>
-            </div>
-            <p class="cbody">A ring tap writes the note, books the follow-up, sends the patient their letter and the nurse the order.</p>
-          </article>
+      <!-- Every trick, one lens: Even's feature list with the display beside it. -->
+      <section class="features" id="features" aria-labelledby="feat-h">
+        <h2 id="feat-h" class="head reveal">Every trick, on one lens.<br><span>Live, compressed, sent in one tap.</span></h2>
+        <div class="feat-grid">
+          <ul class="feat-list" role="list">
+            <li><button class="feat on" type="button" data-feat="live" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg><b>Live symptoms</b><span>What the patient says becomes three short lines on the lens, newest brightest. Nothing to type.</span></button></li>
+            <li><button class="feat" type="button" data-feat="note" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19H3z"/><path d="M12 10v4M12 16.5v.5"/></svg><b>Catches what is said</b><span>“A few ibuprofen this week”, on warfarin. One note, with what was heard, the record and the source.</span></button></li>
+            <li><button class="feat" type="button" data-feat="ask" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 16.6v.4"/></svg><b>Asks what is missing</b><span>When a key question goes unasked, one quiet prompt. Asked already, it never appears.</span></button></li>
+            <li><button class="feat" type="button" data-feat="fix" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h7M4 17h9"/><path d="m14 15 2.5 2.5L21 12"/></svg><b>Hears it right</b><span>Misheard medicines are fixed by sound before anyone sees them. Correct a line once and Consult remembers.</span></button></li>
+            <li><button class="feat" type="button" data-feat="memory" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/></svg><b>Remembers the patient</b><span>Last visit in the brief, today's reading next to the last one. Every closed visit is kept on the clinic's machine.</span></button></li>
+            <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><b>One tap sends it all</b><span>Note to Docs, follow-up to Calendar, the patient's letter in their language, the order to the nurse.</span></button></li>
+          </ul>
+          <div class="feat-stage" aria-live="polite">
+            <div class="panel feat-panel" id="featHud"></div>
+          </div>
         </div>
       </section>
 
@@ -230,7 +203,7 @@
 
       <!-- Close. -->
       <section class="tile closing dark" id="clinics" aria-labelledby="clinics-h">
-        <img class="bg" src="https://cdn.sanity.io/images/wfyhg2qw/production/f7f25c3f0bd23eeeb2b7728212e9f6892b470d44-1616x2000.jpg?w=2000&q=85&auto=format" alt="" style="object-position:50% 30%" loading="lazy" />
+        <img class="bg" src="/photos/hand-on-arm.jpg" alt="A doctor's hand resting on a patient's arm" style="object-position:50% 45%" loading="lazy" />
         <div class="shade"></div>
         <div class="panel solo closing-lens" aria-hidden="true">
           <div class="prow"><span>Visit closed</span><span>01:08</span></div>

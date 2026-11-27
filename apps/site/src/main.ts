@@ -178,21 +178,47 @@ class Lens {
     })()
 }
 
-// ---------- 3 · powers: Even's expanding cards ----------
+// ---------- 3 · every trick, one lens: pick a feature, the display shows it ----------
 {
-  const cards = $$('.card')
-  const open = (i: number) =>
-    cards.forEach((c, j) => {
-      c.classList.toggle('open', j === i)
-      $('.plus', c).setAttribute('aria-expanded', String(j === i))
+  const listen = (age: string, lines: string[]) =>
+    `<div class="prow"><span>● Listening · R. Menon</span><span>${age}</span></div><div class="bullets">${lines
+      .map((l, i) => `<span class="bl write${i === lines.length - 3 ? ' o2' : i === lines.length - 2 ? ' o1' : ''}">${l}</span>`)
+      .join('')}</div>`
+  const box = (verb: string, side: string, text: string) =>
+    `<div class="note on"><div class="nrow"><span>${verb}</span><span>${side}</span></div><div class="ntext">${text}</div></div>`
+  const FEAT: Record<string, string> = {
+    live: listen('00:31', ['Chest tightness · 3 days', 'Worse on stairs', 'Eases with rest']),
+    note: listen('00:40', ['Worse on stairs', 'Took ibuprofen this week']) + box('▲ Note', 'bleeding risk', 'On warfarin · avoid NSAIDs') + `<span class="why-line">Heard 00:40 “I took ibuprofen…” · Source: warfarin label</span>`,
+    ask: listen('00:24', ['Chest pain · 2 days', 'Worse when walking']) + box('Ask', 'not asked yet', 'Does it spread to the arm or jaw?'),
+    fix: `<div class="prow"><span>Hears it right</span><span>00:40</span></div><span class="bl small heard">“I took ibu profane a few times”</span><span class="bl write">Took ibuprofen this week</span><span class="bl small gap">Learned from you · “Bruce fen” → Brufen</span><span class="bl small">Listens first for: warfarin, amlodipine</span>`,
+    memory: `<div class="prow"><span>Next patient</span><span>09:30</span></div><span class="pname">R. Menon, 61</span><dl class="prows"><dt>Reason</dt><dd>Chest tightness</dd><dt>Medicines</dt><dd>Warfarin · Amlodipine</dd><dt>Allergy</dt><dd>Penicillin</dd><dt>Last visit</dt><dd>12 Nov · BP 152/94 · amlodipine started</dd></dl><span class="bl small gap">Today: BP 138/86 · was 152/94</span>`,
+    tap: `<div class="prow"><span>Close visit?</span><span>01:08</span></div><dl class="prows"><dt>▶ Visit note</dt><dd>Docs</dd><dt>▶ Follow-up Tue am</dt><dd>Calendar</dd><dt>▶ Letter in Hindi</dt><dd>Gmail</dd><dt>▶ ECG order</dt><dd>Slack</dd></dl>` + box('Ring', '4 apps', 'Tap: send all'),
+  }
+  const hud = $('#featHud')
+  const list = $('.feat-list')
+  const btns = $$<HTMLButtonElement>('.feat')
+  let i = 0
+  let seen = false
+  const show = (k: number) => {
+    i = k
+    btns.forEach((b, j) => {
+      b.classList.toggle('on', j === k)
+      b.setAttribute('aria-pressed', String(j === k))
     })
-  cards.forEach((c, i) => {
-    c.addEventListener('click', () => open(i))
-    $('.plus', c).addEventListener('click', e => {
-      e.stopPropagation()
-      open(i)
-    })
-  })
+    hud.classList.remove('swap')
+    hud.innerHTML = FEAT[btns[k].dataset.feat!]
+    void hud.offsetWidth
+    if (!reduce) hud.classList.add('swap')
+  }
+  btns.forEach((b, k) =>
+    b.addEventListener('click', () => {
+      list.classList.add('manual')
+      show(k)
+    }),
+  )
+  new IntersectionObserver(([e]) => (seen = e.isIntersecting), { threshold: 0.3 }).observe($('.feat-grid'))
+  show(0)
+  if (!reduce) setInterval(() => seen && !list.classList.contains('manual') && show((i + 1) % btns.length), 5200)
 }
 
 // ---------- 4 · hear a visit ----------

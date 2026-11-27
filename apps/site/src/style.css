@@ -287,3 +287,36 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .js .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- every trick, one lens (Even's feature list, our display beside it) ---------- */
+.features { margin: 0 var(--gut) var(--gut); padding-top: clamp(48px, 7vw, 96px); }
+.features .head { padding: 0 var(--pad) 24px; }
+.feat-grid { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: var(--gut); align-items: stretch; }
+.feat-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.feat { position: relative; width: 100%; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 14px; row-gap: 5px; padding: 20px 22px 22px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; transition: background 0.3s; }
+.feat svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; margin-top: 2px; }
+.feat b { font-weight: 300; font-size: 19px; letter-spacing: -0.012em; }
+.feat span { grid-column: 2; font-size: 15px; line-height: 1.45; color: var(--mute); }
+.feat:hover { background: var(--mist); }
+.feat.on { background: #eef8ec; }
+.feat.on span { color: #4b4b48; }
+.feat.on::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--ink); transform-origin: left; animation: featbar 5.2s linear both; }
+.feat-list.manual .feat.on::after { display: none; }
+@keyframes featbar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.feat-stage { position: relative; min-height: 600px; display: grid; place-items: center; padding: 7%; overflow: hidden; background-color: #070807; background-image: radial-gradient(rgba(125, 255, 110, 0.15) 1px, transparent 1.4px); background-size: 14px 14px; }
+.feat-panel { width: min(580px, 100%); min-height: 250px; background: rgba(0, 0, 0, 0.45); }
+.feat-panel.swap > * { animation: rise 0.55s var(--ease) both; }
+.feat-panel.swap > *:nth-child(2) { animation-delay: 0.08s; } .feat-panel.swap > *:nth-child(3) { animation-delay: 0.16s; } .feat-panel.swap > *:nth-child(4) { animation-delay: 0.24s; }
+.prows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8cqw 3.2cqw; margin: 2.6cqw 0 0; font-size: max(13px, 3.5cqw); line-height: 1.35; }
+.prows dt { opacity: 0.5; }
+.prows dd { margin: 0; }
+.pname { display: block; margin-top: 2.6cqw; font-size: max(19px, 5.2cqw); }
+.bl.heard { text-decoration: line-through; opacity: 0.42; }
+.bl.gap { margin-top: 3.2cqw; }
+.why-line { display: block; margin-top: 2cqw; font-size: max(12px, 3.1cqw); opacity: 0.6; }
+
+@media (max-width: 900px) {
+  .feat-grid { grid-template-columns: minmax(0, 1fr); }
+  .feat-stage { order: -1; min-height: 380px; padding: 20px; }
+  .feat { padding: 16px 14px 18px; }
+}
