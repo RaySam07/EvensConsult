@@ -1,0 +1,48 @@
+# Local integration sandbox proof
+
+Generated: 2026-11-27T22:58:46.200Z
+Command: `npm run integration:sandbox` · replay speed 20x
+
+**This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
+
+## End-to-end result
+
+| Check | Result |
+| --- | --- |
+| Calendar read | pass |
+| Gmail lab read | pass |
+| Notion history read | pass |
+| Claude rewrite | pass |
+| Notion page write | pass |
+| Calendar write | pass |
+| Three Gmail writes | pass |
+| Google marked connected | pass |
+| Notion marked connected | pass |
+| All four deliveries sent | pass |
+| Brief used Calendar | pass |
+| Brief used Gmail lab | pass |
+| Brief used Notion memory | pass |
+| Claude-translated letter relabelled | pass |
+
+## Deliveries after the doctor tap
+
+| Output | Apps | Status | Detail |
+| --- | --- | --- | --- |
+| Visit note | Notion + Gmail | sent | Gmail sent · Notion page |
+| Follow-up Tuesday am | Calendar | sent | Google Calendar |
+| Letter in Hindi | Gmail | sent | send |
+| ECG order | Gmail · nurse | sent | send |
+
+## Recorded request volume
+
+| Service | Shape | Count |
+| --- | --- | ---: |
+| Google read | GET /calendar events + GET /gmail messages | 11 |
+| Google write | POST /calendar events + POST /gmail send | 4 |
+| Notion read | POST /databases/query + GET /blocks children | 10 |
+| Notion write | POST /pages | 1 |
+| Claude write assist | POST /v1/messages | 1 |
+
+Artifacts: `requests.json` records every localhost request with credentials redacted; `final-state.json` keeps the final lens state, outputs and delivery statuses.
+
+No failures. The sandbox harness exits nonzero if any expected read/write or consent behavior is absent.
