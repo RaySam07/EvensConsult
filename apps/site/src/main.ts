@@ -52,7 +52,10 @@ const vidObs = new IntersectionObserver(
     es.forEach(e => {
       const v = e.target as HTMLVideoElement
       if (e.isIntersecting) {
-        if (!v.src && v.dataset.src) v.src = v.dataset.src
+        // big screens get the 4K file, phones the light one, everyone else the middle
+        const px = innerWidth * devicePixelRatio
+        const pick = px >= 2200 ? v.dataset.hi : px < 1300 ? v.dataset.lo : undefined
+        if (!v.src && v.dataset.src) v.src = pick ?? v.dataset.src
         v.play().catch(() => {})
       } else v.pause()
     }),
@@ -197,6 +200,8 @@ class Lens {
   const hud = $('#featHud')
   const list = $('.feat-list')
   const btns = $$<HTMLButtonElement>('.feat')
+  const num = $('#featNum')
+  const name = $('#featName')
   let i = 0
   let seen = false
   const show = (k: number) => {
@@ -205,6 +210,8 @@ class Lens {
       b.classList.toggle('on', j === k)
       b.setAttribute('aria-pressed', String(j === k))
     })
+    num.textContent = String(k + 1).padStart(2, '0')
+    name.textContent = btns[k].querySelector('b')?.textContent ?? ''
     hud.classList.remove('swap')
     hud.innerHTML = FEAT[btns[k].dataset.feat!]
     void hud.offsetWidth
