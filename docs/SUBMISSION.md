@@ -46,7 +46,7 @@ The important point is not the number of API calls. It is the loop: read context
 
 An 85-second silent captioned submission cut is included at `docs/media/even-consult-submission-cut.mp4` for review or upload as the draft video asset. It combines the zero-key browser loop, official-simulator evidence, measured checks, safety model and honest integration status; it does not claim live external writes. The raw 45-second browser walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with an optional voiceover draft in `docs/demo-script.md`.
 
-1. Open the site `/try` page and choose **Menon INR + ibuprofen**.
+1. Open the site `/try` page and choose **Menon INR + ibuprofen** — or press **Play guided loop** / open `/try?guided=1` for the same state-driven tour automatically.
 2. Start the visit and wait for the warfarin/NSAID Note.
 3. Swipe down to inspect the basis.
 4. Correct a transcript line, then watch the correction appear in memory.
