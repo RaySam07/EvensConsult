@@ -1,6 +1,6 @@
 // Consult bench: measured, not claimed. Run: MEMORY=off node --import tsx scripts/bench.ts
-//   1. recalibration on planted mishearings and on ordinary sentences that must stay untouched
-//   2. whole visits (clean and misheard): does the lens end the same, does the note fire on the right line
+//   1. recalibration on planted mishearings and ordinary sentences that must stay untouched
+//   2. five whole visits, clean and misheard: catches, false alarms, same-lens equivalence
 //   3. engine time per sentence
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -55,40 +55,98 @@ for (const s of clean) {
   else falses.push(`${s} -> ${r.text}`)
 }
 
+interface Scenario {
+  name: string
+  misheard: string
+  fixes: number
+  expect?: { verb: string; text: string; from: number; to: number }
+}
+
+const scenarios: Scenario[] = [
+  { name: 'menon', misheard: 'menon-misheard', fixes: 3, expect: { verb: 'Note', text: 'INR 3.8 · on warfarin · bleeding risk', from: 36, to: 45 } },
+  { name: 'allergy', misheard: 'allergy-misheard', fixes: 1, expect: { verb: 'Note', text: 'Penicillin allergy · amoxicillin is a penicillin', from: 15, to: 22 } },
+  { name: 'redflag', misheard: 'redflag-misheard', fixes: 1, expect: { verb: 'Check', text: 'urgent same-day review', from: 12, to: 18 } },
+  { name: 'missing', misheard: 'missing-misheard', fixes: 1, expect: { verb: 'Ask', text: 'Any blood or weight loss?', from: 21, to: 28 } },
+  { name: 'control', misheard: 'control-misheard', fixes: 1 },
+]
+
 function run(name: string) {
   const v = loadVisit(name)
   const s = new Session()
+  s.reset(v.patient)
   s.start()
-  const notes: { at: number; text: string }[] = []
+  const notes: { at: number; verb: string; text: string }[] = []
   const times: number[] = []
   for (const u of v.utterances) {
     const t0 = performance.now()
     s.hear(u.speaker, u.text, u.at)
     times.push(performance.now() - t0)
     const g = s.state().suggestion
-    if (g && !notes.some(n => n.text === `${g.verb}: ${g.text}`)) notes.push({ at: u.at, text: `${g.verb}: ${g.text}` })
+    if (g && !notes.some(n => n.text === g.text)) notes.push({ at: u.at, verb: g.verb, text: g.text })
   }
-  return { bullets: s.bullets.map(b => b.text), notes, plans: s.plans, ms: times }
+  const fixes = s.utterances.flatMap(u => u.fixes ?? []).length
+  const result = { bullets: s.bullets.map(b => b.text), notes, plans: s.plans, ms: times, fixes }
+  s.reset()
+  return result
 }
-const a = run('menon')
-const b = run('menon-misheard')
-const same = JSON.stringify(a.bullets) === JSON.stringify(b.bullets) && JSON.stringify(a.notes) === JSON.stringify(b.notes) && JSON.stringify(a.plans) === JSON.stringify(b.plans)
-const all = [...a.ms, ...b.ms].sort((x, y) => x - y)
-const p50 = all[Math.floor(all.length * 0.5)]
-const p95 = all[Math.floor(all.length * 0.95)]
+
+const rows: string[] = []
+const details: Record<string, unknown> = {}
+let failures = 0
+let catches = 0
+let misheardFixed = 0
+let misheardTotal = 0
+let sameLensCount = 0
+const allMs: number[] = []
+
+for (const sc of scenarios) {
+  const a = run(sc.name)
+  const b = run(sc.misheard)
+  allMs.push(...a.ms, ...b.ms)
+  const same = JSON.stringify(a.bullets) === JSON.stringify(b.bullets) && JSON.stringify(a.notes) === JSON.stringify(b.notes) && JSON.stringify(a.plans) === JSON.stringify(b.plans)
+  if (same) sameLensCount++
+  misheardFixed += Math.min(b.fixes, sc.fixes)
+  misheardTotal += sc.fixes
+  let pass = same && b.fixes >= sc.fixes
+  let hit: { at: number; verb: string; text: string } | undefined
+  if (sc.expect) {
+    hit = a.notes.find(n => n.verb === sc.expect!.verb && n.text === sc.expect!.text)
+    pass &&= !!hit && hit.at >= sc.expect.from && hit.at <= sc.expect.to
+    if (pass) catches++
+  } else {
+    pass &&= a.notes.length === 0
+  }
+  if (!pass) failures++
+  rows.push([
+    sc.name.padEnd(8),
+    sc.expect ? `${sc.expect.verb} @${hit ? hit.at + 's' : '—'}`.padEnd(15) : `alarms ${a.notes.length}`.padEnd(15),
+    sc.expect ? `${sc.expect.from}-${sc.expect.to}s`.padEnd(9) : '0'.padEnd(9),
+    same ? 'same lens' : 'DIFF',
+    b.fixes >= sc.fixes ? 'fixed' : `fixes ${b.fixes}/${sc.fixes}`,
+    pass ? 'pass' : 'FAIL',
+  ].join('  '))
+  details[sc.name] = { clean: a, misheard: b, sameLens: same, expected: sc.expect, pass }
+}
+
+allMs.sort((x, y) => x - y)
+const p50 = allMs[Math.floor(allMs.length * 0.5)]
+const p95 = allMs[Math.floor(allMs.length * 0.95)]
 
 const result = {
   date: new Date().toISOString(),
   recalibration: { planted: planted.length, fixed, untouched, clean: clean.length, misses, falses },
-  visit: { clean: a, misheard: b, sameLens: same },
-  engineMs: { p50: +p50.toFixed(2), p95: +p95.toFixed(2), max: +all.at(-1)!.toFixed(2) },
+  scenarios: details,
+  summary: { catches, needed: 4, controlFalseAlarms: (details.control as { clean: { notes: unknown[] } }).clean.notes.length, sameLens: `${sameLensCount}/${scenarios.length}`, mishearings: `${misheardFixed}/${misheardTotal}` },
+  engineMs: { p50: +p50.toFixed(2), p95: +p95.toFixed(2), max: +allMs.at(-1)!.toFixed(2) },
 }
 mkdirSync(resolve(repoRoot, 'eval/out'), { recursive: true })
 writeFileSync(resolve(repoRoot, 'eval/out/bench.json'), JSON.stringify(result, null, 2))
+
 console.log(`recalibration  planted fixed ${fixed}/${planted.length} · ordinary sentences untouched ${untouched}/${clean.length}`)
 if (misses.length) console.log('  missed:', misses)
 if (falses.length) console.log('  false fixes:', falses)
-console.log(`menon visit    misheard copy ends with the same lens, notes and plan: ${same ? 'yes' : 'NO'}`)
-console.log(`               notes: ${b.notes.map(n => `${n.at}s ${n.text}`).join(' | ')}`)
-console.log(`engine time    p50 ${p50.toFixed(2)} ms · p95 ${p95.toFixed(2)} ms per sentence (recalibrate + extract + rules)`)
-process.exit(0)
+console.log('scenario   catch            window     same lens   misheard  result')
+console.log(rows.join('\n'))
+console.log(`summary      catches ${catches}/4 · control false alarms ${result.summary.controlFalseAlarms} · mishearings fixed ${misheardFixed}/${misheardTotal} · same lens ${sameLensCount}/${scenarios.length}`)
+console.log(`engine time  p50 ${p50.toFixed(2)} ms · p95 ${p95.toFixed(2)} ms per sentence (recalibrate + extract + rules)`)
+if (failures || fixed !== planted.length || untouched !== clean.length) process.exitCode = 1

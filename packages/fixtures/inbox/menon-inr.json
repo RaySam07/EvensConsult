@@ -1,0 +1,19 @@
+{
+  "_about": "Invented Gmail message fixture matching the users.messages.get shape. No real patient or laboratory.",
+  "id": "msg-menon-inr-20261126",
+  "threadId": "thread-menon-lab",
+  "labelIds": ["INBOX"],
+  "snippet": "R Menon INR 3.8 collected 26 Nov 2026",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      { "name": "From", "value": "City Laboratory <results@citylab.example>" },
+      { "name": "To", "value": "doctor@example.com" },
+      { "name": "Subject", "value": "R Menon INR result" },
+      { "name": "Date", "value": "Thu, 26 Nov 2026 08:12:00 +0400" }
+    ],
+    "body": {
+      "data": "UGF0aWVudDogUiBNZW5vbgpJTlI6IDMuOApDb2xsZWN0ZWQ6IDI2IE5vdiAyMDI2Cg"
+    }
+  }
+}

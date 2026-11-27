@@ -1,3 +1,4 @@
+import { demoLabsFor } from './engine/labs'
 import { InMemoryStore } from './memory-core'
 import type { SessionServices } from './services'
 
@@ -11,5 +12,6 @@ export function defaultServices(): SessionServices {
       // No Whisper worker in the browser demo.
     },
     memory,
+    readLabs: patientId => demoLabsFor(patientId),
   }
 }

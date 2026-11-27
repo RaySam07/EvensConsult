@@ -1,0 +1,13 @@
+{
+  "_about": "The missing-question visit as weak speech-to-text might hear it. Same expected lens as missing.json.",
+  "patient": "chen",
+  "utterances": [
+    { "at": 2, "speaker": "doctor", "text": "Good morning Mr Chen, what brings you in today?" },
+    { "at": 6, "speaker": "patient", "text": "I've had a cough for three weeks." },
+    { "at": 10, "speaker": "patient", "text": "I took para set a mall once, but it did not change anything." },
+    { "at": 14, "speaker": "doctor", "text": "Any fever?" },
+    { "at": 18, "speaker": "patient", "text": "No fever, but it keeps me awake at night." },
+    { "at": 24, "speaker": "doctor", "text": "Let me listen to your chest." },
+    { "at": 30, "speaker": "patient", "text": "Thank you, doctor." }
+  ]
+}

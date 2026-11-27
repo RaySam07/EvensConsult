@@ -8,6 +8,16 @@ import terminologyJson from '../../../../packages/rules/terminology.json'
 import patientsJson from '../../../../packages/fixtures/patients.json'
 import menonJson from '../../../../eval/visits/menon.json'
 import menonMisheardJson from '../../../../eval/visits/menon-misheard.json'
+import allergyJson from '../../../../eval/visits/allergy.json'
+import allergyMisheardJson from '../../../../eval/visits/allergy-misheard.json'
+import redflagJson from '../../../../eval/visits/redflag.json'
+import redflagMisheardJson from '../../../../eval/visits/redflag-misheard.json'
+import missingJson from '../../../../eval/visits/missing.json'
+import missingMisheardJson from '../../../../eval/visits/missing-misheard.json'
+import controlJson from '../../../../eval/visits/control.json'
+import controlMisheardJson from '../../../../eval/visits/control-misheard.json'
+import menonInrJson from '../../../../packages/fixtures/inbox/menon-inr.json'
+import menonNewsletterJson from '../../../../packages/fixtures/inbox/menon-newsletter.json'
 
 export interface Drug {
   id: string
@@ -87,6 +97,21 @@ export interface VisitScript {
   utterances: { at: number; speaker: 'doctor' | 'patient'; text: string }[]
 }
 
+export interface GmailPayload {
+  mimeType?: string
+  headers?: { name: string; value: string }[]
+  body?: { data?: string }
+  parts?: GmailPayload[]
+}
+
+export interface GmailMessage {
+  id: string
+  threadId?: string
+  labelIds?: string[]
+  snippet?: string
+  payload?: GmailPayload
+}
+
 export const drugs = (drugsJson as unknown as { drugs: Drug[] }).drugs
 const interactions = interactionsJson as unknown as { pairs: Pair[]; allergies: AllergyRule[] }
 export const pairs = interactions.pairs
@@ -108,6 +133,19 @@ export const terminology = terminologyJson as unknown as {
 export const visits: Record<string, VisitScript> = {
   menon: menonJson as unknown as VisitScript,
   'menon-misheard': menonMisheardJson as unknown as VisitScript,
+  allergy: allergyJson as unknown as VisitScript,
+  'allergy-misheard': allergyMisheardJson as unknown as VisitScript,
+  redflag: redflagJson as unknown as VisitScript,
+  'redflag-misheard': redflagMisheardJson as unknown as VisitScript,
+  missing: missingJson as unknown as VisitScript,
+  'missing-misheard': missingMisheardJson as unknown as VisitScript,
+  control: controlJson as unknown as VisitScript,
+  'control-misheard': controlMisheardJson as unknown as VisitScript,
+}
+
+/** Demo inbox fixtures keyed by patient, in the Gmail users.messages.get shape. */
+export const inboxMessages: Record<string, GmailMessage[]> = {
+  menon: [menonInrJson as unknown as GmailMessage, menonNewsletterJson as unknown as GmailMessage],
 }
 
 export function loadVisit(name: string): VisitScript {

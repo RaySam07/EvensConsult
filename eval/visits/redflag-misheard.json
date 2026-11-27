@@ -1,0 +1,12 @@
+{
+  "_about": "The red-flag visit as weak speech-to-text might hear it. Same expected lens as redflag.json.",
+  "patient": "nasser",
+  "utterances": [
+    { "at": 2, "speaker": "doctor", "text": "Good morning Mr Nasser, what brings you in today?" },
+    { "at": 6, "speaker": "patient", "text": "I have a headache that came on suddenly this morning." },
+    { "at": 10, "speaker": "patient", "text": "I took para set a mall at breakfast, but it has not helped." },
+    { "at": 14, "speaker": "patient", "text": "It is the worst headache of my life, like being hit." },
+    { "at": 20, "speaker": "doctor", "text": "This needs urgent same-day review at the hospital." },
+    { "at": 26, "speaker": "patient", "text": "Okay, I understand." }
+  ]
+}

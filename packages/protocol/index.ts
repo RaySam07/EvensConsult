@@ -27,7 +27,7 @@ export interface Suggestion {
 
 export interface BriefView {
   name: string
-  rows: [label: string, value: string][]
+  rows: [label: string, value: string, source?: string][]
 }
 
 export interface CloseItem {

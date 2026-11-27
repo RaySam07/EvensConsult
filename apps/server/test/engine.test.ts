@@ -64,7 +64,7 @@ describe('the Menon visit', () => {
     // after "worse on the stairs"
     expect(seen[3]).toBe('Check: ECG')
     // after "I took ibuprofen"
-    expect(seen[8]).toBe('Note: On warfarin · avoid NSAIDs')
+    expect(seen[8]).toBe('Note: INR 3.8 · on warfarin · bleeding risk')
     // the doctor stops the ibuprofen, so the note goes and the ECG check comes back
     expect(seen[9]).toBe('Check: ECG')
     // the doctor orders the ECG
@@ -79,8 +79,8 @@ describe('the Menon visit', () => {
     const g = s.state().suggestion!
     expect(g.basis.heard).toContain('ibuprofen')
     expect(g.basis.at).toBe('00:40')
-    expect(g.basis.record).toBe('Warfarin 5 mg daily')
-    expect(g.basis.source).toBe('Warfarin label, interactions')
+    expect(g.basis.record).toBe('Warfarin 5 mg daily · INR 3.8 · 2026-11-26')
+    expect(g.basis.source).toBe('Warfarin label, INR monitoring · Gmail lab email 26 Nov')
   })
 
   it('builds clean bullets and the one-tap outputs', () => {
@@ -141,7 +141,7 @@ describe('recalibration', () => {
     const u = s.utterances.at(-1)!
     expect(u.text).toBe('I took ibuprofen a few times this week for the pain.')
     expect(u.heard).toBe('I took ibu profane a few times this week for the pain.')
-    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+    expect(s.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
   })
 
   it('leaves ordinary sentences alone', () => {
@@ -155,7 +155,7 @@ describe('recalibration', () => {
     s.hear('patient', 'I took some Bruce fen this week.', 30)
     expect(s.state().suggestion?.verb).not.toBe('Note')
     s.correct(0, { text: 'I took some Brufen this week.' })
-    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+    expect(s.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
     // next time the same mishearing is fixed before anyone sees it
     s.reset()
     s.start()
@@ -192,7 +192,7 @@ describe('the lens keeps up', () => {
   it('raises a safety note from the running partial, before the sentence ends', () => {
     const s = visit()
     s.preview('I took ibuprofen a few')
-    expect(s.state().suggestion?.text).toBe('On warfarin · avoid NSAIDs')
+    expect(s.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
   })
 
   it('does not act early on anything that is not urgent', () => {
@@ -215,7 +215,7 @@ describe('memory', () => {
     const s = new Session()
     sessions.push(s)
     const rows = s.state().brief!.rows
-    expect(rows.at(-1)).toEqual(['Last visit', '12 Nov · BP 152/94 · amlodipine started'])
+    expect(rows.at(-1)).toEqual(['Last', '12 Nov · BP 152/94', 'Memory'])
   })
 })
 

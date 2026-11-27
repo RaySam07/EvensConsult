@@ -14,6 +14,7 @@
     { "id": "ask-radiation", "after": "chest_pain", "delay": 12, "text": "Does it spread to the arm or jaw?", "asked": ["arm", "jaw", "spread", "radiat", "go anywhere"] },
     { "id": "ask-breath", "after": "chest_pain", "delay": 18, "text": "Any breathlessness?", "asked": ["breath", "breathless", "short of"] },
     { "id": "ask-meds", "after": "any_symptom", "delay": 50, "text": "Any medicines, even over the counter?", "asked": ["taking", "medicine", "medication", "tablets", "pills", "anything for"] },
+    { "id": "ask-cough-redflags", "after": "cough", "delay": 15, "text": "Any blood or weight loss?", "asked": ["blood", "weight loss", "lost weight", "sputum"] },
     { "id": "ask-allergies", "after": "plan_prescribe", "delay": 4, "noRecord": "allergies", "text": "Any allergies?", "asked": ["allerg"] }
   ]
 }

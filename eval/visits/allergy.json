@@ -1,0 +1,12 @@
+{
+  "_about": "Scripted consultation with an invented patient: a recorded penicillin allergy meets amoxicillin.",
+  "patient": "patel",
+  "utterances": [
+    { "at": 2, "speaker": "doctor", "text": "Good morning Ms Patel, what brings you in today?" },
+    { "at": 6, "speaker": "patient", "text": "I've had a sore throat and a fever since yesterday." },
+    { "at": 12, "speaker": "doctor", "text": "Are you taking anything for it?" },
+    { "at": 18, "speaker": "patient", "text": "The dentist gave me amoxicillin last week and I still have some." },
+    { "at": 26, "speaker": "doctor", "text": "Because of your penicillin allergy, do not take the amoxicillin. I'll choose a different antibiotic." },
+    { "at": 34, "speaker": "patient", "text": "Thank you, doctor." }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "_about": "Invented non-lab Gmail message fixture. It proves the lab parser is locked to the configured sender.",
+  "id": "msg-menon-newsletter-20261125",
+  "threadId": "thread-newsletter",
+  "labelIds": ["INBOX"],
+  "snippet": "Clinic newsletter",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      { "name": "From", "value": "Clinic Newsletter <news@example.com>" },
+      { "name": "To", "value": "doctor@example.com" },
+      { "name": "Subject", "value": "November clinic news" },
+      { "name": "Date", "value": "Wed, 25 Nov 2026 09:00:00 +0400" }
+    ],
+    "body": {
+      "data": "VGhpcyBpcyBub3QgYSBsYWIgcmVzdWx0Lgo"
+    }
+  }
+}
