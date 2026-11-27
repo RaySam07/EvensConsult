@@ -376,9 +376,10 @@ function renderOutputs() {
   box.innerHTML = cards
     .map(d => {
       const status = d.status ? ` · ${esc(d.status)}` : outputs?.preview ? ' · preview' : ''
+      const writer = outputs?.writer === 'claude' ? ' · Claude rewrite' : outputs ? ' · deterministic' : ''
       const extra = `${d.detail ? `<p>${esc(d.detail)}</p>` : ''}${d.url ? `<p>${esc(d.url)}</p>` : ''}`
       if (!outputs) return `<article class="card wait"><span class="k">${esc(d.label)} · ${esc(d.apps)}</span><p>Written when the visit closes.</p></article>`
-      return `<article class="card"><span class="k">${esc(d.label)} · ${esc(d.apps)}${status}</span>${outputContent(outputs, d.id)}${extra}</article>`
+      return `<article class="card"><span class="k">${esc(d.label)} · ${esc(d.apps)}${status}${writer}</span>${outputContent(outputs, d.id)}${extra}</article>`
     })
     .join('')
 }

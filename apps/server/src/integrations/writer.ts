@@ -54,6 +54,7 @@ export async function rewriteOutputs(outputs: VisitOutputs, env: Env, fetchImpl:
     return {
       outputs: {
         ...outputs,
+        writer: 'claude',
         note: { ...outputs.note, soap },
         letter: outputs.letter ? { ...outputs.letter, language: translated ? facts.language : outputs.letter.language, body: translated ?? outputs.letter.body } : outputs.letter,
       },
