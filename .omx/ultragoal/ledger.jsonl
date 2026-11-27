@@ -1,2 +1,3 @@
 {"ts":"2026-11-27T19:32:43Z","event":"created","goals":8,"note":"omx CLI and Codex goal tools unavailable in this environment; ledger maintained manually with identical semantics"}
 {"ts":"2026-11-27T19:48:05Z","event":"checkpoint","goal":"G001","status":"complete","evidence":"PR #1 merged (2f838e3): 26/26 vitest, tsc, glasses+web build, no Docs/Slack grep; lead review fixed retry race"}
+{"ts":"2026-11-27T20:03:46Z","event":"checkpoint","goal":"G002","status":"complete","evidence":"local merge 6dd8d40 (GitHub repo inaccessible from session): 26/26 vitest, tsc, glasses+web+site build, browser esbuild graph has no node specifiers"}
