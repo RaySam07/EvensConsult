@@ -125,14 +125,15 @@ export function layout(s: LensState): PageSpec {
       }
     }
     case 'sent': {
-      const lines = s.sent ?? []
+      const lines = (s.sent ?? []).slice(0, 4).map(line => fit(line, 36))
+      const failed = s.sentTitle?.includes('failed')
       return {
         key: 'sent',
         texts: [
           ...header(s),
-          t(3, 'big', 16, 56, 544, 44, `${lines.length} of ${lines.length} sent`, 4),
+          t(3, 'big', 16, 56, 544, 44, s.sentTitle ?? 'Sending…', 4),
           t(4, 'lines', 16, 106, 544, 132, lines.join('\n'), 3),
-          t(5, 'hint', 16, 244, 544, 32, 'Tap: next patient', 1, { capture: true }),
+          t(5, 'hint', 16, 244, 544, 32, failed ? 'Tap next · swipe up to retry' : 'Tap for next patient', 1, { capture: true }),
         ],
       }
     }

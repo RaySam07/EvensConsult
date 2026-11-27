@@ -11,8 +11,12 @@ function visit() {
   s.start()
   return s
 }
-afterEach(() => {
-  for (const s of sessions.splice(0)) s.gesture('tap'), s.reset()
+afterEach(async () => {
+  for (const s of sessions.splice(0)) {
+    await s.delivering
+    s.gesture('tap')
+    s.reset()
+  }
 })
 
 describe('extractor', () => {

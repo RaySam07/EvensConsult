@@ -11,13 +11,14 @@ audio ─► Whisper worker ─► recalibrate ─► extract ─► rules ─�
 
 | File | What it does |
 |---|---|
-| `src/index.ts` | HTTP + WebSocket (`/ws`, `/state`, `/outputs`, `/health`); routes audio to Whisper, gestures and menu actions to the session |
+| `src/index.ts` | HTTP + WebSocket (`/ws`, `/state`, `/outputs`, `/deliveries`, `/health`); routes audio to Whisper, gestures and menu actions to the session |
 | `src/session.ts` | One consultation from brief to sent: timeline, speaker guess, instant notes from partials, doctor corrections, strike, memory |
 | `src/engine/recalibrate.ts` | Fixes what speech-to-text mishears: learned fixes first, then sounds-like matching against every medicine name, with the patient's own medicines favoured |
 | `src/engine/extract.ts` | Deterministic extraction: symptom tags with negation, durations, revisions ("more like a week"), medicines taken vs. merely mentioned, plans, orders, follow-up, blood pressure |
 | `src/engine/safety.ts` | Turns facts into candidates (drug pairs, allergies, warning signs, missing questions) and picks the one that may show |
 | `src/memory.ts` | Past visits per patient and the doctor's learned fixes and habits, as JSON on the clinic machine (`.local/memory`) |
 | `src/outputs.ts` | The one-tap outputs: SOAP note with codes, follow-up, the patient's letter, the nurse's order |
+| `src/delivery.ts` | The delivery seam for the track apps (Notion, Gmail, Calendar); demo sinks write the would-be payload to the local outbox and say so honestly |
 | `src/stt.ts` | Spawns and restarts the Whisper worker |
 
 ## Run

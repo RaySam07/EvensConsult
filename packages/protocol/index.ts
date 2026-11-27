@@ -36,6 +36,17 @@ export interface CloseItem {
   app: string
 }
 
+export type DeliveryStatus = 'pending' | 'sent' | 'drafted' | 'demo' | 'failed'
+
+export interface Delivery {
+  id: CloseItem['id']
+  label: string
+  apps: string
+  status: DeliveryStatus
+  detail?: string
+  url?: string
+}
+
 export interface LensState {
   screen: Screen
   status: string
@@ -45,6 +56,7 @@ export interface LensState {
   suggestion?: Suggestion
   close?: CloseItem[]
   sent?: string[]
+  sentTitle?: string
 }
 
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'long' | 'long_release'
@@ -73,7 +85,7 @@ export type ClientMsg =
   | { type: 'mic'; on: boolean }
   | { type: 'gesture'; gesture: Gesture }
   | { type: 'menu'; action: MenuAction }
-  | { type: 'consent'; ok: boolean; language: string }
+  | { type: 'consent'; ok: boolean; language?: string }
   | { type: 'replay'; visit: string; speed?: number }
   | { type: 'correct'; index: number; text?: string; speaker?: 'doctor' | 'patient' }
   | { type: 'strike' }
@@ -115,4 +127,5 @@ export type ServerMsg =
   | { type: 'transcript'; utterances: Utterance[] }
   | { type: 'memory'; memory: MemoryView }
   | { type: 'outputs'; outputs: VisitOutputs }
+  | { type: 'deliveries'; items: Delivery[] }
   | { type: 'error'; message: string }

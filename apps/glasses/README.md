@@ -8,7 +8,7 @@ The Even Hub plugin that runs on **Even G2**. It draws the lens, streams the gla
 | `src/lens/layout.ts` | `LensState` → the exact text containers G2 draws (576 × 288, brightness 0–4, at most 8 containers, one capturing input) |
 | `src/lens/renderer.ts` | Rebuilds a page only when its structure changes; otherwise updates text in place, so the lens never flickers |
 | `src/link.ts` | WebSocket to the server (`VITE_SERVER_URL`, default `ws://<host>:8787/ws`), reconnecting on its own |
-| `src/phone.ts` | The companion view in the Even app: live transcript and what one tap wrote |
+| `src/phone.ts` | The companion view in the Even app: live transcript, the outputs, and their honest delivery state |
 | `app.json` | Manifest: `g2-microphone` and `network` (whitelisted to the Consult server) |
 
 ## Run in the simulator
@@ -30,13 +30,13 @@ npm run pack                                           # builds dist/ and the .e
 
 ## Gestures
 
-| Screen | Tap | Double tap | Swipe down | Long press |
-|---|---|---|---|---|
-| Brief | Start the visit | Exit | | |
-| Listening | Suggestion handled | Exit | Why this suggestion | Pause |
-| Why | Handled | Back | | |
-| Close | Send all | Back | | |
-| Sent | Next patient | Exit | | |
+| Screen | Tap | Double tap | Swipe up | Swipe down | Long press |
+|---|---|---|---|---|---|
+| Brief | Start the visit | Exit | | | |
+| Listening | Suggestion handled | Exit | | Why this suggestion | Pause |
+| Why | Handled | Back | | | |
+| Close | Send all | Back | | | |
+| Sent | Next patient | Exit | Retry failed deliveries | | |
 
 The ring menu adds **Strike last line**, **Pause listening** and **End visit**.
 

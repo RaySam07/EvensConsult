@@ -54,6 +54,10 @@ const http = createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(session.outputs ?? null))
     return
   }
+  if (req.url === '/deliveries') {
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(session.deliveries))
+    return
+  }
   res.writeHead(404).end()
 })
 
