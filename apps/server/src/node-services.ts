@@ -1,6 +1,6 @@
 // Node implementations of the session's platform services.
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { repoRoot } from './engine/rules'
 import { DEMO_LAB_SENDER, demoLabsFor } from './engine/labs'
@@ -39,7 +39,8 @@ function writeAudit(env: NodeJS.ProcessEnv, event: AuditEvent) {
     previous ??= 'genesis'
     const entry = { at: new Date().toISOString(), ...event }
     const hash = auditHash(previous, entry)
-    appendFileSync(file, `${JSON.stringify({ ...entry, previous, hash })}\n`)
+    appendFileSync(file, `${JSON.stringify({ ...entry, previous, hash })}\n`, { mode: 0o600 })
+    chmodSync(file, 0o600)
     auditTails.set(file, hash)
   } catch {
     // Audit failure must never interrupt care or delivery; deployment monitoring should inspect the file.
@@ -78,7 +79,8 @@ export function nodeServices(): SessionServices {
       if (!memoryOn) return
       try {
         mkdirSync(dirname(STT_PROMPT_FILE), { recursive: true })
-        writeFileSync(STT_PROMPT_FILE, text)
+        writeFileSync(STT_PROMPT_FILE, text, { mode: 0o600 })
+        chmodSync(STT_PROMPT_FILE, 0o600)
       } catch {
         // The worker keeps its default prompt.
       }

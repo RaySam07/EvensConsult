@@ -2,7 +2,7 @@
 //   patients/<id>.json  every closed visit: what was said, the plan, vitals, what changed
 //   doctor.json         how this doctor works: fixes they taught, their words, how they handle suggestions
 // Audio is never kept. A visit is written only when the doctor closes it.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { repoRoot } from './engine/rules'
 import { InMemoryStore, blankDoctor, seededPatient, type DoctorMemory, type MemoryStore, type PatientMemory, type VisitRecord } from './memory-core'
@@ -20,7 +20,8 @@ function readJson<T>(path: string, fallback: T): T {
 
 function writeJson(path: string, data: unknown) {
   mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, JSON.stringify(data, null, 2))
+  writeFileSync(path, JSON.stringify(data, null, 2), { mode: 0o600 })
+  chmodSync(path, 0o600)
 }
 
 export class Memory extends InMemoryStore implements MemoryStore {
