@@ -43,8 +43,11 @@ describe('voice edits on the close screen', () => {
   })
 
   it('blocks a declined visit until consent is given', () => {
-    const s = new Session({}, services())
+    const s = new Session({ requireConsent: true }, services())
     sessions.push(s)
+    s.start()
+    expect(s.screen).toBe('brief')
+    expect(s.state().status).toBe('Consent needed')
     s.consent(false)
     s.start()
     expect(s.screen).toBe('brief')

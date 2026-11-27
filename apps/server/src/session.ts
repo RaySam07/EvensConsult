@@ -105,7 +105,7 @@ export class Session {
   private deliveryRun = 0
   private consentOk?: boolean
 
-  constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[] } = {}, private services: SessionServices = defaultServices()) {
+  constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
     this.reset()
   }
@@ -206,7 +206,7 @@ export class Session {
 
   start() {
     if (this.screen !== 'brief') return
-    if (this.consentOk === false) {
+    if (this.consentOk === false || (this.opts.requireConsent && this.consentOk !== true)) {
       this.push()
       return
     }
@@ -738,7 +738,7 @@ export class Session {
     const s: LensState = { screen: this.screen, status: '', clock: clock(this.elapsed()), bullets: this.bullets.slice(-3) }
     switch (this.screen) {
       case 'brief': {
-        s.status = this.consentOk === false ? 'Consent declined' : this.consentOk === true ? 'Consent given' : 'Next patient'
+        s.status = this.consentOk === false ? 'Consent declined' : this.consentOk === true ? 'Consent given' : this.opts.requireConsent ? 'Consent needed' : 'Next patient'
         const schedule = this.services.readSchedule?.(this.patient) ?? { slot: this.patient.slot, reason: this.patient.reason, source: 'Record' as const }
         s.clock = schedule.slot
         const last = this.lastVisitLine()
