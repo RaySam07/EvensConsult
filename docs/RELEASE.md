@@ -27,6 +27,6 @@ Never commit tokens or deployed clinic addresses. If `CONSULT_TOKEN` is set on t
 
 ## Release notes draft
 
-Even Consult 0.1.0 is the hackathon judging build: zero-key replay demo, five scenario scripts, official-simulator proof harness, browser `/try` demo, honest delivery statuses, close-screen voice edits, local memory, deterministic safety rules, and opt-in Claude/Gmail/Google Calendar/Notion integrations.
+Even Consult 0.1.0 is the hackathon judging build: zero-key replay demo, five scenario scripts, official-simulator proof harness, browser `/try` demo, a 45-second captioned browser walkthrough at `docs/media/even-consult-try-demo.mp4`, honest delivery statuses, close-screen voice edits, local memory, deterministic safety rules, and opt-in Claude/Gmail/Google Calendar/Notion integrations.
 
 The `.ehpk` cannot be attached to a GitHub release from this session because repository access is unavailable. Attach `apps/glasses/out.ehpk` manually to the release when repository access is restored.
