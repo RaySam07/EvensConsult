@@ -18,6 +18,8 @@ A clinical mode for **Even Realities G2**. While the patient talks, the doctor's
 ![Tests](https://img.shields.io/badge/tests-21_passing-232323?style=flat-square)
 ![Bench](https://img.shields.io/badge/mishearings_fixed-16%2F16-232323?style=flat-square)
 
+**[even-consult.vercel.app](https://even-consult.vercel.app)**
+
 [What it does](#what-it-does) · [See it run](#see-it-run) · [How it works](#how-it-works) · [Measured](#measured) · [Run it](#run-it) · [Repo map](#repo-map) · [Safety](#safety-and-privacy)
 
 <sub>A concept built for the <b>Heads Up</b> hackathon by Even Realities × TVM Ventures × Daos Hub. Not an official Even Realities product. Not a medical device. Every patient in this repo is invented.</sub>
