@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -304,6 +304,8 @@ async function main() {
   let unauthenticatedIntegrationsStatus
   let unauthenticatedWsRejected = false
   let auditText = ''
+  let tokenFileMode
+  let auditFileMode
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
     unauthenticatedStateStatus = (await fetch(`http://127.0.0.1:${serverPort}/state`)).status
@@ -396,6 +398,8 @@ async function main() {
   } finally {
     server.child.kill('SIGTERM')
     await Promise.all([google.close(), notion.close(), claude.close()])
+    tokenFileMode = existsSync(tokenFile) ? (statSync(tokenFile).mode & 0o777).toString(8).padStart(3, '0') : undefined
+    auditFileMode = existsSync(auditFile) ? (statSync(auditFile).mode & 0o777).toString(8).padStart(3, '0') : undefined
     if (existsSync(auditFile)) {
       copyFileSync(auditFile, join(outDir, 'audit.jsonl'))
       auditText = readFileSync(auditFile, 'utf8')
@@ -412,6 +416,8 @@ async function main() {
     ['Token gate rejects unauthenticated state', unauthenticatedStateStatus === 401],
     ['Token gate rejects unauthenticated websocket', unauthenticatedWsRejected === true],
     ['Token gate rejects unauthenticated integrations', unauthenticatedIntegrationsStatus === 401],
+    ['Google token file is owner-only', tokenFileMode === '600'],
+    ['Audit log file is owner-only', auditFileMode === '600'],
     ['Google demo before OAuth', preConnectIntegrations?.google === 'demo'],
     ['OAuth redirect issued', oauthRedirect?.path === '/oauth2/v4/auth' && oauthRedirect.statePresent === true],
     ['OAuth redirect targets local callback', oauthRedirect?.redirectUri === `http://localhost:${serverPort}/oauth/callback`],
@@ -452,7 +458,7 @@ async function main() {
   ]
 
   writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedIntegrationsStatus, unauthenticatedWsRejected, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedIntegrationsStatus, unauthenticatedWsRejected, tokenFileMode, auditFileMode, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const failedRows = failedDeliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
