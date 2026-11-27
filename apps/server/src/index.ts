@@ -11,6 +11,8 @@ import { integrationReads, refreshIntegrationReads } from './integrations/runtim
 
 const PORT = Number(process.env.PORT ?? 8787)
 const HOST = process.env.HOST ?? '127.0.0.1'
+const loopbackHost = ['127.0.0.1', '::1', 'localhost'].includes(HOST)
+if (!loopbackHost && !process.env.CONSULT_TOKEN) throw new Error('HOST beyond localhost requires CONSULT_TOKEN')
 const STT_ON = process.env.STT !== 'off'
 // With live speech-to-text, starting a visit listens. Without it, it replays the sample visit.
 const REPLAY = process.env.REPLAY ?? (STT_ON ? '' : 'menon')
