@@ -88,7 +88,7 @@ Use this with `docs/media/even-consult-submission-cut.mp4`. The mp4 is intention
 
 **0:35-0:39** “The doctor stays in control: inspect it, dismiss it, or keep listening.”
 
-**0:39-0:44** “At close, the exact note, follow-up, letter and orders are previewed before anything leaves.”
+**0:39-0:44** “At close, the exact note, follow-up, letter and orders are previewed before any delivery leaves.”
 
 **0:44-0:48** “A short gated voice edit updates the preview without becoming a transcript fact.”
 
@@ -98,7 +98,7 @@ Use this with `docs/media/even-consult-submission-cut.mp4`. The mp4 is intention
 
 **1:00-1:07** “The measured result is four of four expected catches, zero control false alarms, seventy-four tests passing and a fresh-clone smoke test.”
 
-**1:07-1:14** “Safety stays rules-only. Claude can draft when configured, but it never decides a safety prompt. Nothing external leaves before the doctor taps.”
+**1:07-1:14** “Safety stays rules-only. Claude can draft when configured, but it never decides a safety prompt. No delivery write leaves before the doctor’s final approval. Claude drafting, when configured, is shown in the preview before that approval.”
 
 **1:14-1:20** “The zero-key path never claims a real write. Gmail, Calendar, Notion and Claude paths are implemented; live validation needs clinic-controlled credentials.”
 
@@ -120,7 +120,7 @@ Use this with `docs/media/even-consult-try-demo.mp4`. The mp4 is intentionally s
 
 **0:26-0:30** “The doctor stays in control: inspect it, dismiss it, or keep listening.”
 
-**0:30-0:35** “At close, the exact note, follow-up, letter and orders are previewed before anything leaves.”
+**0:30-0:35** “At close, the exact note, follow-up, letter and orders are previewed before any delivery leaves.”
 
 **0:35-0:39** “A short gated voice edit updates the preview without becoming a transcript fact.”
 
