@@ -226,10 +226,31 @@ function renderOutputs() {
     <div class="output-card"><b>Delivery state</b>${deliveryRows || '<p>No delivery rows yet.</p>'}</div>`
 }
 
+function lensStatusText(state: Parameters<typeof drawLens>[0]) {
+  const parts = [`Lens screen ${state.screen}`, state.status]
+  if (state.brief) parts.push(`${state.brief.name}. ${state.brief.rows.map(([label, value]) => `${label}: ${value}`).join('. ')}`)
+  if (state.bullets.length) parts.push(`Bullets: ${state.bullets.slice(-3).map(b => b.text).join('. ')}`)
+  if (state.suggestion) {
+    const b = state.suggestion.basis
+    parts.push(`${state.suggestion.verb}: ${state.suggestion.text}`)
+    if (state.screen === 'basis') parts.push([b.heard && `Heard ${b.heard}`, b.record && `Record ${b.record}`, b.risk && `Why ${b.risk}`, b.source && `Source ${b.source}`].filter(Boolean).join('. '))
+  }
+  if (state.close?.length) parts.push(`Close list: ${state.close.map(i => `${i.label} to ${i.app}`).join('. ')}`)
+  if (state.sent?.length) parts.push(`${state.sentTitle ?? 'Visit closed'}: ${state.sent.join('. ')}`)
+  return parts.filter(Boolean).join('. ')
+}
+
+let lensA11yKey = ''
+
 function receive(msg: ServerMsg) {
   if (msg.type === 'state') {
     lensScreen = msg.state.screen
     ;(window as unknown as { __consultState?: typeof msg.state }).__consultState = msg.state
+    const a11yKey = JSON.stringify({ ...msg.state, clock: undefined })
+    if (a11yKey !== lensA11yKey) {
+      lensA11yKey = a11yKey
+      $('#lens-status').textContent = lensStatusText(msg.state)
+    }
     drawLens(msg.state)
     closeCommand.hidden = msg.state.screen !== 'close'
     if (msg.state.screen === 'brief') {
