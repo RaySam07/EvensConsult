@@ -134,7 +134,7 @@ Demo Mode needs no keys. Real mode is opt-in through `.env` (copy `.env.example`
 - **Claude:** set `ANTHROPIC_API_KEY` and optionally `ANTHROPIC_MODEL`. Claude only rewrites/translation-drafts from extracted facts; invalid output falls back to deterministic text and is honestly marked.
 - **Token gate:** set `CONSULT_TOKEN` and append `?token=...` to the WebSocket URL. `/integrations` reports whether reads are connected or demo without exposing secrets.
 
-Live validation against personal Google, Notion and Anthropic accounts requires credentials that are intentionally not committed. The step-by-step seeded-account procedure is `docs/LIVE-VALIDATION.md`. The implemented request paths are covered by fake-fetch tests: RFC 2822 Gmail payloads, Calendar event creation and `.ics` fallback, Notion page shape, Claude schema validation, partial failure, retry idempotence and read-back behavior.
+Run `npm run preflight` before live validation; it checks configuration completeness and file/network safety without printing secret values. Live validation against personal Google, Notion and Anthropic accounts requires credentials that are intentionally not committed. The step-by-step seeded-account procedure is `docs/LIVE-VALIDATION.md`. The implemented request paths are covered by fake-fetch tests: RFC 2822 Gmail payloads, Calendar event creation and `.ics` fallback, Notion page shape, Claude schema validation, partial failure, retry idempotence and read-back behavior.
 
 ### Network and access boundary
 
