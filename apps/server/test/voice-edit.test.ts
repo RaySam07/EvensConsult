@@ -42,6 +42,19 @@ describe('voice edits on the close screen', () => {
     expect(s.outputs?.followup?.when).toBe('Wednesday morning')
   })
 
+  it('blocks a declined visit until consent is given', () => {
+    const s = new Session({}, services())
+    sessions.push(s)
+    s.consent(false)
+    s.start()
+    expect(s.screen).toBe('brief')
+    expect(s.state().status).toBe('Consent declined')
+    s.consent(true)
+    s.start()
+    expect(s.screen).toBe('listen')
+    s.menu('end')
+  })
+
   it('moves the follow-up without putting the command in the transcript or bullets', () => {
     const s = closeSession()
     expect(s.state().close?.find(i => i.id === 'followup')?.label).toBe('Follow-up Tuesday am')

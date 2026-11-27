@@ -57,7 +57,7 @@ These are reproducible repository checks, not marketing estimates:
 
 | Check | Current result |
 |---|---:|
-| Vitest suite | **73/73 passing** across 6 files |
+| Vitest suite | **74/74 passing** across 6 files |
 | Safety scenario bench | **4/4 expected catches**, **0** control false alarms |
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
