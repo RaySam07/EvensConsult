@@ -119,6 +119,8 @@ export interface VisitOutputs {
   followup?: { title: string; when: string }
   letter?: { language: string; to: string; subject: string; body: string }
   orders: string[]
+  /** Present only while the doctor is reviewing the close screen; removed when outputs are final. */
+  preview?: boolean
 }
 
 export type ServerMsg =

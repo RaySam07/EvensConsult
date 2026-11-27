@@ -235,6 +235,7 @@ export class Session {
     if (this.screen === 'paused' || this.screen === 'sent' || this.screen === 'brief') return
     const r = recalibrate(text, { lexicon: this.lexicon, learned: this.services.memory.doctor.corrections, record: this.recordNames() })
     if (this.screen === 'close' && this.closeCommand(r.text)) {
+      this.emitClosePreview()
       this.push()
       return
     }
@@ -501,7 +502,14 @@ export class Session {
     if (this.screen === 'paused') this.resume()
     this.returnTo = 'listen'
     this.screen = 'close'
+    this.emitClosePreview()
     this.push()
+  }
+
+  /** The doctor can inspect the exact deterministic outputs before anything is sent. */
+  private emitClosePreview() {
+    this.outputs = { ...buildOutputs(this), preview: true }
+    this.emit({ type: 'outputs', outputs: this.outputs })
   }
 
   /** Whether a close-screen output is still wanted after a voice edit. */

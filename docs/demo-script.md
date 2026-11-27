@@ -24,7 +24,7 @@ Target length: **2:45**. Use large type, no terminal noise, and keep the phone/s
 
 ## 0:50-1:15 — close-screen voice edit
 
-**Action:** on close, say or type “move follow-up to Wednesday morning”, then “add CBC”. Show the close list changing. Do not send yet.
+**Action:** on close, show the exact output preview, then say or type “move follow-up to Wednesday morning” and “add CBC”. Show the close list and preview changing. Do not send yet.
 
 **Narration:** “Even after the close list exists, the doctor can edit it with short gated commands. Commands change the outputs; they never become transcript facts. Nothing leaves before the tap.”
 

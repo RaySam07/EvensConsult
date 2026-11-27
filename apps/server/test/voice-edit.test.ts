@@ -29,6 +29,19 @@ afterEach(async () => {
 })
 
 describe('voice edits on the close screen', () => {
+  it('previews exact outputs on close and finalizes them only after the tap', async () => {
+    const s = closeSession()
+    expect(s.outputs?.preview).toBe(true)
+    expect(s.outputs?.followup?.when).toBe('Tuesday morning')
+    s.hear('doctor', 'Move follow-up to Wednesday morning', 70)
+    expect(s.outputs?.preview).toBe(true)
+    expect(s.outputs?.followup?.when).toBe('Wednesday morning')
+    s.gesture('tap')
+    await s.delivering
+    expect(s.outputs?.preview).toBeUndefined()
+    expect(s.outputs?.followup?.when).toBe('Wednesday morning')
+  })
+
   it('moves the follow-up without putting the command in the transcript or bullets', () => {
     const s = closeSession()
     expect(s.state().close?.find(i => i.id === 'followup')?.label).toBe('Follow-up Tuesday am')
