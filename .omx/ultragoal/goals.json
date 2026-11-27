@@ -9,7 +9,7 @@
     {"id":"G004","title":"Real integrations and reads","status":"complete","objective":"v1 PR2/PR3 + v2 S3: Gmail, Calendar, Notion, Claude writer via fetch, OAuth /connect, SMTP/.ics fallback, token gate, app.json tool, real reads (Calendar brief, Gmail lab, Notion last visit) with fixture parity. Fake-fetch tests."},
     {"id":"G005","title":"Simulator proof reel + one-command demo","status":"complete","objective":"v2 S5 npm run proof (state-driven screenshots, contact sheet, GIF, report.md) and S6/R11 npm run demo."},
     {"id":"G006","title":"Zero-install browser demo /try","status":"complete","objective":"v2 S7/R14/R15: /try page on apps/site with canvas lens from layout.ts, scenario picker, leak gate in npm run build, equivalence test (or fixture-snapshot fallback)."},
-    {"id":"G007","title":"Voice edit on close (stretch)","status":"pending","objective":"v2 A4 + v1 R7 command gate. Cut first if late."},
+    {"id":"G007","title":"Voice edit on close (stretch)","status":"complete","objective":"v2 A4 + v1 R7 command gate. Cut first if late."},
     {"id":"G008","title":"Submission package","status":"pending","objective":"README (judges 60s box, Track 04 apps, honest claims, Windows-tested), SAFETY.md, docs/SUBMISSION.md, docs/demo-script.md, site copy, .ehpk release, fresh-clone smoke. Final quality gate."}
   ]
 }
