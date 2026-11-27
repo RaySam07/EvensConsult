@@ -171,6 +171,17 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
 .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; opacity: 0.85; }
 .toggle input { accent-color: #fff; width: 16px; height: 16px; }
 
+/* ---------- proof ---------- */
+.proof { margin: 0 var(--gut) var(--gut); padding: clamp(48px, 6vw, 84px) var(--pad); display: grid; grid-template-columns: minmax(280px, 0.72fr) minmax(0, 1.28fr); gap: 28px var(--gut); align-items: end; }
+.proof-copy h2 { font-size: clamp(28px, 2.8vw, 44px); line-height: 1.08; letter-spacing: -0.032em; }
+.proof-copy .ctas { margin-top: 24px; }
+.proof-media { min-width: 0; }
+.proof-media video { display: block; width: 100%; aspect-ratio: 1364 / 850; background: #000; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 28px 80px rgba(0,0,0,.42); }
+.proof-grid { grid-column: 1 / -1; margin: 10px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(255,255,255,.18); }
+.proof-grid div { padding: 20px 18px 4px 0; }
+.proof-grid dt { font-weight: 200; font-size: clamp(38px, 4vw, 64px); line-height: 1; letter-spacing: -0.05em; color: var(--lens); }
+.proof-grid dd { margin: 9px 0 0; max-width: 230px; font-size: 13.5px; line-height: 1.35; color: rgba(255,255,255,.68); }
+
 /* ---------- 5 · safety ---------- */
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gut); margin: 0 var(--gut) var(--gut); }
 .pair .tile { margin: 0; min-height: clamp(600px, 82vh, 840px); }
@@ -263,6 +274,8 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
   .dots { display: none; }
   .dial { width: 100%; }
   .digits { flex-direction: row; justify-content: center; gap: 0.18em; font-size: 64px; }
+  .proof { grid-template-columns: minmax(0, 1fr); padding-top: 54px; padding-bottom: 54px; }
+  .proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pair { grid-template-columns: minmax(0, 1fr); }
   .pair .tile { min-height: 0; }
   .shot { height: 480px; }
@@ -323,9 +336,9 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
 
 /* ---------- rounded corners: one scale for every picture and widget ---------- */
 :root { --r: 22px; --r-m: 16px; --r-s: 12px; --r-lens: 14px; }
-.tile, .card, .feat-stage, .ring-shot, .product { border-radius: var(--r); }
+.tile, .card, .feat-stage, .ring-shot, .product, .proof { border-radius: var(--r); }
 .hero { margin-top: var(--gut); }
-.tile, .card, .feat-stage, .ring-shot, .product, .doc-photo { isolation: isolate; }
+.tile, .card, .feat-stage, .ring-shot, .product, .doc-photo, .proof { isolation: isolate; }
 .app { border-radius: var(--r-m); }
 .event { border-radius: 4px var(--r-s) var(--r-s) 4px; }
 .feat { border-radius: var(--r-s); }
