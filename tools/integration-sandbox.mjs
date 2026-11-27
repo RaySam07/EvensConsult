@@ -267,6 +267,7 @@ async function main() {
   let initialBrief
   let preConnectIntegrations
   let oauthRedirect
+  let preTapWriteCounts
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
     preConnectIntegrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).json()
@@ -320,6 +321,11 @@ async function main() {
     }, 10000)
     outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs`)).json()
     if (!outputs?.preview) failures.push('close outputs were not marked preview before doctor approval')
+    preTapWriteCounts = {
+      gmail: count(google.records, 'google', 'POST', '/gmail/v1/users/me/messages/send') + count(google.records, 'google', 'POST', '/gmail/v1/users/me/drafts/create'),
+      calendar: count(google.records, 'google', 'POST', '/calendar/v3/calendars/primary/events'),
+      notion: count(notion.records, 'notion', 'POST', '/pages'),
+    }
     send({ type: 'gesture', gesture: 'tap' })
     await waitFor('all deliveries complete', async () => {
       const ds = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
@@ -348,6 +354,7 @@ async function main() {
     ['Calendar read', count(records, 'google', 'GET', '/calendar/v3/calendars/primary/events?') > 0],
     ['Gmail lab read', count(records, 'google', 'GET', '/gmail/v1/users/me/messages/lab-1') > 0],
     ['Notion history read', count(records, 'notion', 'POST', '/databases/database-id/query') > 0],
+    ['No delivery writes before approval', !!preTapWriteCounts && preTapWriteCounts.gmail === 0 && preTapWriteCounts.calendar === 0 && preTapWriteCounts.notion === 0],
     ['Claude rewrite', count(records, 'claude', 'POST', '/v1/messages') === 1],
     ['Notion page write', count(records, 'notion', 'POST', '/pages') === 1],
     ['Calendar write', count(records, 'google', 'POST', '/calendar/v3/calendars/primary/events') === 1],
@@ -372,7 +379,7 @@ async function main() {
   ]
 
   writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
   const requestRows = requestSummary.map(([service, shape, n]) => `| ${service} | ${shape} | ${n} |`)
