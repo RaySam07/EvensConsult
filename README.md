@@ -136,13 +136,17 @@ Demo Mode needs no keys. Real mode is opt-in through `.env` (copy `.env.example`
 
 Live validation against personal Google, Notion and Anthropic accounts requires credentials that are intentionally not committed. The implemented request paths are covered by fake-fetch tests: RFC 2822 Gmail payloads, Calendar event creation and `.ics` fallback, Notion page shape, Claude schema validation, partial failure, retry idempotence and read-back behavior.
 
+### Network and access boundary
+
+The server binds to `127.0.0.1` by default. Clinical state, outputs, deliveries, integration status and the websocket require `CONSULT_TOKEN` when it is set; OAuth connect/callback are localhost-only. Set `HOST=0.0.0.0` only for an explicit LAN/glasses deployment, and always set a strong `CONSULT_TOKEN` in that mode.
+
 ### Local integration sandbox
 
 ```bash
 npm run integration:sandbox
 ```
 
-This runs the real server, token gate rejection, Google OAuth connect/callback/authorization-token exchange, forced refresh-token use, consent gate, scripted visit, close approval and delivery pipeline against localhost fakes for Google, Notion and Claude. It writes `docs/proof/integration-sandbox/report.md`, `requests.json`, `final-state.json` and a hash-chained `audit.jsonl` with credentials redacted and no transcript content. It is **not live validation** and no external service is contacted; it proves the exact end-to-end request wiring that real credentials will use, including an injected Gmail partial failure, swipe-up recovery and proof that the Notion note page is not duplicated on retry, plus consent/approval/retry/delivery audit-chain validation.
+This runs the real server, localhost binding plus token gate rejection, Google OAuth connect/callback/authorization-token exchange, forced refresh-token use, consent gate, scripted visit, close approval and delivery pipeline against localhost fakes for Google, Notion and Claude. It writes `docs/proof/integration-sandbox/report.md`, `requests.json`, `final-state.json` and a hash-chained `audit.jsonl` with credentials redacted and no transcript content. It is **not live validation** and no external service is contacted; it proves the exact end-to-end request wiring that real credentials will use, including an injected Gmail partial failure, swipe-up recovery and proof that the Notion note page is not duplicated on retry, plus consent/approval/retry/delivery audit-chain validation.
 
 ## Safety and privacy boundaries
 

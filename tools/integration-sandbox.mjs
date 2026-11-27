@@ -301,11 +301,13 @@ async function main() {
   let preTapWriteCounts
   let failedDeliveries = []
   let unauthenticatedStateStatus
+  let unauthenticatedIntegrationsStatus
   let unauthenticatedWsRejected = false
   let auditText = ''
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
     unauthenticatedStateStatus = (await fetch(`http://127.0.0.1:${serverPort}/state`)).status
+    unauthenticatedIntegrationsStatus = (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).status
     unauthenticatedWsRejected = await new Promise(resolveReject => {
       const bad = new WebSocket(`ws://127.0.0.1:${serverPort}/ws`)
       const timer = setTimeout(() => { bad.terminate?.(); resolveReject(false) }, 2500)
@@ -409,6 +411,7 @@ async function main() {
   const expectations = [
     ['Token gate rejects unauthenticated state', unauthenticatedStateStatus === 401],
     ['Token gate rejects unauthenticated websocket', unauthenticatedWsRejected === true],
+    ['Token gate rejects unauthenticated integrations', unauthenticatedIntegrationsStatus === 401],
     ['Google demo before OAuth', preConnectIntegrations?.google === 'demo'],
     ['OAuth redirect issued', oauthRedirect?.path === '/oauth2/v4/auth' && oauthRedirect.statePresent === true],
     ['OAuth redirect targets local callback', oauthRedirect?.redirectUri === `http://localhost:${serverPort}/oauth/callback`],
@@ -449,7 +452,7 @@ async function main() {
   ]
 
   writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedWsRejected, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedIntegrationsStatus, unauthenticatedWsRejected, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const failedRows = failedDeliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
