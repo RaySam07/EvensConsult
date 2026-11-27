@@ -12,7 +12,7 @@
     "server:replay": "node tools/env.mjs --cwd apps/server STT=off -- npx tsx src/index.ts",
     "glasses": "npm run dev --prefix apps/glasses",
     "simulator": "npm run simulate --prefix apps/glasses",
-    "pack": "npm run pack --prefix apps/glasses",
+    "pack": "node tools/appjson.mjs && npm run pack --prefix apps/glasses",
     "studio": "npm run dev --prefix apps/web",
     "site": "npm run dev --prefix apps/site",
     "test": "npm test --prefix apps/server",
