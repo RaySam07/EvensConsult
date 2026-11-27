@@ -54,7 +54,7 @@
     <section class="grid" aria-label="Current evidence summary">
       <article class="card"><div class="metric">74/74</div><h2>Automated tests</h2><p>The Vitest suite covers engine behavior, safety rules, memory, browser/server equivalence and integration contracts.</p></article>
       <article class="card"><div class="metric">5/5</div><h2>Simulator scenarios</h2><p>State-driven proof captures pass in the official Even Hub simulator, with consent explicitly exercised.</p></article>
-      <article class="card"><div class="metric">29/29</div><h2>Sandbox checks</h2><p>Token-gate rejection, OAuth, reads, consent, pre-approval Claude rewrite provenance, zero pre-approval delivery writes, injected Gmail failure recovery, hash-chained audit proof and four final sandbox writes complete end-to-end.</p></article>
+      <article class="card"><div class="metric">30/30</div><h2>Sandbox checks</h2><p>Token-gate rejection, OAuth authorization plus refresh, reads, consent, pre-approval Claude rewrite provenance, zero pre-approval delivery writes, injected Gmail failure recovery, hash-chained audit proof and four final sandbox writes complete end-to-end.</p></article>
     </section>
 
     <section class="section">
@@ -70,7 +70,7 @@
 
     <section class="section">
       <h2>Local integration sandbox</h2>
-      <p><code>npm run integration:sandbox</code> starts with Google disconnected, rejects unauthenticated state/websocket access, exercises the real localhost OAuth redirect/callback/token exchange, reads Calendar/Gmail/Notion context, requires affirmative consent, closes the visit, records exact localhost write requests with credential-like fields redacted, and verifies a hash-chained audit trail containing decision and delivery metadata rather than transcript content.</p>
+      <p><code>npm run integration:sandbox</code> starts with Google disconnected, rejects unauthenticated state/websocket access, exercises the real localhost OAuth redirect/callback/authorization-token exchange and a concurrent-write refresh-token path, reads Calendar/Gmail/Notion context, requires affirmative consent, closes the visit, records exact localhost write requests with credential-like fields redacted, and verifies a hash-chained audit trail containing decision and delivery metadata rather than transcript content.</p>
       <div class="links"><a href="/evidence/proof/integration-sandbox/report.md">sandbox report</a><a href="/evidence/proof/integration-sandbox/requests.json">redacted request log</a><a href="/evidence/proof/integration-sandbox/final-state.json">final state and outputs</a><a href="/evidence/proof/integration-sandbox/audit.jsonl">hash-chained audit log</a></div>
     </section>
 

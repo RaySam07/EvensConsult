@@ -86,19 +86,38 @@ export async function exchangeGoogleCode(fetchImpl: FetchLike, env: Env, code: s
   return tokens
 }
 
-async function accessToken(fetchImpl: FetchLike, env: Env) {
-  const tokens = readGoogleTokens(googleTokenFile(env))
-  if (tokens.access_token && (tokens.expires_at ?? 0) > Date.now() + 60_000) return tokens.access_token
-  if (!tokens.refresh_token) throw new Error('Google is not connected')
+const refreshes = new Map<string, Promise<string>>()
+
+async function refreshAccessToken(fetchImpl: FetchLike, env: Env, file: string) {
+  // Re-read inside the refresh critical path: a just-finished refresh may already have renewed it.
+  const current = readGoogleTokens(file)
+  if (current.access_token && (current.expires_at ?? 0) > Date.now() + 60_000) return current.access_token
+  if (!current.refresh_token) throw new Error('Google is not connected')
   const { data } = await tokenRequest(fetchImpl, env, {
     client_id: env.GOOGLE_CLIENT_ID ?? '',
     client_secret: env.GOOGLE_CLIENT_SECRET ?? '',
-    refresh_token: tokens.refresh_token,
+    refresh_token: current.refresh_token,
     grant_type: 'refresh_token',
   })
   if (!data.access_token) throw new Error('Google refresh returned no access token')
-  writeGoogleTokens({ ...tokens, access_token: data.access_token, expires_at: Date.now() + (data.expires_in ?? 3500) * 1000 }, googleTokenFile(env))
+  writeGoogleTokens({ ...current, refresh_token: data.refresh_token ?? current.refresh_token, access_token: data.access_token, expires_at: Date.now() + (data.expires_in ?? 3500) * 1000 }, file)
   return data.access_token
+}
+
+async function accessToken(fetchImpl: FetchLike, env: Env) {
+  const file = googleTokenFile(env)
+  const tokens = readGoogleTokens(file)
+  if (tokens.access_token && (tokens.expires_at ?? 0) > Date.now() + 60_000) return tokens.access_token
+  if (!tokens.refresh_token) throw new Error('Google is not connected')
+  const existing = refreshes.get(file)
+  if (existing) return existing
+  const refreshing = refreshAccessToken(fetchImpl, env, file)
+  refreshes.set(file, refreshing)
+  try {
+    return await refreshing
+  } finally {
+    if (refreshes.get(file) === refreshing) refreshes.delete(file)
+  }
 }
 
 export async function googleApi<T = unknown>(fetchImpl: FetchLike, env: Env, path: string, init: RequestInit = {}) {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T23:28:34.532Z",
+  "generatedAt": "2026-11-27T23:30:25.790Z",
   "warning": "LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.",
   "records": [
     {
@@ -7,7 +7,7 @@
       "method": "POST",
       "url": "/oauth2/v4/token",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "content-type": "application/x-www-form-urlencoded",
         "accept": "*/*",
@@ -22,9 +22,9 @@
     {
       "service": "google",
       "method": "GET",
-      "url": "/calendar/v3/calendars/primary/events?timeMin=2026-11-27T23%3A28%3A29.825Z&maxResults=10&singleEvents=true&orderBy=startTime&q=Consult",
+      "url": "/calendar/v3/calendars/primary/events?timeMin=2026-11-27T23%3A30%3A21.084Z&maxResults=10&singleEvents=true&orderBy=startTime&q=Consult",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -40,7 +40,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20R.%20Menon&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -56,7 +56,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -72,7 +72,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20A.%20Patel&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -88,7 +88,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -104,7 +104,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20L.%20Nasser&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -120,7 +120,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -136,7 +136,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20M.%20Chen&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -152,7 +152,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -168,7 +168,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20S.%20Ali&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -184,7 +184,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -198,9 +198,26 @@
     {
       "service": "google",
       "method": "POST",
+      "url": "/oauth2/v4/token",
+      "headers": {
+        "host": "127.0.0.1:34395",
+        "connection": "keep-alive",
+        "content-type": "application/x-www-form-urlencoded",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "108"
+      },
+      "body": "client_id=sandbox-client&client_secret=%3Credacted%3E&refresh_token=%3Credacted%3E&grant_type=refresh_token"
+    },
+    {
+      "service": "google",
+      "method": "POST",
       "url": "/calendar/v3/calendars/primary/events",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -229,7 +246,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -250,7 +267,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -271,7 +288,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -292,7 +309,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -313,7 +330,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -334,7 +351,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -355,7 +372,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -376,7 +393,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -397,7 +414,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:46763",
+        "host": "127.0.0.1:34395",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -418,7 +435,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -451,7 +468,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -468,7 +485,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -501,7 +518,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -518,7 +535,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -551,7 +568,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -568,7 +585,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -601,7 +618,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -618,7 +635,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -651,7 +668,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -668,7 +685,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -701,7 +718,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -718,7 +735,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -751,7 +768,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -768,7 +785,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -801,7 +818,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -818,7 +835,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -851,7 +868,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -868,7 +885,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -901,7 +918,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -918,7 +935,7 @@
       "method": "POST",
       "url": "/pages",
       "headers": {
-        "host": "127.0.0.1:38191",
+        "host": "127.0.0.1:45501",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -1195,7 +1212,7 @@
       "method": "POST",
       "url": "/v1/messages",
       "headers": {
-        "host": "127.0.0.1:39983",
+        "host": "127.0.0.1:32961",
         "connection": "keep-alive",
         "x-api-key": "<redacted>",
         "anthropic-version": "2023-06-01",
