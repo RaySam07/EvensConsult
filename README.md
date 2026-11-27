@@ -76,7 +76,7 @@ These are reproducible repository checks, not marketing estimates:
 
 [![Captioned zero-key browser demo](docs/media/try-demo-poster.jpg)](docs/media/even-consult-try-demo.mp4)
 
-`docs/media/even-consult-try-demo.mp4` is a 45-second silent captioned walkthrough of the real `/try` engine: brief, bullets, basis, exact close preview, voice edit and honest demo delivery. Regenerate it with `npm run video` when Chrome/Chromium and ffmpeg are available. It is a draft demo asset, not a claim of live external integrations.
+`docs/media/even-consult-try-demo.mp4` is a 45-second silent captioned walkthrough of the real `/try` engine: brief, bullets, basis, exact close preview, voice edit and honest demo delivery. Regenerate it with `npm run video` when Chrome/Chromium and ffmpeg are available. It is a draft demo asset, not a claim of live external integrations. The matching 45-second voiceover draft is in `docs/demo-script.md`.
 
 ### Zero-install browser demo
 
