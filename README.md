@@ -14,9 +14,11 @@ Track 04 · AI Assistants & Work · **Claude, Gmail, Google Calendar and Notion*
 
 1. Open **`/try`** on the site for the zero-install demo. It runs the same `Session` engine and the same G2 `layout.ts` geometry in the browser. No server, no install, no keys, invented patients only.
 2. Choose **Menon INR + ibuprofen**, tap **Start visit**, then use the gesture buttons. At the warfarin/NSAID moment the lens shows one quiet Note; swipe down for its heard/record/source basis.
-3. Correct a transcript line and watch memory learn it; end the visit; say-type **“move follow-up to Wednesday”** or **“add CBC”**; tap once to close.
+3. Correct a transcript line and watch memory learn it; end the visit; use a close-screen voice edit such as **“move follow-up to Wednesday”** or **“add CBC”**; tap once to close.
 4. For the full glasses loop, run `npm run setup && npm run demo`. One command starts the replay server, glasses app and official simulator.
 5. Verify the capture evidence with `npm run proof`. It drives the real simulator through all five scenarios and writes `docs/proof/report.md`, per-screen PNGs, a contact sheet and `menon.gif`.
+
+If you cannot run anything, watch the 45-second captioned zero-key walkthrough at `docs/media/even-consult-try-demo.mp4`.
 
 **The one-sentence product:** Consult listens locally, turns the consultation into reviewable facts, shows at most one clinically useful prompt at a time, and closes the visit into real Track 04 apps only after the doctor's tap.
 
@@ -60,7 +62,7 @@ These are reproducible repository checks, not marketing estimates:
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
 | Scripted misheard visits | **7/7 corrected to the same lens** |
-| Engine cost per sentence | **2.74 ms median · 6.44 ms p95** in the latest local run |
+| Engine cost per sentence | **2.74-3.12 ms median · 6.44-7.37 ms p95** across repeated local runs |
 | Simulator proof | **5/5 scenarios pass**, with screenshots committed under `docs/proof/` |
 | Browser/server equivalence | **5/5 scenarios identical** through the shared `LensState` sequence |
 
@@ -172,6 +174,8 @@ docs/         proof evidence, media, submission material
 | `npm run bench` | safety, correction and latency benchmark |
 | `npm run proof` | real simulator evidence for all scenarios |
 | `npm run smoke` | fresh-clone install, tests, build and server health check |
+| `npm run verify` | tests, build, bench and fresh-clone smoke in one chain |
+| `npm run verify:all` | `verify` plus official-simulator proof and `.ehpk` packing |
 | `npm run demo` | one-command zero-key simulator demo |
 | `npm run pack` | generate the Even Hub `.ehpk` package |
 | `npm run codes` | rebuild terminology data from NLM sources |

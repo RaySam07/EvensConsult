@@ -63,10 +63,8 @@ npm run demo
 For reproducible proof:
 
 ```bash
-npm test
-npm run build
-npm run bench
-npm run proof
+npm run verify      # tests, build, bench and fresh-clone smoke
+npm run verify:all  # adds official-simulator proof and .ehpk packing
 ```
 
 ## Evidence
