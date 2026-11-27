@@ -1,6 +1,6 @@
 # Local integration sandbox proof
 
-Generated: 2026-11-27T23:00:43.592Z
+Generated: 2026-11-27T23:02:03.900Z
 Command: `npm run integration:sandbox` · replay speed 20x
 
 **This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
@@ -9,6 +9,10 @@ Command: `npm run integration:sandbox` · replay speed 20x
 
 | Check | Result |
 | --- | --- |
+| Google demo before OAuth | pass |
+| OAuth redirect issued | pass |
+| OAuth redirect targets local callback | pass |
+| OAuth token exchange | pass |
 | Calendar read | pass |
 | Gmail lab read | pass |
 | Notion history read | pass |
@@ -40,7 +44,7 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | --- | --- | ---: |
 | Google read | GET /calendar events + GET /gmail messages | 11 |
 | Google write | POST /calendar events + POST /gmail send | 4 |
-| Notion read | POST /databases/query + GET /blocks children | 10 |
+| Notion read | POST /databases/query + GET /blocks children | 20 |
 | Notion write | POST /pages | 1 |
 | Claude write assist | POST /v1/messages | 1 |
 

@@ -1,13 +1,30 @@
 {
-  "generatedAt": "2026-11-27T23:00:43.592Z",
+  "generatedAt": "2026-11-27T23:02:03.900Z",
   "warning": "LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.",
   "records": [
     {
       "service": "google",
-      "method": "GET",
-      "url": "/calendar/v3/calendars/primary/events?timeMin=2026-11-27T23%3A00%3A38.989Z&maxResults=10&singleEvents=true&orderBy=startTime&q=Consult",
+      "method": "POST",
+      "url": "/oauth2/v4/token",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
+        "connection": "keep-alive",
+        "content-type": "application/x-www-form-urlencoded",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "163"
+      },
+      "body": "client_id=sandbox-client&client_secret=%3Credacted%3E&code=%3Credacted%3E&grant_type=authorization_code&redirect_uri=http%3A%2F%2Flocalhost%3A8792%2Foauth%2Fcallback"
+    },
+    {
+      "service": "google",
+      "method": "GET",
+      "url": "/calendar/v3/calendars/primary/events?timeMin=2026-11-27T23%3A01%3A59.358Z&maxResults=10&singleEvents=true&orderBy=startTime&q=Consult",
+      "headers": {
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -23,7 +40,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20R.%20Menon&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -39,7 +56,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -55,7 +72,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20A.%20Patel&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -71,7 +88,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -87,7 +104,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20L.%20Nasser&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -103,7 +120,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -119,7 +136,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20M.%20Chen&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -135,7 +152,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -151,7 +168,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example%20INR%20S.%20Ali&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -167,7 +184,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -183,7 +200,7 @@
       "method": "POST",
       "url": "/calendar/v3/calendars/primary/events",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -212,7 +229,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -233,7 +250,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -254,7 +271,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:37815",
+        "host": "127.0.0.1:39697",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -275,7 +292,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -308,7 +325,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -325,7 +342,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -358,7 +375,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -375,7 +392,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -408,7 +425,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -425,7 +442,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -458,7 +475,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -475,7 +492,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -508,7 +525,257 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate"
+      }
+    },
+    {
+      "service": "notion",
+      "method": "POST",
+      "url": "/databases/database-id/query",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "140"
+      },
+      "body": {
+        "filter": {
+          "property": "Name",
+          "title": {
+            "contains": "R. Menon"
+          }
+        },
+        "sorts": [
+          {
+            "timestamp": "created_time",
+            "direction": "descending"
+          }
+        ],
+        "page_size": 1
+      }
+    },
+    {
+      "service": "notion",
+      "method": "GET",
+      "url": "/blocks/page-1/children?page_size=100",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate"
+      }
+    },
+    {
+      "service": "notion",
+      "method": "POST",
+      "url": "/databases/database-id/query",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "140"
+      },
+      "body": {
+        "filter": {
+          "property": "Name",
+          "title": {
+            "contains": "A. Patel"
+          }
+        },
+        "sorts": [
+          {
+            "timestamp": "created_time",
+            "direction": "descending"
+          }
+        ],
+        "page_size": 1
+      }
+    },
+    {
+      "service": "notion",
+      "method": "GET",
+      "url": "/blocks/page-1/children?page_size=100",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate"
+      }
+    },
+    {
+      "service": "notion",
+      "method": "POST",
+      "url": "/databases/database-id/query",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "141"
+      },
+      "body": {
+        "filter": {
+          "property": "Name",
+          "title": {
+            "contains": "L. Nasser"
+          }
+        },
+        "sorts": [
+          {
+            "timestamp": "created_time",
+            "direction": "descending"
+          }
+        ],
+        "page_size": 1
+      }
+    },
+    {
+      "service": "notion",
+      "method": "GET",
+      "url": "/blocks/page-1/children?page_size=100",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate"
+      }
+    },
+    {
+      "service": "notion",
+      "method": "POST",
+      "url": "/databases/database-id/query",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "139"
+      },
+      "body": {
+        "filter": {
+          "property": "Name",
+          "title": {
+            "contains": "M. Chen"
+          }
+        },
+        "sorts": [
+          {
+            "timestamp": "created_time",
+            "direction": "descending"
+          }
+        ],
+        "page_size": 1
+      }
+    },
+    {
+      "service": "notion",
+      "method": "GET",
+      "url": "/blocks/page-1/children?page_size=100",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate"
+      }
+    },
+    {
+      "service": "notion",
+      "method": "POST",
+      "url": "/databases/database-id/query",
+      "headers": {
+        "host": "127.0.0.1:37429",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "notion-version": "2022-06-28",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "138"
+      },
+      "body": {
+        "filter": {
+          "property": "Name",
+          "title": {
+            "contains": "S. Ali"
+          }
+        },
+        "sorts": [
+          {
+            "timestamp": "created_time",
+            "direction": "descending"
+          }
+        ],
+        "page_size": 1
+      }
+    },
+    {
+      "service": "notion",
+      "method": "GET",
+      "url": "/blocks/page-1/children?page_size=100",
+      "headers": {
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -525,7 +792,7 @@
       "method": "POST",
       "url": "/pages",
       "headers": {
-        "host": "127.0.0.1:44079",
+        "host": "127.0.0.1:37429",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -802,7 +1069,7 @@
       "method": "POST",
       "url": "/v1/messages",
       "headers": {
-        "host": "127.0.0.1:44713",
+        "host": "127.0.0.1:39459",
         "connection": "keep-alive",
         "x-api-key": "<redacted>",
         "anthropic-version": "2023-06-01",
