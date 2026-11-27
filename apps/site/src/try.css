@@ -124,7 +124,10 @@
 }
 
 .try-explain p,
-.panel-help,
+.panel-help {
+  color: var(--muted);
+  line-height: 1.5;
+}
 
 .close-command {
   display: grid;
@@ -184,6 +187,40 @@
   border: 1px solid rgba(108, 255, 183, 0.13);
   border-radius: 5px;
   padding: 0.05rem 0.28rem;
+}
+
+
+.judge-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.75rem 0 0.2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.judge-path li {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.28rem 0.55rem 0.28rem 0.28rem;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.judge-path b {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  color: #031009;
+  background: var(--green);
+  font-size: 0.7rem;
 }
 
 .scenario-bar,
