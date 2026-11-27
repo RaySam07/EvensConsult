@@ -61,7 +61,7 @@ const slides = [
   ['honesty.svg', {
     kicker: 'HONEST BY CONSTRUCTION',
     title: 'Demo is labelled demo.',
-    lines: ['The zero-key path never claims a real external write.', 'Local sandbox proves OAuth + Track 04 write wiring.', 'Claude rewrites are provenance-marked.', 'Live validation still requires clinic-controlled credentials.'],
+    lines: ['The zero-key path never claims a real external write.', 'Local sandbox proves OAuth + Track 04 write wiring.', 'Claude rewrites are approved before sending.', 'Live validation still requires clinic-controlled credentials.'],
     foot: 'sent · drafted · demo · failed',
   }],
   ['end.svg', {

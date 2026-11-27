@@ -314,6 +314,10 @@ async function main() {
     await waitFor('listening after consent', async () => (await state()).screen === 'listen')
     send({ type: 'replay', visit: 'menon', speed })
     await waitFor('close screen', async () => (await state()).screen === 'close', 20000)
+    await waitFor('Claude-rewritten close preview', async () => {
+      const o = await (await fetch(`http://127.0.0.1:${serverPort}/outputs`)).json()
+      return o?.writer === 'claude' ? o : undefined
+    }, 10000)
     outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs`)).json()
     if (!outputs?.preview) failures.push('close outputs were not marked preview before doctor approval')
     send({ type: 'gesture', gesture: 'tap' })

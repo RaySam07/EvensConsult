@@ -28,7 +28,7 @@ Even Consult is an Even Hub application plus a local consultation server:
 4. A deterministic extractor turns sentences into clinical facts: symptoms, negations, medicines, allergies, orders, measurements, follow-up and plan.
 5. Reviewable rules produce at most one Note, Check or Ask prompt. Swipe-down shows exactly what was heard, which record fact mattered, why it matters and the source.
 6. The doctor controls the visit with taps, double taps, swipes and the ring. Transcript corrections rebuild the visit state and teach future corrections.
-7. At close, the exact deterministic outputs are previewed, and the doctor can still make short gated voice edits such as “move follow-up to Wednesday”, “no letter” or “add CBC”.
+7. At close, the exact outputs are previewed before approval — including any accepted fact-guarded Claude rewrite — and the doctor can still make short gated voice edits such as “move follow-up to Wednesday”, “no letter” or “add CBC”.
 8. After the doctor taps, Consult writes the visit note to Notion and Gmail, the follow-up to Google Calendar, the patient letter to Gmail and the nurse order to Gmail. Unconfigured sinks remain explicitly marked as demo output.
 
 The zero-key demo always works with invented patients. The same engine and lens layout also run directly in the browser at `/try`, so judges can test the interaction without installing anything.

@@ -103,6 +103,7 @@ export class Session {
   private provisional = new Set<string>() // drug ids seen only in a partial so far
   private lexicon = new Lexicon()
   private deliveryRun = 0
+  private closeWriteRun = 0
   private consentOk?: boolean
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
@@ -517,10 +518,22 @@ export class Session {
     this.push()
   }
 
-  /** The doctor can inspect the exact deterministic outputs before anything is sent. */
+  /** The doctor approves the exact wording that can be sent; Claude may only revise the preview before approval. */
   private emitClosePreview() {
-    this.outputs = { ...buildOutputs(this), preview: true }
-    this.emit({ type: 'outputs', outputs: this.outputs })
+    const base = { ...buildOutputs(this), preview: true }
+    this.outputs = base
+    this.emit({ type: 'outputs', outputs: base })
+    const run = ++this.closeWriteRun
+    void rewriteOutputs(base, this.services.env, fetch, {
+      transcript: this.utterances.map(u => `${u.speaker}: ${u.text}`).join('\n'),
+      medicines: this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug),
+      language: this.patient.language,
+    }).then(rewritten => {
+      if (run !== this.closeWriteRun || this.screen !== 'close' || this.outputs !== base || rewritten.detail !== 'claude') return
+      this.outputs = { ...rewritten.outputs, preview: true }
+      this.emit({ type: 'outputs', outputs: this.outputs })
+      this.push()
+    })
   }
 
   /** Whether a close-screen output is still wanted after a voice edit. */
@@ -588,7 +601,10 @@ export class Session {
   }
 
   private send() {
-    this.outputs = buildOutputs(this)
+    this.closeWriteRun++
+    const previewed = this.outputs?.preview ? this.outputs : buildOutputs(this)
+    this.outputs = { ...previewed }
+    delete this.outputs.preview
     this.emit({ type: 'outputs', outputs: this.outputs })
     this.remember()
     this.clearTimers()
@@ -598,26 +614,6 @@ export class Session {
     this.emit({ type: 'deliveries', items: this.deliveries })
     this.push()
     this.delivering = (async () => {
-      if (this.outputs) {
-        const rewritten = await rewriteOutputs(this.outputs, this.services.env, fetch, {
-          transcript: this.utterances.map(u => `${u.speaker}: ${u.text}`).join('\n'),
-          medicines: this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug),
-          language: this.patient.language,
-        })
-        if (rewritten.detail === 'claude' && rewritten.outputs !== this.outputs) {
-          this.outputs = rewritten.outputs
-          this.emit({ type: 'outputs', outputs: this.outputs })
-          const labels = new Map(this.closeItems().map(item => [item.id, item]))
-          for (const d of this.deliveries) {
-            const item = labels.get(d.id)
-            if (item) {
-              d.label = item.label
-              d.apps = item.app
-            }
-          }
-          this.emit({ type: 'deliveries', items: this.deliveries })
-        }
-      }
       await this.runSinks(this.deliveries.map(d => d.id))
     })()
   }
