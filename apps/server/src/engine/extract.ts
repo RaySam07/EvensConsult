@@ -117,6 +117,18 @@ function clauses(text: string): string[] {
     .filter(Boolean)
 }
 
+/** The time words Consult understands in "come back on Tuesday" and close-screen voice edits. */
+export function parseFollowup(rest: string): string | undefined {
+  const lower = rest.toLowerCase()
+  const day = DAYS.find(d => lower.includes(d))
+  const part = lower.match(/\b(morning|afternoon|evening)\b/)?.[1]
+  const inN = lower.match(/\bin (\w+) (days?|weeks?)\b/)
+  if (day) return cap(day) + (part ? ' ' + part : '')
+  if (/\btomorrow\b/.test(lower)) return 'Tomorrow' + (part ? ' ' + part : '')
+  if (/\bnext week\b/.test(lower)) return 'Next week'
+  if (inN) return `In ${NUMBERS[inN[1]] ?? inN[1]} ${inN[2]}`
+}
+
 /** One extractor per visit: it remembers the doctor's last question so a bare "No" can answer it. */
 export class Extractor {
   private lastQuestionTags: string[] = []
@@ -232,6 +244,7 @@ export class Extractor {
       this.lastQuestionTags = q
     }
     if (/\becg\b|\belectrocardiogram\b/.test(lower)) out.orders.push('ECG')
+    if (/\b(cbc|complete blood count)\b/.test(lower)) out.orders.push('CBC')
     if (/\b(blood tests?|bloods|blood count|fbc)\b/.test(lower)) out.orders.push('Blood tests')
     if (/\bx-?ray\b/.test(lower)) out.orders.push('X-ray')
     const bp = lower.match(/\b(\d{2,3})\s*(?:over|\/)\s*(\d{2,3})\b/)
@@ -244,15 +257,7 @@ export class Extractor {
       }
     }
     const back = lower.match(/\bcome back\b([^.]*)/) ?? lower.match(/\bsee you\b([^.]*)/)
-    if (back) {
-      const rest = back[1]
-      const day = DAYS.find(d => rest.includes(d))
-      const part = rest.match(/\b(morning|afternoon|evening)\b/)?.[1]
-      const inN = rest.match(/\bin (\w+) (days?|weeks?)\b/)
-      if (day) out.followup = cap(day) + (part ? ' ' + part : '')
-      else if (/\bnext week\b/.test(rest)) out.followup = 'Next week'
-      else if (inN) out.followup = `In ${NUMBERS[inN[1]] ?? inN[1]} ${inN[2]}`
-    }
+    if (back) out.followup = parseFollowup(back[1])
     out.prescribing = /\b(prescrib\w*|i'll give you|start you on|put you on)\b/.test(lower)
   }
 }

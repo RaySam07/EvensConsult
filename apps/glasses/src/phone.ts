@@ -175,6 +175,7 @@ export class Phone {
     if (s.screen === 'close') {
       kids.push(
         el('div', { cls: 'rows' }, ...(s.close ?? []).map(c => el('div', { cls: 'row' }, el('b', { textContent: c.label }), el('span', { textContent: c.app })))),
+        el('div', { cls: 'note', textContent: 'Say “move follow-up to Wednesday”, “no letter” or “add CBC” before you tap.' }),
         el('div', { cls: 'btns' }, el('button', { cls: 'fill', type: 'button', textContent: 'Send all', onclick: () => this.send({ type: 'gesture', gesture: 'tap' }) })),
       )
     } else {

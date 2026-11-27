@@ -30,6 +30,8 @@ const editForm = $<HTMLFormElement>('#edit-form')
 const editIndex = $<HTMLInputElement>('#edit-index')
 const editText = $<HTMLTextAreaElement>('#edit-text')
 const editSpeaker = $<HTMLSelectElement>('#edit-speaker')
+const closeCommand = $<HTMLFormElement>('#close-command')
+const voiceCommand = $<HTMLInputElement>('#voice-command')
 
 const services = defaultServices()
 let scenario: Scenario = 'menon'
@@ -224,6 +226,7 @@ function renderOutputs() {
 function receive(msg: ServerMsg) {
   if (msg.type === 'state') {
     drawLens(msg.state)
+    closeCommand.hidden = msg.state.screen !== 'close'
     if (msg.state.screen === 'brief') {
       transcript.clear()
       outputs = undefined
@@ -311,6 +314,14 @@ transcriptBox.addEventListener('click', event => {
   editSpeaker.value = u.speaker
   editForm.hidden = false
   editText.focus()
+})
+
+closeCommand.addEventListener('submit', event => {
+  event.preventDefault()
+  const text = voiceCommand.value.trim()
+  if (!text) return
+  session.hear('doctor', text)
+  voiceCommand.value = ''
 })
 
 editForm.addEventListener('submit', event => {

@@ -120,7 +120,7 @@ export function layout(s: LensState): PageSpec {
           ...header(s),
           t(3, 'items', 16, 50, 334, 170, items.map(i => `▶ ${fit(i.label, 24)}`).join('\n'), 4),
           t(4, 'apps', 354, 50, 206, 170, items.map(i => i.app).join('\n'), 2),
-          t(5, 'box', 12, 230, 552, 48, 'Tap: send all · Double tap: back', 3, { border: { width: 1, color: 9, radius: 6 }, capture: true }),
+          t(5, 'box', 12, 230, 552, 48, 'Tap: send all · Double: back · say edits', 3, { border: { width: 1, color: 9, radius: 6 }, capture: true }),
         ],
       }
     }
