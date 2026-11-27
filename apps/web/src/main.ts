@@ -1,7 +1,7 @@
 // Consult Studio: the working dashboard. Speak to Consult in the browser, watch the G2 lens,
 // see what was heard, how it was coded, and what one tap wrote.
 import './style.css'
-import type { ClientMsg, Coded, LensState, LiveInfo, MemoryView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { ClientMsg, Coded, Delivery, LensState, LiveInfo, MemoryView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
 const SCREENS: Record<string, string> = {
@@ -51,7 +51,7 @@ app.innerHTML = `
     <div class="tlist" id="tlist"></div>
   </section>
   <section class="tile panel outputs" aria-label="What one tap wrote">
-    <div class="ph"><h2>One tap wrote</h2><span class="k">Docs · Calendar · Gmail · Slack</span></div>
+    <div class="ph"><h2>One tap wrote</h2><span class="k">Notion · Calendar · Gmail</span></div>
     <div class="cards" id="outputs"></div>
   </section>
 </main>
@@ -62,6 +62,7 @@ let state: LensState = { screen: 'idle', status: 'Connecting…', clock: '', bul
 let live: LiveInfo = { stt: 'loading', speaker: 'auto', replay: false }
 let coded: Coded[] = []
 let outputs: VisitOutputs | undefined
+let deliveries: Delivery[] = []
 let said: Utterance[] = []
 let mem: MemoryView | undefined
 let editing: number | undefined
@@ -95,6 +96,7 @@ function connect() {
         if (m.state.screen === 'brief' && state.screen !== 'brief') {
           coded = []
           outputs = undefined
+          deliveries = []
           said = []
         }
         state = m.state
@@ -124,6 +126,9 @@ function connect() {
         break
       case 'outputs':
         outputs = m.outputs
+        break
+      case 'deliveries':
+        deliveries = m.items
         break
     }
     render()
@@ -168,10 +173,12 @@ function hud(s: LensState): string {
       return `${head}<div class="t labels" style="top:17%;opacity:1">${(s.close ?? []).map(c => '▶ ' + esc(c.label)).join('\n')}</div>
         <div class="t values" style="left:62%;top:17%;opacity:.6">${(s.close ?? []).map(c => esc(c.app)).join('\n')}</div>
         <div class="t box" style="top:79%"><span class="x" style="font-size:3.4cqw;opacity:.85">Tap: send all · Double tap: back</span></div>`
-    case 'sent':
-      return `${head}<div class="t big">${(s.sent ?? []).length} of ${(s.sent ?? []).length} sent</div>
+    case 'sent': {
+      const failed = s.sentTitle?.includes('failed')
+      return `${head}<div class="t big">${esc(s.sentTitle ?? 'Sending…')}</div>
         <div class="t values" style="left:2.8%;top:38%">${(s.sent ?? []).map(esc).join('\n')}</div>
-        <div class="t hint">Tap: next patient</div>`
+        <div class="t hint">${failed ? 'Tap next · swipe up to retry' : 'Tap for next patient'}</div>`
+    }
     default:
       return `<div class="t status l2">Consult</div><div class="t name" style="top:42%">${esc(s.status || 'Connecting…')}</div>`
   }
@@ -315,22 +322,42 @@ function renderTranscript() {
 }
 
 // ---------- what one tap wrote ----------
+type OutputCard = { id: Delivery['id']; label: string; apps: string; status?: Delivery['status']; detail?: string; url?: string }
+
+function outputCards(): OutputCard[] {
+  if (deliveries.length) return deliveries
+  return (state.close ?? []).map(c => ({ id: c.id, label: c.label, apps: c.app }))
+}
+
+function outputContent(o: VisitOutputs, id: Delivery['id']) {
+  if (id === 'note') {
+    return `<h4>${esc(o.note.title)}</h4>
+      <pre><b>S</b>  ${esc(o.note.soap.s)}
+<b>O</b>  ${esc(o.note.soap.o)}
+<b>A</b>  ${esc(o.note.soap.a)}
+<b>P</b>  ${esc(o.note.soap.p)}</pre>
+      <p class="codes">${o.note.codes.map(esc).join('<br>')}</p>`
+  }
+  if (id === 'followup') return `<h4>${esc(o.followup?.title ?? 'No follow-up said')}</h4><p>${esc(o.followup?.when ?? '')}</p>`
+  if (id === 'letter') return `<h4>${esc(o.letter?.subject ?? 'No letter')}</h4><pre>${esc(o.letter?.body ?? '')}</pre>`
+  return `<h4>${esc(o.orders.length ? o.orders.join(', ') : 'No orders said')}</h4><p>Orders the doctor said out loud.</p>`
+}
+
 function renderOutputs() {
   const box = $('outputs')
-  if (!outputs) {
-    box.innerHTML = ['Google Docs · visit note', 'Google Calendar · follow-up', 'Gmail · to the patient', 'Slack · #nurse-station']
-      .map(k => `<article class="card wait"><span class="k">${k}</span><p>Written when the visit closes.</p></article>`)
-      .join('')
+  const cards = outputCards()
+  if (!cards.length) {
+    box.innerHTML = `<article class="card wait"><span class="k">Outputs</span><p>The delivery list appears when the visit closes.</p></article>`
     return
   }
-  const o = outputs
-  box.innerHTML = `
-    <article class="card"><span class="k">Google Docs · visit note</span><h4>${esc(o.note.title)}</h4>
-      <pre><b>S</b>  ${esc(o.note.soap.s)}\n<b>O</b>  ${esc(o.note.soap.o)}\n<b>A</b>  ${esc(o.note.soap.a)}\n<b>P</b>  ${esc(o.note.soap.p)}</pre>
-      <p class="codes">${o.note.codes.map(esc).join('<br>')}</p></article>
-    <article class="card"><span class="k">Google Calendar · follow-up</span><h4>${esc(o.followup ? o.followup.title : 'No follow-up said')}</h4><p>${esc(o.followup?.when ?? '')}</p></article>
-    <article class="card"><span class="k">Gmail · to ${esc(o.letter?.to ?? 'the patient')}</span><h4>${esc(o.letter?.subject ?? 'No letter')}</h4><pre>${esc(o.letter?.body ?? '')}</pre></article>
-    <article class="card"><span class="k">Slack · #nurse-station</span><h4>${esc(o.orders.length ? o.orders.join(', ') : 'No orders said')}</h4><p>Orders the doctor said out loud, sent the moment the visit closed.</p></article>`
+  box.innerHTML = cards
+    .map(d => {
+      const status = d.status ? ` · ${esc(d.status)}` : ''
+      const extra = `${d.detail ? `<p>${esc(d.detail)}</p>` : ''}${d.url ? `<p>${esc(d.url)}</p>` : ''}`
+      if (!outputs) return `<article class="card wait"><span class="k">${esc(d.label)} · ${esc(d.apps)}</span><p>Written when the visit closes.</p></article>`
+      return `<article class="card"><span class="k">${esc(d.label)} · ${esc(d.apps)}${status}</span>${outputContent(outputs, d.id)}${extra}</article>`
+    })
+    .join('')
 }
 
 // ---------- the live line under the lens ----------

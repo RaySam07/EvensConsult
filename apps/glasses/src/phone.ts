@@ -1,6 +1,6 @@
 // The phone side of Consult, shown inside the Even Realities app.
 // Before the visit it is the patient's consent screen; during and after, the doctor's mirror.
-import type { ClientMsg, LensState, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { ClientMsg, Delivery, LensState, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 
 type Send = (msg: ClientMsg) => void
 
@@ -58,6 +58,7 @@ export class Phone {
   private state?: LensState
   private talk: Utterance[] = []
   private outputs?: VisitOutputs
+  private deliveries: Delivery[] = []
 
   constructor(private send: Send) {
     const style = document.createElement('style')
@@ -82,6 +83,7 @@ export class Phone {
     if (s.screen === 'brief' && this.state?.screen !== 'brief') {
       this.talk = []
       this.outputs = undefined
+      this.deliveries = []
       this.consented = false
     }
     this.state = s
@@ -96,6 +98,11 @@ export class Phone {
 
   setOutputs(o: VisitOutputs) {
     this.outputs = o
+    this.render()
+  }
+
+  setDeliveries(items: Delivery[]) {
+    this.deliveries = items
     this.render()
   }
 
@@ -143,7 +150,7 @@ export class Phone {
   }
 
   private consent(ok: boolean) {
-    this.send({ type: 'consent', ok, language: 'Hindi' })
+    this.send({ type: 'consent', ok })
     this.consented = ok
     this.render()
   }
@@ -176,14 +183,20 @@ export class Phone {
 
   private renderSent() {
     const o = this.outputs
-    const kids: Node[] = [el('div', { cls: 'label', textContent: 'Visit closed' }), el('h1', { textContent: 'Sent in one tap' })]
-    if (o) {
-      kids.push(
-        el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: 'Google Docs · note' }), el('b', { textContent: o.note.title }), el('pre', { textContent: `S  ${o.note.soap.s}\nO  ${o.note.soap.o}\nA  ${o.note.soap.a}\nP  ${o.note.soap.p}` })),
-      )
-      if (o.followup) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: 'Calendar · follow-up' }), el('b', { textContent: `${o.followup.title} · ${o.followup.when}` })))
-      if (o.letter) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: `Gmail · to ${o.letter.to}` }), el('pre', { textContent: o.letter.body })))
-      if (o.orders.length) kids.push(el('div', { cls: 'card' }, el('div', { cls: 'label', textContent: 'Slack · nurse' }), el('b', { textContent: o.orders.join(', ') })))
+    const title = this.state?.sentTitle ?? 'Sending…'
+    const kids: Node[] = [el('div', { cls: 'label', textContent: 'Visit closed' }), el('h1', { textContent: title })]
+    if (!this.deliveries.length) kids.push(el('p', { cls: 'lead', textContent: 'Waiting for delivery state…' }))
+    for (const d of this.deliveries) {
+      const cardKids: (Node | string)[] = [el('div', { cls: 'label', textContent: `${d.label} · ${d.apps} · ${d.status}` })]
+      if (o) {
+        if (d.id === 'note') cardKids.push(el('b', { textContent: o.note.title }), el('pre', { textContent: `S  ${o.note.soap.s}\nO  ${o.note.soap.o}\nA  ${o.note.soap.a}\nP  ${o.note.soap.p}` }))
+        else if (d.id === 'followup' && o.followup) cardKids.push(el('b', { textContent: `${o.followup.title} · ${o.followup.when}` }))
+        else if (d.id === 'letter' && o.letter) cardKids.push(el('b', { textContent: `To ${o.letter.to} · ${o.letter.language}` }), el('pre', { textContent: o.letter.body }))
+        else if (d.id === 'orders') cardKids.push(el('b', { textContent: o.orders.join(', ') }))
+      }
+      if (d.detail) cardKids.push(el('span', { cls: 'note', textContent: d.detail }))
+      if (d.url) cardKids.push(el('span', { cls: 'note', textContent: d.url }))
+      kids.push(el('div', { cls: 'card' }, ...cardKids))
     }
     kids.push(el('div', { cls: 'btns' }, el('button', { cls: 'fill', type: 'button', textContent: 'Next patient', onclick: () => this.send({ type: 'gesture', gesture: 'tap' }) })))
     this.main.replaceChildren(...kids)

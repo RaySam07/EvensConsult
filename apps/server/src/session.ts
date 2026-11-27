@@ -8,13 +8,14 @@
 //   instant        a safety note can fire from the live partial, before the sentence ends
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import type { Bullet, Coded, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
 import { askRules, drugById, loadVisit, patients, repoRoot, terminology, type Patient } from './engine/rules'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { Memory, shortDate } from './memory'
-import { buildOutputs } from './outputs'
+import { buildOutputs, letterLanguage } from './outputs'
+import { demoSinks, type Sink } from './delivery'
 
 const DOCTOR_LINE =
   /\?\s*$|^(so|okay|ok|right|alright|good)\b[, ]|^(let's|let me|i'd like|i would like|i will|i'll|we'll|we will|you should|please|take|stop|come back|your (blood pressure|bp|pulse|heart rate)|have you|do you|does it|did you|are you|is it|any|how|when|where|what|which|can you)\b/i
@@ -32,6 +33,14 @@ export const memory = new Memory()
 /** The prompt file the Whisper worker re-reads: this patient's medicines and the doctor's own words. */
 export const STT_PROMPT_FILE = resolve(repoRoot, '.local/stt-prompt.txt')
 
+function fit(s: string, max: number) {
+  return s.length <= max ? s : s.slice(0, max - 1).trimEnd() + '…'
+}
+
+function deliveryState(d: Delivery) {
+  return d.status === 'sent' ? 'done' : d.status === 'drafted' ? 'draft' : d.status === 'pending' ? '…' : d.status
+}
+
 export class Session {
   screen: Screen = 'brief'
   patient: Patient = patients[0]
@@ -42,6 +51,8 @@ export class Session {
   obs: string[] = []
   followup?: string
   outputs?: VisitOutputs
+  deliveries: Delivery[] = []
+  delivering?: Promise<void>
   private listeners = new Set<Listener>()
   private extractor = new Extractor()
   private facts!: VisitFacts
@@ -63,8 +74,9 @@ export class Session {
   private struck = new Set<string>()
   private provisional = new Set<string>() // drug ids seen only in a partial so far
   private lexicon = new Lexicon()
+  private deliveryRun = 0
 
-  constructor(private opts: { replay?: string; speed?: number } = {}) {
+  constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[] } = {}) {
     this.reset()
   }
 
@@ -75,6 +87,7 @@ export class Session {
     if (this.coded.length) fn({ type: 'coded', items: this.coded })
     if (this.utterances.length) fn({ type: 'transcript', utterances: this.utterances })
     if (this.outputs) fn({ type: 'outputs', outputs: this.outputs })
+    if (this.deliveries.length) fn({ type: 'deliveries', items: this.deliveries })
     return () => this.listeners.delete(fn)
   }
 
@@ -92,6 +105,9 @@ export class Session {
     this.screen = 'brief'
     this.utterances = []
     this.outputs = undefined
+    this.deliveries = []
+    this.delivering = undefined
+    this.deliveryRun++
     this.replayName = undefined
     this.handled.clear()
     this.shown.clear()
@@ -382,7 +398,8 @@ export class Session {
         else if (g === 'double') this.go(this.returnTo)
         break
       case 'sent':
-        if (g === 'tap') {
+        if (g === 'up') this.retryFailed()
+        else if (g === 'tap') {
           this.reset()
           this.push()
         }
@@ -432,13 +449,75 @@ export class Session {
     this.push()
   }
 
+  private closeItems(): CloseItem[] {
+    return [
+      { id: 'note', label: 'Visit note', app: 'Notion + Gmail' },
+      ...(this.followup ? [{ id: 'followup' as const, label: `Follow-up ${this.followup.replace(' morning', ' am').replace(' afternoon', ' pm')}`, app: 'Calendar' }] : []),
+      { id: 'letter', label: `Letter in ${letterLanguage()}`, app: 'Gmail' },
+      ...(this.orders.length ? [{ id: 'orders' as const, label: `${this.orders.join(', ')} order`, app: 'Gmail · nurse' }] : []),
+    ]
+  }
+
   private send() {
     this.outputs = buildOutputs(this)
     this.emit({ type: 'outputs', outputs: this.outputs })
     this.remember()
     this.clearTimers()
+    this.deliveries = this.closeItems().map(item => ({ id: item.id, label: item.label, apps: item.app, status: 'pending' as const }))
     this.screen = 'sent'
+    this.emit({ type: 'deliveries', items: this.deliveries })
     this.push()
+    this.delivering = this.runSinks(this.deliveries.map(d => d.id))
+  }
+
+  private async runSinks(ids: Delivery['id'][]) {
+    const run = ++this.deliveryRun
+    const outputs = this.outputs
+    if (!outputs) return
+    const sinks = (this.opts.sinks ?? demoSinks()).filter(sink => ids.includes(sink.id) && this.deliveries.some(d => d.id === sink.id))
+    await Promise.allSettled(
+      sinks.map(async sink => {
+        let next: Omit<Delivery, 'id' | 'label' | 'apps'>
+        try {
+          next = await sink.deliver(outputs, this.patient)
+        } catch (error) {
+          next = { status: 'failed', detail: error instanceof Error ? error.message : String(error) }
+        }
+        if (run !== this.deliveryRun || this.screen !== 'sent') return
+        const d = this.deliveries.find(x => x.id === sink.id)
+        if (!d) return
+        d.status = next.status
+        d.detail = next.detail
+        d.url = next.url
+        this.emit({ type: 'deliveries', items: this.deliveries })
+        this.push()
+      }),
+    )
+  }
+
+  private retryFailed() {
+    if (!this.outputs) return
+    const failed = this.deliveries.filter(d => d.status === 'failed')
+    if (!failed.length || this.deliveries.some(d => d.status === 'pending')) return
+    for (const d of failed) {
+      d.status = 'pending'
+      d.detail = undefined
+    }
+    this.emit({ type: 'deliveries', items: this.deliveries })
+    this.push()
+    this.delivering = this.runSinks(failed.map(d => d.id))
+  }
+
+  private sentTitle() {
+    const ds = this.deliveries
+    if (ds.some(d => d.status === 'pending')) return 'Sending…'
+    const demo = ds.filter(d => d.status === 'demo').length
+    if (ds.length && demo === ds.length) return 'Demo · nothing sent'
+    const ok = ds.filter(d => d.status === 'sent' || d.status === 'drafted').length
+    const failed = ds.filter(d => d.status === 'failed').length
+    if (failed) return `${ok} sent · ${failed} failed`
+    if (demo) return `${ok} sent · ${demo} demo`
+    return `${ok} sent`
   }
 
   /** At close: write the visit to the patient's memory, and learn how this doctor handles suggestions. */
@@ -542,23 +621,13 @@ export class Session {
         break
       case 'close': {
         s.status = 'Close visit?'
-        const lang = this.patient.language
-        s.close = [
-          { id: 'note', label: 'Visit note', app: 'Docs' },
-          ...(this.followup ? [{ id: 'followup' as const, label: `Follow-up ${this.followup.replace(' morning', ' am').replace(' afternoon', ' pm')}`, app: 'Calendar' }] : []),
-          { id: 'letter', label: `Letter in ${lang}`, app: 'Gmail' },
-          ...(this.orders.length ? [{ id: 'orders' as const, label: `${this.orders.join(', ')} order`, app: 'Nurse · Slack' }] : []),
-        ]
+        s.close = this.closeItems()
         break
       }
       case 'sent':
         s.status = 'Visit closed'
-        s.sent = [
-          'Note saved to Docs',
-          ...(this.followup ? ['Follow-up booked'] : []),
-          `Letter sent in ${this.patient.language}`,
-          ...(this.orders.length ? ['Nurse notified'] : []),
-        ]
+        s.sentTitle = this.sentTitle()
+        s.sent = this.deliveries.slice(0, 4).map(d => fit(`${d.label} · ${d.apps} · ${deliveryState(d)}`, 36))
         break
     }
     return s

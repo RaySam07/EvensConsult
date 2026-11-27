@@ -10,6 +10,10 @@ function sentence(parts: string[]) {
   return s.replace(/ · /g, ', ') + '.'
 }
 
+export function letterLanguage() {
+  return 'English'
+}
+
 export function buildOutputs(s: Session): VisitOutputs {
   const p = s.patient
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -38,7 +42,7 @@ export function buildOutputs(s: Session): VisitOutputs {
       codes: s.coded.map(c => `${c.system} ${c.code} · ${c.name}`),
     },
     followup: s.followup ? { title: `Follow-up · ${p.name}`, when: s.followup } : undefined,
-    letter: { language: 'English', to: p.email, subject: "Summary of today's visit", body: letterLines.join('\n') },
+    letter: { language: letterLanguage(), to: p.email, subject: "Summary of today's visit", body: letterLines.join('\n') },
     orders: s.orders.map(o => `${o} for ${p.name}`),
   }
 }
