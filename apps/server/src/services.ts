@@ -1,6 +1,7 @@
 import type { Sink } from './delivery'
 import type { LabResult } from './engine/labs'
-import type { MemoryStore } from './memory-core'
+import type { Patient } from './engine/rules-data'
+import type { MemoryStore, VisitRecord } from './memory-core'
 
 /** Platform services the session needs. Node and the browser provide different implementations. */
 export interface SessionServices {
@@ -9,6 +10,12 @@ export interface SessionServices {
   memory: MemoryStore
   /** Patient labs known before the visit. Demo services read fixtures; real services read Gmail. */
   readLabs?(patientId: string): LabResult[]
+  /** Next appointment facts. Real services use the cached Calendar read; demo falls back to the record. */
+  readSchedule?(patient: Patient): { slot: string; reason: string; source: 'Calendar' | 'Record' }
+  /** Last-visit facts when Notion is active. Return active=true with no visit when Notion has no page. */
+  readLastVisit?(patient: Patient): { visit?: VisitRecord; source: 'Notion' | 'Memory'; active: boolean }
   /** Platform-specific demo sinks. When absent, the browser-safe no-op demo sinks are used. */
   demoSinks?(): Sink[]
+  /** Real integration sinks, layered over demo fallback in Node. */
+  sinks?(): Sink[]
 }

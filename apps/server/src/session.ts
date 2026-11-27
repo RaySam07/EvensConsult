@@ -15,6 +15,7 @@ import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { shortDate } from './memory-core'
 import { buildOutputs, letterLanguage } from './outputs'
 import { demoSinks, type Sink } from './delivery'
+import { rewriteOutputs } from './integrations/writer'
 import { defaultServices } from './platform-services'
 import type { SessionServices } from './services'
 
@@ -504,14 +505,27 @@ export class Session {
     this.screen = 'sent'
     this.emit({ type: 'deliveries', items: this.deliveries })
     this.push()
-    this.delivering = this.runSinks(this.deliveries.map(d => d.id))
+    this.delivering = (async () => {
+      if (this.outputs) {
+        const rewritten = await rewriteOutputs(this.outputs, this.services.env, fetch, {
+          transcript: this.utterances.map(u => `${u.speaker}: ${u.text}`).join('\n'),
+          medicines: this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug),
+          language: this.patient.language,
+        })
+        if (rewritten.detail === 'claude' && rewritten.outputs !== this.outputs) {
+          this.outputs = rewritten.outputs
+          this.emit({ type: 'outputs', outputs: this.outputs })
+        }
+      }
+      await this.runSinks(this.deliveries.map(d => d.id))
+    })()
   }
 
   private async runSinks(ids: Delivery['id'][]) {
     const run = ++this.deliveryRun
     const outputs = this.outputs
     if (!outputs) return
-    const sinks = (this.opts.sinks ?? this.services.demoSinks?.() ?? demoSinks()).filter(sink => ids.includes(sink.id) && this.deliveries.some(d => d.id === sink.id))
+    const sinks = (this.opts.sinks ?? this.services.sinks?.() ?? this.services.demoSinks?.() ?? demoSinks()).filter(sink => ids.includes(sink.id) && this.deliveries.some(d => d.id === sink.id))
     await Promise.allSettled(
       sinks.map(async sink => {
         let next: Omit<Delivery, 'id' | 'label' | 'apps'>
@@ -589,13 +603,14 @@ export class Session {
   }
 
   /** One short line for the brief: when, the reading, what changed, dropping right-side parts to fit. */
-  private lastVisitLine(): string | undefined {
-    const v = this.services.memory.lastVisit(this.patient.id)
+  private lastVisitLine(): { line: string; source: 'Notion' | 'Memory' } | undefined {
+    const remote = this.services.readLastVisit?.(this.patient)
+    const v = remote?.active ? remote.visit : this.services.memory.lastVisit(this.patient.id)
     if (!v) return
     const started = v.plans.find(p => /^start /i.test(p))
     const parts = [shortDate(v.date), v.obs.find(o => o.startsWith('BP ')), started ? started.replace(/^start /i, '').replace(/ \d+\s*mg.*$/i, '') + ' started' : v.plans[0]].filter(Boolean) as string[]
     while (parts.length > 1 && parts.join(' · ').length > 30) parts.pop()
-    return parts.join(' · ')
+    return { line: parts.join(' · '), source: remote?.active ? 'Notion' : 'Memory' }
   }
 
   memoryView(): MemoryView {
@@ -628,16 +643,17 @@ export class Session {
     switch (this.screen) {
       case 'brief': {
         s.status = 'Next patient'
-        s.clock = this.patient.slot
+        const schedule = this.services.readSchedule?.(this.patient) ?? { slot: this.patient.slot, reason: this.patient.reason, source: 'Record' as const }
+        s.clock = schedule.slot
         const last = this.lastVisitLine()
         const lab = labLine(this.facts.record.labs)
         s.brief = {
           name: briefName(this.patient),
           rows: [
-            ['When', `${this.patient.slot} · ${this.patient.reason}`, 'Record'],
+            ['When', `${schedule.slot} · ${schedule.reason}`, schedule.source],
             ['Takes', takesLine(this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug)), 'Record'],
             ...(lab ? [['Lab', lab[0], lab[1]?.startsWith('Gmail') ? 'Gmail' : 'Record'] as [string, string, string]] : []),
-            ...(last ? [['Last', last, 'Memory'] as [string, string, string]] : []),
+            ...(last ? [['Last', last.line, last.source] as [string, string, string]] : []),
           ],
         }
         break

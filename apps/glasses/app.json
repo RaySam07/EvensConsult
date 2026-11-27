@@ -13,8 +13,13 @@
     {
       "name": "network",
       "desc": "Sends the consultation audio to the Consult server and receives the lens screens and notes.",
-      "whitelist": ["http://localhost:8787", "ws://localhost:8787"]
+      "whitelist": [
+        "http://localhost:8787",
+        "ws://localhost:8787"
+      ]
     }
   ],
-  "supported_languages": ["en"]
+  "supported_languages": [
+    "en"
+  ]
 }

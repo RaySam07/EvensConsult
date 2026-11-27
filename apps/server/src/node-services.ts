@@ -3,7 +3,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { repoRoot } from './engine/rules'
 import { DEMO_LAB_SENDER, demoLabsFor } from './engine/labs'
+import { patients } from './engine/rules-data'
 import { nodeDemoSinks } from './delivery-node'
+import { cachedLabs, cachedLastVisit, cachedSchedule, integrationSinks } from './integrations/runtime'
 import { Memory } from './memory'
 import type { SessionServices } from './services'
 
@@ -26,11 +28,18 @@ function sharedMemory() {
 
 export function nodeServices(): SessionServices {
   const memoryOn = process.env.MEMORY !== 'off'
+  let realSinks: ReturnType<typeof integrationSinks> | undefined
   return {
     env: process.env,
     memory: sharedMemory(),
-    readLabs: patientId => demoLabsFor(patientId, process.env.LAB_SENDER || DEMO_LAB_SENDER),
+    readLabs: patientId => {
+      const patient = patients.find(p => p.id === patientId)
+      return patient ? cachedLabs(patient, process.env) : demoLabsFor(patientId, process.env.LAB_SENDER || DEMO_LAB_SENDER)
+    },
+    readSchedule: patient => cachedSchedule(patient),
+    readLastVisit: patient => cachedLastVisit(patient),
     demoSinks: nodeDemoSinks,
+    sinks: () => (realSinks ??= integrationSinks(process.env, fetch, nodeDemoSinks)),
     writeSttPrompt(text) {
       if (!memoryOn) return
       try {

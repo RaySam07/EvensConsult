@@ -3,6 +3,9 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import type { ClientMsg, LiveInfo, ServerMsg } from '../../../packages/protocol/index'
 import { Session } from './session'
 import { Stt } from './stt'
+import { patients } from './engine/rules-data'
+import { exchangeGoogleCode, googleAuthUrl, googleOAuthConfigured, oauthRedirectUri } from './integrations/google'
+import { integrationReads, refreshIntegrationReads } from './integrations/runtime'
 
 const PORT = Number(process.env.PORT ?? 8787)
 const STT_ON = process.env.STT !== 'off'
@@ -10,8 +13,26 @@ const STT_ON = process.env.STT !== 'off'
 const REPLAY = process.env.REPLAY ?? (STT_ON ? '' : 'menon')
 const SPEED = Number(process.env.SPEED ?? 1)
 
+if (process.env.INTEGRATIONS !== 'off') await refreshIntegrationReads(process.env, patients, fetch)
+
 const session = new Session({ replay: REPLAY || undefined, speed: SPEED })
 const clients = new Set<WebSocket>()
+
+async function pollIntegrationReads() {
+  if (process.env.INTEGRATIONS === 'off') return
+  const before = new Map(Object.entries(integrationReads().labs).map(([id, labs]) => [id, new Set(labs.map(l => `${l.name}:${l.value}:${l.date}`))]))
+  await refreshIntegrationReads(process.env, patients, fetch)
+  if (!session.listening) return
+  for (const p of patients) {
+    if (p.id !== session.patient.id) continue
+    for (const lab of integrationReads().labs[p.id] ?? []) {
+      const key = `${lab.name}:${lab.value}:${lab.date}`
+      if (!before.get(p.id)?.has(key)) session.addLab(lab)
+    }
+  }
+}
+
+if (process.env.INTEGRATIONS !== 'off') setInterval(() => void pollIntegrationReads().catch(() => {}), 10_000).unref()
 
 function broadcast(msg: ServerMsg) {
   const s = JSON.stringify(msg)
@@ -40,7 +61,7 @@ const stt = STT_ON
     })
   : undefined
 
-const http = createServer((req, res) => {
+const http = createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'text/plain' }).end('ok')
@@ -58,10 +79,44 @@ const http = createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(session.deliveries))
     return
   }
+  const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
+  if (url.pathname === '/connect') {
+    if (!googleOAuthConfigured(process.env)) {
+      res.writeHead(200, { 'content-type': 'text/plain' }).end('Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env; demo mode works without them.')
+      return
+    }
+    res.writeHead(302, { location: googleAuthUrl(process.env, oauthRedirectUri(process.env)) }).end()
+    return
+  }
+  if (url.pathname === '/oauth/callback') {
+    try {
+      const code = url.searchParams.get('code')
+      if (!code) throw new Error('missing code')
+      await exchangeGoogleCode(fetch, process.env, code, oauthRedirectUri(process.env))
+      await refreshIntegrationReads(process.env, patients, fetch)
+      res.writeHead(200, { 'content-type': 'text/plain' }).end('Google connected. You can close this tab.')
+    } catch (error) {
+      res.writeHead(400, { 'content-type': 'text/plain' }).end(`Google connection failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    return
+  }
+  if (url.pathname === '/integrations') {
+    const reads = integrationReads()
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ google: reads.googleActive ? 'connected' : 'demo', notion: reads.notionActive ? 'connected' : 'demo', errors: reads.errors }))
+    return
+  }
   res.writeHead(404).end()
 })
 
-const wss = new WebSocketServer({ server: http, path: '/ws' })
+const wss = new WebSocketServer({
+  server: http,
+  path: '/ws',
+  verifyClient: (info, cb) => {
+    if (!process.env.CONSULT_TOKEN) return cb(true)
+    const url = new URL(info.req.url ?? '/', `http://${info.req.headers.host ?? 'localhost'}`)
+    cb(url.searchParams.get('token') === process.env.CONSULT_TOKEN, 401, 'token required')
+  },
+})
 
 // One microphone at a time: the studio page wins over the glasses while its mic is on.
 let studioMicUntil = 0

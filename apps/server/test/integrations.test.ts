@@ -1,0 +1,246 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import type { VisitOutputs } from '../../../packages/protocol/index'
+import { inboxMessages } from '../src/engine/rules-data'
+import { patients } from '../src/engine/rules-data'
+import { buildEmail, buildIcs, calendarConsults, calendarInsert, GOOGLE_TOKEN_FILE, gmailLabs, resolveFollowup } from '../src/integrations/google'
+import { createNotionVisit, readNotionLastVisit } from '../src/integrations/notion'
+import { integrationSinks, refreshIntegrationReads } from '../src/integrations/runtime'
+import { rewriteOutputs } from '../src/integrations/writer'
+import { demoSinks } from '../src/delivery'
+import { InMemoryStore } from '../src/memory-core'
+import { Session } from '../src/session'
+
+function json(data: unknown, status = 200) {
+  return Promise.resolve(new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } }))
+}
+
+function outputs(): VisitOutputs {
+  return {
+    note: {
+      title: 'Visit · R. Menon · 27 Nov',
+      soap: { s: 'Chest tightness, took ibuprofen.', o: 'BP 138/86.', a: 'For the doctor to complete.', p: 'Stop ibuprofen; ECG today.' },
+      codes: ['ICD-10-CM R07.9 · Chest pain'],
+    },
+    followup: { title: 'Follow-up · R. Menon', when: 'Tuesday morning' },
+    letter: { language: 'English', to: 'patient@example.com', subject: "Summary of today's visit", body: 'Dear Mr Menon' },
+    orders: ['ECG for R. Menon'],
+  }
+}
+
+const env = {
+  GOOGLE_CLIENT_ID: 'client',
+  GOOGLE_CLIENT_SECRET: 'secret',
+  CLINIC_TZ: 'Asia/Dubai',
+  CLINIC_EMAIL: 'clinic@example.com',
+  NURSE_EMAIL: 'nurse@example.com',
+  NOTION_TOKEN: 'notion-token',
+  NOTION_DATABASE_ID: 'database-id',
+  LAB_SENDER: 'results@citylab.example',
+}
+
+let oldToken: string | undefined
+beforeEach(() => {
+  oldToken = existsSync(GOOGLE_TOKEN_FILE) ? readFileSync(GOOGLE_TOKEN_FILE, 'utf8') : undefined
+  mkdirSync(dirname(GOOGLE_TOKEN_FILE), { recursive: true })
+  writeFileSync(GOOGLE_TOKEN_FILE, JSON.stringify({ access_token: 'fake-access', refresh_token: 'fake-refresh', expires_at: Date.now() + 3_600_000 }))
+})
+
+afterEach(() => {
+  if (oldToken === undefined) rmSync(GOOGLE_TOKEN_FILE, { force: true })
+  else writeFileSync(GOOGLE_TOKEN_FILE, oldToken)
+})
+
+describe('integration request shapes', () => {
+  it('builds valid base64url RFC 2822 mail with UTF-8 content', () => {
+    const raw = buildEmail({ to: 'x@example.com', subject: 'आपकी विज़िट', body: 'शरीर · हिंदी' })
+    expect(raw).toMatch(/^[A-Za-z0-9_-]+$/)
+    const mime = Buffer.from(raw, 'base64url').toString('utf8')
+    expect(mime).toContain('To: x@example.com')
+    expect(mime).toContain('MIME-Version: 1.0')
+    expect(mime).toContain('Content-Type: text/plain; charset="UTF-8"')
+  })
+
+  it('resolves Tuesday morning to the next Tuesday 09:00 in the clinic timezone', () => {
+    const r = resolveFollowup('Tuesday morning', new Date('2026-11-27T12:00:00Z'), 'Asia/Dubai')
+    expect(r.start).toEqual({ dateTime: '2026-12-01T09:00:00', timeZone: 'Asia/Dubai' })
+    const ics = buildIcs('Follow-up · R. Menon', 'Tuesday morning', env)
+    expect(ics).toContain('METHOD:REQUEST')
+    expect(ics).toContain('DTSTART;TZID=Asia/Dubai:')
+  })
+
+  it('posts a Calendar event with the resolved start and timezone', async () => {
+    const calls: { url: string; body?: unknown }[] = []
+    const fake = async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+      return json({ id: 'event-1', htmlLink: 'https://calendar.example/event-1' })
+    }
+    const ev = await calendarInsert(fake, env, 'Follow-up · R. Menon', 'Tuesday morning')
+    expect(ev.id).toBe('event-1')
+    expect(calls[0].url).toContain('/calendar/v3/calendars/primary/events')
+    expect(calls[0].body).toMatchObject({ summary: 'Follow-up · R. Menon', start: { timeZone: 'Asia/Dubai' } })
+  })
+
+  it('creates a Notion page containing SOAP, codes and order to-dos', async () => {
+    const calls: { url: string; body: any; headers?: HeadersInit }[] = []
+    const fake = async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined, headers: init?.headers })
+      return json({ id: 'page-1', url: 'https://notion.example/page-1' })
+    }
+    const page = await createNotionVisit(fake, env, outputs(), 'R. Menon')
+    expect(page.url).toBe('https://notion.example/page-1')
+    const text = JSON.stringify(calls[0].body)
+    for (const part of ['Subjective', 'Objective', 'Assessment', 'Plan', 'ICD-10-CM R07.9', 'ECG for R. Menon', 'to_do']) expect(text).toContain(part)
+    expect(JSON.stringify(calls[0].headers)).toContain('2022-06-28')
+  })
+})
+
+describe('fake-fetch real reads', () => {
+  function readFetch() {
+    return async (url: string) => {
+      if (url.includes('/calendar/v3/calendars/primary/events?')) {
+        return json({ items: [{ summary: 'Consult · R. Menon', description: 'Reason: Chest tightness', start: { dateTime: '2026-11-28T05:30:00Z' } }] })
+      }
+      if (url.includes('/gmail/v1/users/me/messages?')) return json({ messages: [{ id: 'm1' }] })
+      if (url.includes('/gmail/v1/users/me/messages/m1')) return json(inboxMessages.menon[0])
+      if (url.includes('/databases/database-id/query')) return json({ results: [{ id: 'page-1', created_time: '2026-11-12T09:00:00Z', properties: { Date: { date: { start: '2026-11-12' } } } }] })
+      if (url.includes('/blocks/page-1/children')) {
+        return json({ results: [
+          { type: 'heading_2', heading_2: { rich_text: [{ plain_text: 'Objective' }] } },
+          { type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ plain_text: 'BP 152/94' }] } },
+          { type: 'heading_2', heading_2: { rich_text: [{ plain_text: 'Plan' }] } },
+          { type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ plain_text: 'start amlodipine 5mg' }] } },
+        ] })
+      }
+      throw new Error(`unexpected ${url}`)
+    }
+  }
+
+  it('reads Calendar, Gmail INR and Notion history into the integration cache', async () => {
+    const cache = await refreshIntegrationReads(env, [patients[0]], readFetch())
+    expect(cache.errors).toEqual([])
+    expect(cache.calendar[0]).toMatchObject({ patientName: 'R. Menon', slot: '09:30', reason: 'Chest tightness', source: 'Calendar' })
+    expect(cache.labs.menon).toEqual([{ name: 'INR', value: 3.8, date: '2026-11-26', source: 'Gmail lab email 26 Nov' }])
+    expect(cache.visits.menon).toMatchObject({ date: '2026-11-12', obs: ['BP 152/94'], plans: ['start amlodipine 5mg'] })
+  })
+
+  it('parses Gmail labs and Notion visits directly with fixture-shaped payloads', async () => {
+    expect(await gmailLabs(readFetch(), env, 'R. Menon')).toEqual([{ name: 'INR', value: 3.8, date: '2026-11-26', source: 'Gmail lab email 26 Nov' }])
+    expect(await readNotionLastVisit(readFetch(), env, 'R. Menon')).toMatchObject({ obs: ['BP 152/94'] })
+    expect((await calendarConsults(readFetch(), env))[0].slot).toBe('09:30')
+  })
+})
+
+describe('real delivery sinks with fake fetch', () => {
+  it('writes note/follow-up/letter/orders through Gmail, Calendar and Notion request shapes', async () => {
+    const calls: string[] = []
+    const fake = async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`)
+      if (url.includes('/pages')) return json({ id: 'page-1', url: 'https://notion.example/page-1' })
+      if (url.includes('/calendar/v3')) return json({ id: 'event-1', htmlLink: 'https://calendar.example/event-1' })
+      if (url.includes('/gmail/v1')) return json({ id: `mail-${calls.length}` })
+      throw new Error(`unexpected ${url}`)
+    }
+    const sinks = integrationSinks({ ...env, GMAIL_MODE: 'draft' }, fake, demoSinks)
+    const results = [] as unknown[]
+    for (const sink of sinks) results.push(await sink.deliver(outputs(), patients[0]))
+    expect(results.map(r => (r as { status: string }).status)).toEqual(['drafted', 'sent', 'drafted', 'drafted'])
+    expect(calls.some(c => c.includes('/pages'))).toBe(true)
+    expect(calls.some(c => c.includes('/calendar/v3/calendars/primary/events'))).toBe(true)
+    expect(calls.filter(c => c.includes('/gmail/v1/users/me/drafts/create'))).toHaveLength(3)
+  })
+
+
+
+  it('does not duplicate a completed Notion write when the combined note sink is retried', async () => {
+    let pageCalls = 0
+    let gmailCalls = 0
+    const fake = async (url: string) => {
+      if (url.includes('/pages')) {
+        pageCalls++
+        return json({ id: 'page-1', url: 'https://notion.example/page-1' })
+      }
+      if (url.includes('/gmail/v1')) {
+        gmailCalls++
+        return json({ error: 'temporary' }, gmailCalls <= 2 ? 500 : 200)
+      }
+      throw new Error(`unexpected ${url}`)
+    }
+    const sink = integrationSinks({ ...env, GMAIL_MODE: 'draft' }, fake, demoSinks)[0]
+    await expect(sink.deliver(outputs(), patients[0])).rejects.toThrow()
+    expect((await sink.deliver(outputs(), patients[0])).status).toBe('drafted')
+    expect(pageCalls).toBe(1)
+    expect(gmailCalls).toBe(3) // two tries inside the failed first delivery, one successful retry
+  })
+
+  it('uses SMTP email and a clinic-only METHOD:REQUEST .ics fallback when OAuth is unavailable', async () => {
+    const { unlinkSync } = await import('node:fs')
+    unlinkSync(GOOGLE_TOKEN_FILE)
+    const mail: any[] = []
+    const transport = { async sendMail(args: any) { mail.push(args); return { messageId: `smtp-${mail.length}` } } }
+    const fake = async (url: string) => {
+      if (url.includes('/pages')) return json({ id: 'page-1', url: 'https://notion.example/page-1' })
+      throw new Error(`unexpected ${url}`)
+    }
+    const smtpEnv = { ...env, GMAIL_TRANSPORT: 'smtp', SMTP_USER: 'doctor@example.com', SMTP_PASS: 'app-password' }
+    const sinks = integrationSinks(smtpEnv, fake, demoSinks, transport)
+    const results = [] as unknown[]
+    for (const sink of sinks) results.push(await sink.deliver(outputs(), patients[0]))
+    expect(results.map(r => (r as { status: string }).status)).toEqual(['sent', 'sent', 'sent', 'sent'])
+    expect(mail.map(m => m.to)).toEqual(['clinic@example.com', 'clinic@example.com', 'patient@example.com', 'nurse@example.com'])
+    expect(mail[1].attachments?.[0].content).toContain('METHOD:REQUEST')
+    expect(mail[1].attachments?.[0].content).toContain('DTSTART;TZID=Asia/Dubai:')
+  })
+
+  it('keeps zero-key sinks in honest demo mode when nothing is configured', async () => {
+    const { unlinkSync } = await import('node:fs')
+    unlinkSync(GOOGLE_TOKEN_FILE)
+    const fake = async () => json({})
+    const sinks = integrationSinks({}, fake, demoSinks)
+    for (const sink of sinks) expect((await sink.deliver(outputs(), patients[0])).status).toBe('demo')
+  })
+})
+
+describe('brief read sources', () => {
+  function services(overrides: object) {
+    return { env: {}, writeSttPrompt() {}, memory: new InMemoryStore(), ...overrides }
+  }
+
+  it('labels a Calendar brief and falls back honestly to the record', () => {
+    const real = new Session({}, services({ readSchedule: () => ({ slot: '11:15', reason: 'Chest tightness', source: 'Calendar' }) }))
+    expect(real.state().brief?.rows[0]).toEqual(['When', '11:15 · Chest tightness', 'Calendar'])
+    real.reset()
+    const fallback = new Session({}, services({}))
+    expect(fallback.state().brief?.rows[0]).toEqual(['When', '09:30 · Chest tightness', 'Record'])
+    fallback.reset()
+  })
+
+  it('labels a Notion last visit and omits it when the active Notion read has no page', () => {
+    const visit = { date: '2026-11-12', said: [], obs: ['BP 152/94'], plans: ['start amlodipine 5mg'], orders: [] }
+    const real = new Session({}, services({ readLastVisit: () => ({ visit, source: 'Notion', active: true }) }))
+    expect(real.state().brief?.rows.at(-1)).toEqual(['Last', '12 Nov · BP 152/94', 'Notion'])
+    real.reset()
+    const empty = new Session({}, services({ readLastVisit: () => ({ source: 'Notion', active: true }) }))
+    expect(empty.state().brief?.rows.some(r => r[0] === 'Last')).toBe(false)
+    empty.reset()
+  })
+})
+
+describe('Claude writer guard', () => {
+  it('accepts schema-valid rewrites that stay inside the facts', async () => {
+    const o = outputs()
+    const fake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.', a: 'Doctor assessment pending.', p: 'Stop ibuprofen; ECG today.' }, letterBody: 'हिंदी पत्र' }) }] })
+    const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
+    expect(r.detail).toBe('claude')
+    expect(r.outputs.letter?.body).toBe('हिंदी पत्र')
+  })
+
+  it('falls back deterministically when Claude introduces an unfounded medicine', async () => {
+    const o = outputs()
+    const fake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Take amoxicillin.', o: '', a: '', p: '' }, letterBody: 'x' }) }] })
+    const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'chest tightness', medicines: ['Warfarin'], language: 'Hindi' })
+    expect(r.detail).toBe('deterministic')
+    expect(r.outputs).toBe(o)
+  })
+})

@@ -51,12 +51,26 @@ function messageDate(payload: GmailPayload | undefined): string {
   return Number.isNaN(ms) ? '' : new Date(ms).toISOString().slice(0, 10)
 }
 
+function normalized(s: string) {
+  return s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function mentionsPatient(text: string, patientName?: string) {
+  if (!patientName) return true
+  const body = ` ${normalized(text)} `
+  const patient = normalized(patientName)
+  if (body.includes(` ${patient} `)) return true
+  const significant = patient.split(' ').filter(part => part.length > 2)
+  return significant.length > 0 && significant.every(part => body.includes(` ${part} `))
+}
+
 /** Parse a Gmail users.messages.get-shaped message. Returns at most one trusted INR result. */
-export function parseLabEmail(message: GmailMessage, allowedSender: string): LabResult[] {
+export function parseLabEmail(message: GmailMessage, allowedSender: string, patientName?: string): LabResult[] {
   const payload = message.payload
   const from = header(payload, 'From')
   if (!from || senderEmail(from) !== allowedSender.trim().toLowerCase()) return []
   const text = textParts(payload).join('\n')
+  if (!mentionsPatient(text, patientName)) return []
   const match = text.match(/\bINR[:\s]+(\d+(?:\.\d+)?)\b/)
   if (!match) return []
   const date = messageDate(payload)
