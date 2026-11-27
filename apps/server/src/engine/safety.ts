@@ -1,0 +1,155 @@
+// Decides which suggestion may appear. Fixed, reviewable rules only:
+// the model never decides safety. Priority: Note > Check > Ask.
+import type { Basis, Verb } from '../../../../packages/protocol/index'
+import { allergyRules, askRules, pairs, redflags, type Drug } from './rules'
+import { SYMPTOM_TAGS, short } from './extract'
+
+export interface Mention {
+  quote: string
+  at: number
+}
+
+export interface VisitFacts {
+  now: number
+  record: { drugs: Drug[]; texts: Map<string, string>; allergies: string[] }
+  spokenDrugs: Map<string, Mention & { drug: Drug }>
+  tags: Map<string, Mention>
+  prescribingAt?: number
+  doctor: Mention[]
+}
+
+export interface Candidate {
+  id: string
+  verb: Verb
+  text: string
+  basis: Basis
+  priority: number
+  createdAt: number
+  resolve: string[]
+}
+
+const PRIORITY: Record<Verb, number> = { Note: 3, Check: 2, Ask: 1 }
+
+export function clock(sec: number) {
+  const s = Math.max(0, Math.floor(sec))
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+}
+
+function quote(q: string) {
+  return `“${short(q.trim().replace(/[.?!]+$/, ''), 30)}”`
+}
+
+function source(f: VisitFacts, cls: string): { drug: Drug; fromRecord: boolean; mention?: Mention } | undefined {
+  const rec = f.record.drugs.find(d => d.classes.includes(cls))
+  if (rec) return { drug: rec, fromRecord: true }
+  for (const m of f.spokenDrugs.values()) if (m.drug.classes.includes(cls)) return { drug: m.drug, fromRecord: false, mention: m }
+}
+
+function spoken(f: VisitFacts, cls: string, requireId?: string) {
+  for (const m of f.spokenDrugs.values()) {
+    if (m.drug.classes.includes(cls) && (!requireId || m.drug.id === requireId)) return m
+  }
+}
+
+export function candidates(f: VisitFacts): Candidate[] {
+  const out: Candidate[] = []
+
+  for (const p of pairs) {
+    for (const [x, y] of [[p.a, p.b], [p.b, p.a]] as const) {
+      const said = spoken(f, y, y === p.b ? p.requireB : undefined)
+      if (!said) continue
+      const other = source(f, x)
+      if (!other || other.drug.id === said.drug.id) continue
+      const lead = other.fromRecord
+        ? `On ${other.drug.label.toLowerCase()}`
+        : `${other.drug.label} + ${said.drug.label.toLowerCase()}`
+      out.push({
+        id: `${p.id}:${other.drug.id}:${said.drug.id}`,
+        verb: 'Note',
+        text: `${lead} · ${p.say}`,
+        basis: {
+          heard: quote(said.quote),
+          at: clock(said.at),
+          record: other.fromRecord ? f.record.texts.get(other.drug.id) ?? other.drug.label : `Also said: ${other.drug.label.toLowerCase()}`,
+          risk: p.risk,
+          source: p.source,
+        },
+        priority: PRIORITY.Note,
+        createdAt: Math.max(said.at, other.mention?.at ?? 0),
+        resolve: p.resolve,
+      })
+      break
+    }
+  }
+
+  for (const a of allergyRules) {
+    if (!f.record.allergies.includes(a.allergy)) continue
+    const said = spoken(f, a.class)
+    if (!said) continue
+    out.push({
+      id: `${a.id}:${said.drug.id}`,
+      verb: 'Note',
+      text: `${a.allergy[0].toUpperCase()}${a.allergy.slice(1)} allergy · ${said.drug.label.toLowerCase()} ${a.say}`,
+      basis: { heard: quote(said.quote), at: clock(said.at), record: `Allergy: ${a.allergy}`, risk: a.risk, source: a.source },
+      priority: PRIORITY.Note,
+      createdAt: said.at,
+      resolve: a.resolve,
+    })
+  }
+
+  for (const r of redflags) {
+    const all = r.all ?? []
+    if (!all.every(t => f.tags.has(t))) continue
+    if (r.any && !r.any.some(t => f.tags.has(t))) continue
+    if (r.record && !f.record.drugs.some(d => d.classes.includes(r.record!))) continue
+    const involved = [...all, ...(r.any ?? []).filter(t => f.tags.has(t))].map(t => f.tags.get(t)!).filter(Boolean)
+    if (!involved.length) continue
+    const latest = involved.reduce((a, b) => (b.at > a.at ? b : a))
+    out.push({
+      id: r.id,
+      verb: r.verb,
+      text: r.text,
+      basis: { heard: quote(latest.quote), at: clock(latest.at), risk: r.risk, source: r.source },
+      priority: PRIORITY[r.verb] + (r.verb === 'Ask' ? 1 : 0),
+      createdAt: latest.at,
+      resolve: r.resolve,
+    })
+  }
+
+  for (const a of askRules) {
+    let trigger: number | undefined
+    if (a.after === 'any_symptom') {
+      for (const [t, m] of f.tags) if (SYMPTOM_TAGS.has(t)) trigger = trigger === undefined ? m.at : Math.min(trigger, m.at)
+    } else if (a.after === 'plan_prescribe') trigger = f.prescribingAt
+    else trigger = f.tags.get(a.after)?.at
+    if (trigger === undefined) continue
+    if (a.noRecord === 'allergies' && f.record.allergies.length) continue
+    const due = trigger + a.delay
+    if (f.now < due) continue
+    if (f.doctor.some(d => a.asked.some(k => d.quote.toLowerCase().includes(k)))) continue
+    out.push({
+      id: a.id,
+      verb: 'Ask',
+      text: a.text,
+      basis: { risk: 'Not asked yet', source: 'Consultation checklist' },
+      priority: PRIORITY.Ask,
+      createdAt: due,
+      resolve: a.asked,
+    })
+  }
+
+  return out
+}
+
+export function isResolved(c: Candidate, doctor: Mention[]): boolean {
+  return doctor.some(d => d.at >= c.createdAt && c.resolve.some(k => d.quote.toLowerCase().includes(k)))
+}
+
+/** Keep what's on screen unless something more important arrives. */
+export function choose(pending: Candidate[], current?: Candidate): Candidate | undefined {
+  if (!pending.length) return undefined
+  const best = [...pending].sort((a, b) => b.priority - a.priority || a.createdAt - b.createdAt)[0]
+  const still = current && pending.find(c => c.id === current.id)
+  if (still && still.priority >= best.priority) return still
+  return best
+}

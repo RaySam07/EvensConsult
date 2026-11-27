@@ -1,0 +1,20 @@
+{
+  "package_id": "io.consult.g2",
+  "edition": "202601",
+  "name": "Consult",
+  "version": "0.1.0",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "g2-microphone",
+      "desc": "Listens during a consultation the patient has agreed to. Speech becomes notes; no audio is kept."
+    },
+    {
+      "name": "network",
+      "desc": "Sends the consultation audio to the Consult server and receives the lens screens and notes.",
+      "whitelist": ["http://localhost:8787", "ws://localhost:8787"]
+    }
+  ],
+  "supported_languages": ["en"]
+}

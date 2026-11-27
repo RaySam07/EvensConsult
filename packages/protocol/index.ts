@@ -1,0 +1,99 @@
+// Shared between the server, the glasses app and the web try-it page.
+// The server owns the visit; the glasses only draw `LensState` and send gestures.
+
+export type Screen = 'idle' | 'brief' | 'listen' | 'paused' | 'basis' | 'close' | 'sent'
+
+export type Verb = 'Ask' | 'Check' | 'Note'
+
+export interface Bullet {
+  id: string
+  text: string
+}
+
+export interface Basis {
+  heard?: string // quote from the conversation
+  at?: string // visit clock when it was heard, e.g. "04:09"
+  record?: string // what the patient record says
+  risk?: string // plain-language reason
+  source?: string // where the rule comes from
+}
+
+export interface Suggestion {
+  id: string
+  verb: Verb
+  text: string
+  basis: Basis
+}
+
+export interface BriefView {
+  name: string
+  rows: [label: string, value: string][]
+}
+
+export interface CloseItem {
+  id: 'note' | 'followup' | 'letter' | 'orders'
+  label: string
+  app: string
+}
+
+export interface LensState {
+  screen: Screen
+  status: string
+  clock: string
+  brief?: BriefView
+  bullets: Bullet[] // oldest first; the lens shows the last three
+  suggestion?: Suggestion
+  close?: CloseItem[]
+  sent?: string[]
+}
+
+export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'long' | 'long_release'
+
+export type MenuAction = 'why' | 'pause' | 'end' | 'start'
+
+export type SpeakerMode = 'patient' | 'doctor' | 'auto'
+
+export interface Coded {
+  text: string // what the lens shows
+  system: 'ICD-10-CM' | 'RxNorm'
+  code: string
+  name: string // official name in that system
+}
+
+export interface LiveInfo {
+  stt: 'off' | 'loading' | 'ready'
+  device?: string
+  speaker: SpeakerMode
+  replay: boolean
+}
+
+export type ClientMsg =
+  | { type: 'hello'; role: 'glasses' | 'viewer' | 'studio' }
+  | { type: 'speaker'; mode: SpeakerMode }
+  | { type: 'mic'; on: boolean }
+  | { type: 'gesture'; gesture: Gesture }
+  | { type: 'menu'; action: MenuAction }
+  | { type: 'consent'; ok: boolean; language: string }
+  | { type: 'replay'; visit: string; speed?: number }
+
+export interface Utterance {
+  speaker: 'doctor' | 'patient'
+  text: string
+  at: number // seconds since the visit started
+}
+
+export interface VisitOutputs {
+  note: { title: string; soap: { s: string; o: string; a: string; p: string }; codes: string[] }
+  followup?: { title: string; when: string }
+  letter?: { language: string; to: string; subject: string; body: string }
+  orders: string[]
+}
+
+export type ServerMsg =
+  | { type: 'state'; state: LensState }
+  | { type: 'live'; info: LiveInfo }
+  | { type: 'hearing'; speaking: boolean; partial?: string }
+  | { type: 'coded'; items: Coded[] }
+  | { type: 'utterance'; utterance: Utterance }
+  | { type: 'outputs'; outputs: VisitOutputs }
+  | { type: 'error'; message: string }
