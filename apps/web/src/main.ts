@@ -263,8 +263,12 @@ function renderUnderstood() {
     items.length
       ? items.map(c => `<div class="row"><div>${esc(c.text)}<small>${esc(c.name)}</small></div><span class="code${rx ? ' rx' : ''}">${rx ? 'RxNorm ' : ''}${esc(c.code)}</span></div>`).join('')
       : `<div class="empty">Nothing yet.</div>`
+  const briefRows = state.screen === 'brief' && state.brief
+    ? `<div class="sec"><h3>Brief sources</h3>${state.brief.rows.map(r => `<div class="row"><div>${esc(r[0])} · ${esc(r[1])}</div><span class="code">${esc(r[2] ?? 'Record')}</span></div>`).join('')}</div>`
+    : ''
   $('understood').innerHTML = `
     <div class="ph"><h2>Understood</h2><span class="k">${coded.length} coded</span></div>
+    ${briefRows}
     <div class="basis${g ? '' : ' none'}">
       ${g
         ? `<b><i>${g.verb === 'Note' ? '▲ Note' : g.verb}</i>${esc(g.text)}</b>

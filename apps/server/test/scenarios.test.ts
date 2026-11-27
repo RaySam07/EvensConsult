@@ -118,6 +118,8 @@ describe('lab fixture parsing', () => {
   it('parses only the sender-locked INR fixture', () => {
     const [valid, otherSender] = inboxMessages.menon
     expect(parseLabEmail(valid, 'results@citylab.example')).toEqual([{ name: 'INR', value: 3.8, date: '2026-11-26', source: 'Gmail lab email 26 Nov' }])
+    expect(parseLabEmail(valid, 'results@citylab.example', 'R. Menon')).toHaveLength(1)
+    expect(parseLabEmail(valid, 'results@citylab.example', 'A. Patel')).toEqual([])
     expect(parseLabEmail(otherSender, 'results@citylab.example')).toEqual([])
   })
 })

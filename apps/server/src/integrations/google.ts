@@ -153,7 +153,7 @@ export async function gmailLabs(fetchImpl: FetchLike, env: Env, patientName: str
   const out: LabResult[] = []
   for (const item of list.data.messages ?? []) {
     const msg = await googleApi<Parameters<typeof parseLabEmail>[0]>(fetchImpl, env, `/gmail/v1/users/me/messages/${item.id}?format=full`)
-    out.push(...parseLabEmail(msg.data, sender).filter(l => l.name === 'INR'))
+    out.push(...parseLabEmail(msg.data, sender, patientName).filter(l => l.name === 'INR'))
   }
   const latest = new Map<string, LabResult>()
   for (const lab of out) if ((latest.get(lab.name)?.date ?? '') <= lab.date) latest.set(lab.name, lab)

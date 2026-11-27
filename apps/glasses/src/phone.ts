@@ -124,6 +124,9 @@ export class Phone {
         el('div', { cls: 'label', textContent: `Next patient · ${name}` }),
         el('h1', { textContent: 'Can your doctor use Consult today?' }),
         el('p', { cls: 'lead', textContent: "Your doctor's glasses listen to this visit and write the notes, so they can look at you instead of a screen." }),
+        ...(s.brief?.rows.length
+          ? [el('div', { cls: 'rows' }, ...s.brief.rows.map(r => el('div', { cls: 'row' }, el('b', { textContent: `${r[0]} · ${r[1]}` }), el('span', { textContent: r[2] ?? 'Record' }))))]
+          : []),
         el(
           'div',
           { cls: 'rows' },
