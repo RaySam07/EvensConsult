@@ -10,8 +10,11 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 // ---------- links to the working studio ----------
-const studio = (import.meta.env.VITE_STUDIO_URL as string | undefined) ?? `http://${location.hostname || 'localhost'}:5174`
-$$<HTMLAnchorElement>('[data-studio]').forEach(a => (a.href = studio))
+// The studio needs the local server and Whisper, so it is only linked where it can run:
+// on this machine, or wherever VITE_STUDIO_URL points. On the public site the links are removed.
+const onThisMachine = /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname)
+const studio = (import.meta.env.VITE_STUDIO_URL as string | undefined) || (onThisMachine ? `http://${location.hostname || 'localhost'}:5174` : '')
+$$<HTMLAnchorElement>('[data-studio]').forEach(a => (studio ? (a.href = studio) : a.remove()))
 
 // ---------- nav ----------
 const menu = $<HTMLButtonElement>('#menu')
