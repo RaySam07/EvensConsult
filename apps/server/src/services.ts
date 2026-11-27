@@ -3,6 +3,19 @@ import type { LabResult } from './engine/labs'
 import type { Patient } from './engine/rules-data'
 import type { MemoryStore, VisitRecord } from './memory-core'
 
+
+/** A privacy-conscious audit event: metadata about decisions and deliveries, never transcript content. */
+export interface AuditEvent {
+  type: 'consent' | 'close-preview' | 'approve' | 'delivery' | 'retry' | 'correct'
+  patient: string
+  writer?: string
+  delivery?: string
+  status?: string
+  detail?: string
+  ok?: boolean
+  ids?: string[]
+}
+
 /** Platform services the session needs. Node and the browser provide different implementations. */
 export interface SessionServices {
   env: Record<string, string | undefined>
@@ -18,4 +31,6 @@ export interface SessionServices {
   demoSinks?(): Sink[]
   /** Real integration sinks, layered over demo fallback in Node. */
   sinks?(): Sink[]
+  /** Append a local audit event when the platform supports it. */
+  audit?(event: AuditEvent): void
 }

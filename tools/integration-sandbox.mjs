@@ -1,9 +1,10 @@
 // Local integration-contract proof. Runs the real server and delivery pipeline against
 // localhost fakes for Google, Notion and Claude, then writes the exact recorded requests.
 // This proves request/response wiring without claiming live external writes.
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -227,6 +228,26 @@ function decodeGmailRecords(records) {
   }
 }
 
+
+function validateAudit(text) {
+  if (!text.trim()) return { ok: false, entries: [], error: 'empty audit log' }
+  let previous = 'genesis'
+  const entries = []
+  try {
+    for (const line of text.trim().split('\n')) {
+      const parsed = JSON.parse(line)
+      const { previous: seen, hash, ...entry } = parsed
+      const expected = createHash('sha256').update(`${previous}:${JSON.stringify(entry)}`).digest('hex')
+      if (seen !== previous || hash !== expected) return { ok: false, entries, error: 'hash chain mismatch' }
+      entries.push(entry)
+      previous = hash
+    }
+    return { ok: true, entries }
+  } catch (error) {
+    return { ok: false, entries, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
 function count(records, service, method, part) {
   return records.filter(r => r.service === service && r.method === method && String(r.url).includes(part)).length
 }
@@ -236,6 +257,7 @@ async function main() {
   mkdirSync(outDir, { recursive: true })
   const scratch = mkdtempSync(join(tmpdir(), 'consult-integration-sandbox-'))
   const tokenFile = join(scratch, 'google.json')
+  const auditFile = join(scratch, 'audit.jsonl')
 
   const google = await startGoogleFake()
   const notion = await startNotionFake()
@@ -262,6 +284,7 @@ async function main() {
     LAB_SENDER: 'results@citylab.example',
     GMAIL_MODE: 'send',
     CONSULT_TOKEN: 'sandbox-token',
+    CONSULT_AUDIT_FILE: auditFile,
   }
   const server = startServer(env)
   const failures = []
@@ -276,6 +299,7 @@ async function main() {
   let failedDeliveries = []
   let unauthenticatedStateStatus
   let unauthenticatedWsRejected = false
+  let auditText = ''
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
     unauthenticatedStateStatus = (await fetch(`http://127.0.0.1:${serverPort}/state`)).status
@@ -364,8 +388,15 @@ async function main() {
   } finally {
     server.child.kill('SIGTERM')
     await Promise.all([google.close(), notion.close(), claude.close()])
+    if (existsSync(auditFile)) {
+      copyFileSync(auditFile, join(outDir, 'audit.jsonl'))
+      auditText = readFileSync(auditFile, 'utf8')
+    }
     rmSync(scratch, { recursive: true, force: true })
   }
+
+  const auditValidation = validateAudit(auditText)
+  const auditEntries = auditValidation.entries
 
   const records = [...google.records, ...notion.records, ...claude.records]
   decodeGmailRecords(records)
@@ -395,6 +426,10 @@ async function main() {
     ['Brief used Notion memory', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('Notion')],
     ['Claude-translated letter relabelled', outputs?.letter?.language === 'Hindi' && deliveries.some(d => d.id === 'letter' && d.label === 'Letter in Hindi')],
     ['Claude writer provenance marked', outputs?.writer === 'claude'],
+    ['Audit hash chain valid', auditValidation.ok === true],
+    ['Audit records consent decisions', auditEntries.some(e => e.type === 'consent' && e.ok === false) && auditEntries.some(e => e.type === 'consent' && e.ok === true)],
+    ['Audit records pre-approval Claude preview', auditEntries.some(e => e.type === 'close-preview' && e.writer === 'claude')],
+    ['Audit records approval retry and delivery outcomes', auditEntries.some(e => e.type === 'approve' && e.writer === 'claude') && auditEntries.some(e => e.type === 'retry') && auditEntries.some(e => e.type === 'delivery' && e.status === 'failed') && auditEntries.some(e => e.type === 'delivery' && e.status === 'sent')],
   ]
   for (const [label, ok] of expectations) if (!ok) failures.push(`missing expectation: ${label}`)
 
@@ -407,7 +442,7 @@ async function main() {
   ]
 
   writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedWsRejected, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedWsRejected, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const failedRows = failedDeliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
@@ -443,7 +478,7 @@ ${deliveryRows.join('\n')}
 | --- | --- | ---: |
 ${requestRows.join('\n')}
 
-Artifacts: \`requests.json\` records every localhost request with credentials redacted; \`final-state.json\` keeps the final lens state, outputs and delivery statuses.
+Artifacts: \`requests.json\` records every localhost request with credentials redacted; \`final-state.json\` keeps the final lens state, outputs and delivery statuses; \`audit.jsonl\` is the hash-chained local audit proof without transcript content.
 
 ${failures.length ? `## Failures\n\n${failures.map(x => `- ${x}`).join('\n')}\n` : 'No failures. The sandbox harness exits nonzero if any expected read/write or consent behavior is absent.'}
 `

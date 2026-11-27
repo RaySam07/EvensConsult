@@ -126,6 +126,10 @@ export class Session {
     for (const fn of this.listeners) fn(msg)
   }
 
+  private audit(event: Omit<Parameters<NonNullable<SessionServices['audit']>>[0], 'patient'>) {
+    this.services.audit?.({ ...event, patient: this.patient.id })
+  }
+
   private push() {
     this.emit({ type: 'state', state: this.state() })
   }
@@ -202,6 +206,7 @@ export class Session {
 
   consent(ok: boolean) {
     this.consentOk = ok
+    this.audit({ type: 'consent', ok })
     this.push()
   }
 
@@ -371,6 +376,7 @@ export class Session {
       this.emit({ type: 'memory', memory: this.memoryView() })
     }
     if (change.speaker && change.speaker !== u.speaker) u.speaker = change.speaker
+    this.audit({ type: 'correct', detail: `line ${index}` })
     this.rebuild()
   }
 
@@ -522,6 +528,7 @@ export class Session {
   private emitClosePreview() {
     const base = { ...buildOutputs(this), preview: true }
     this.outputs = base
+    this.audit({ type: 'close-preview', writer: base.writer ?? 'deterministic' })
     this.emit({ type: 'outputs', outputs: base })
     const run = ++this.closeWriteRun
     void rewriteOutputs(base, this.services.env, fetch, {
@@ -531,6 +538,7 @@ export class Session {
     }).then(rewritten => {
       if (run !== this.closeWriteRun || this.screen !== 'close' || this.outputs !== base || rewritten.detail !== 'claude') return
       this.outputs = { ...rewritten.outputs, preview: true }
+      this.audit({ type: 'close-preview', writer: 'claude' })
       this.emit({ type: 'outputs', outputs: this.outputs })
       this.push()
     })
@@ -610,6 +618,7 @@ export class Session {
     this.clearTimers()
     this.activeSinks = this.opts.sinks ?? this.services.sinks?.() ?? this.services.demoSinks?.() ?? demoSinks()
     this.deliveries = this.closeItems().map(item => ({ id: item.id, label: item.label, apps: item.app, status: 'pending' as const }))
+    this.audit({ type: 'approve', writer: this.outputs.writer ?? 'deterministic', ids: this.deliveries.map(d => d.id) })
     this.screen = 'sent'
     this.emit({ type: 'deliveries', items: this.deliveries })
     this.push()
@@ -637,6 +646,7 @@ export class Session {
         d.status = next.status
         d.detail = next.detail
         d.url = next.url
+        this.audit({ type: 'delivery', delivery: d.id, status: d.status, detail: d.detail })
         this.emit({ type: 'deliveries', items: this.deliveries })
         this.push()
       }),
@@ -652,6 +662,7 @@ export class Session {
       d.detail = undefined
     }
     this.emit({ type: 'deliveries', items: this.deliveries })
+    this.audit({ type: 'retry', ids: failed.map(d => d.id) })
     this.push()
     this.delivering = this.runSinks(failed.map(d => d.id))
   }
