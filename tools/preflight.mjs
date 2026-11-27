@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// Credential/network preflight. Reports configuration classes only; never prints secret values.
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const root = resolve(new URL('..', import.meta.url).pathname)
+const env = { ...process.env }
+for (const file of [resolve(root, '.env'), resolve(root, 'apps/server/.env')]) {
+  if (!existsSync(file)) continue
+  for (const raw of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const line = raw.trim()
+    const match = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
+    if (!match || line.startsWith('#')) continue
+    if (env[match[1]] === undefined) env[match[1]] = match[2].trim().replace(/^(['"])(.*)\1$/, '$2')
+  }
+}
+
+const failures = []
+const warnings = []
+const passes = []
+const pass = s => passes.push(s)
+const warn = s => warnings.push(s)
+const fail = s => failures.push(s)
+const has = k => !!env[k]?.trim()
+const pair = (a, b, label) => {
+  if (has(a) && has(b)) pass(`${label} credentials are present`)
+  else if (!has(a) && !has(b)) warn(`${label} is not configured; honest demo fallback remains active`)
+  else fail(`${label} configuration is incomplete: set both ${a} and ${b}`)
+}
+
+pair('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'Google OAuth')
+pair('NOTION_TOKEN', 'NOTION_DATABASE_ID', 'Notion')
+if (has('ANTHROPIC_API_KEY')) pass('Claude writer key is present')
+else warn('Claude writer is not configured; deterministic wording remains active')
+
+const redirect = env.GOOGLE_REDIRECT_URI ?? 'http://localhost:8787/oauth/callback'
+try {
+  const u = new URL(redirect)
+  if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') pass('Google OAuth redirect is loopback')
+  else fail('GOOGLE_REDIRECT_URI must stay on localhost for the implemented loopback flow')
+} catch {
+  fail('GOOGLE_REDIRECT_URI is not a valid URL')
+}
+
+const host = env.HOST ?? '127.0.0.1'
+const loopback = ['127.0.0.1', '::1', 'localhost'].includes(host)
+if (loopback) pass(`server binds to loopback host ${host}`)
+else if (has('CONSULT_TOKEN')) pass(`LAN host ${host} has a token gate`)
+else fail(`HOST=${host} requires CONSULT_TOKEN`)
+if (!has('CONSULT_TOKEN')) warn('CONSULT_TOKEN is unset; acceptable only for loopback zero-key/demo use')
+else if ((env.CONSULT_TOKEN ?? '').length < 16) warn('CONSULT_TOKEN is short; use a strong random token for any real deployment')
+else pass('CONSULT_TOKEN is present')
+
+if (env.GMAIL_TRANSPORT === 'smtp') {
+  for (const key of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'CLINIC_EMAIL', 'NURSE_EMAIL']) {
+    if (!has(key)) fail(`SMTP fallback requires ${key}`)
+  }
+  if (!failures.length) pass('SMTP fallback fields are present')
+  if (!has('PATIENT_EMAIL_OVERRIDE')) warn('PATIENT_EMAIL_OVERRIDE is unset; patient letters would use fixture addresses in a demo configuration')
+} else pass('Gmail API transport selected or demo mode remains active')
+
+const tokenFile = env.GOOGLE_TOKEN_FILE ?? resolve(root, '.local/google.json')
+if (existsSync(tokenFile)) {
+  const mode = statSync(tokenFile).mode & 0o777
+  if (mode === 0o600) pass('Google token file is owner-only')
+  else fail(`Google token file mode is ${mode.toString(8)}; expected 600`)
+} else warn('No Google token file yet; run /connect after configuring OAuth')
+
+if (!has('CLINIC_EMAIL')) warn('CLINIC_EMAIL is unset; real note copies and SMTP .ics fallback need it')
+if (!existsSync(resolve(root, '.env'))) warn('.env does not exist; zero-key demo still works')
+
+console.log('Consult preflight')
+for (const s of passes) console.log(`  pass  ${s}`)
+for (const s of warnings) console.log(`  warn  ${s}`)
+for (const s of failures) console.log(`  FAIL  ${s}`)
+console.log(`${passes.length} pass · ${warnings.length} warning · ${failures.length} failure`)
+if (failures.length) process.exit(1)

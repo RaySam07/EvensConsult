@@ -20,6 +20,8 @@ Edit `.env` (gitignored):
 
 The Notion database needs a title property (default `Name`) plus `Patient` rich-text and `Date` date properties for the written visit page.
 
+Then run `npm run preflight`; it checks configuration completeness and file/network safety without printing secret values.
+
 ## 2. Seed invented context
 
 In the test Google account:
