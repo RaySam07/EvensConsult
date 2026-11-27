@@ -195,6 +195,6 @@ Everything product-specific here was written during the hackathon window. Pre-ex
 
 ## Credits and scope
 
-Every patient, transcript, lab result and clinical record in this repository is invented. This is a hackathon concept and validation harness, not a medical device and not for clinical use.
+Every patient, transcript, lab result and clinical record in this repository is invented. This is a hackathon prototype and validation harness, not a medical device and not for clinical use.
 
 <sub>Built for Heads Up 2026 · Even Realities G2 · Track 04</sub>
