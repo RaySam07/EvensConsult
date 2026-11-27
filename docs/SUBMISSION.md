@@ -44,7 +44,7 @@ The important point is not the number of API calls. It is the loop: read context
 
 ## Demo instructions
 
-A 45-second silent captioned walkthrough is included at `docs/media/even-consult-try-demo.mp4` for review or upload as a draft video asset. It shows the zero-key browser path only; it does not claim live external writes.
+A 45-second silent captioned walkthrough is included at `docs/media/even-consult-try-demo.mp4` for review or upload as a draft video asset. It shows the zero-key browser path only; it does not claim live external writes. The matching 45-second voiceover draft is in `docs/demo-script.md`.
 
 1. Open the site `/try` page and choose **Menon INR + ibuprofen**.
 2. Start the visit and wait for the warfarin/NSAID Note.

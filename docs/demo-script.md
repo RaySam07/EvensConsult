@@ -67,3 +67,27 @@ If credentials are not available:
 - Keep the `Why` screen visible for at least two seconds.
 - Do not show real patient data, credentials or personal inboxes.
 - If a live integration segment is unavailable, say exactly that; do not imply demo writes are real.
+
+## 0:45 captioned browser cut — exact narration draft
+
+Use this with `docs/media/even-consult-try-demo.mp4`. The mp4 is intentionally silent; this is the voiceover script if a narrated upload is required.
+
+**0:00-0:04** “Invented patient. Zero keys. This is the real session engine and the real lens layout running in a browser.”
+
+**0:04-0:08** “Before the patient sits down, the brief is already there: allergy, medicines, INR and the last blood pressure.”
+
+**0:08-0:16** “One tap starts the visit. Speech becomes short reviewable bullets, so the doctor keeps facing the patient.”
+
+**0:16-0:21** “When the patient mentions ibuprofen on warfarin, Consult shows one quiet Note. It does not diagnose.”
+
+**0:21-0:26** “Swipe down and the basis is exact: what was heard, the record fact, why it matters and the source.”
+
+**0:26-0:30** “The doctor stays in control: inspect it, dismiss it, or keep listening.”
+
+**0:30-0:35** “At close, the exact note, follow-up, letter and orders are previewed before anything leaves.”
+
+**0:35-0:39** “A short gated voice edit updates the preview without becoming a transcript fact.”
+
+**0:39-0:44** “One tap closes the visit. In zero-key mode the delivery is honestly labelled demo; real writes require configured clinic accounts.”
+
+**0:44-0:45** “Same engine. Same lens. Browser, simulator and glasses.”
