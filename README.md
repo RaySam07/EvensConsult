@@ -180,6 +180,7 @@ docs/         proof evidence, media, submission material
 | `npm run video` | capture the 45-second browser walkthrough |
 | `npm run video:submission` | assemble the 85-second captioned submission cut |
 | `npm run submission` | write `dist/EvenConsult-hackathon-submission.zip` from committed files plus the generated `.ehpk` |
+| `npm run submission:check` | audit proof artifacts, bench evidence, archive contents, video duration, Track-04 copy and secret hygiene |
 | `npm run pack` | generate the Even Hub `.ehpk` package |
 | `npm run codes` | rebuild terminology data from NLM sources |
 
