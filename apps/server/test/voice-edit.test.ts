@@ -32,7 +32,7 @@ afterEach(async () => {
 describe('voice edits on the close screen', () => {
   it('previews Claude-rewritten outputs before the tap and sends exactly that wording', async () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ content: [{ text: JSON.stringify({
-      soap: { s: 'Chest tightness.', o: 'BP recorded.', a: 'For the doctor to complete.', p: 'Review Tuesday morning.' },
+      soap: { s: 'Not recorded.', o: 'Not recorded.', a: 'For the doctor to complete.', p: 'Review Tuesday morning.' },
       letterBody: 'नमस्ते, आज की मुलाकात का सारांश।',
     }) }] }), { status: 200, headers: { 'content-type': 'application/json' } }))
     const s = closeSession({ ANTHROPIC_API_KEY: 'test-key' })
