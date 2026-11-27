@@ -51,6 +51,7 @@
           <p>Even Consult puts what the patient says on the doctor's lens, catches what's missed, and closes the visit in one tap.</p>
           <div class="ctas"><a class="btn solid" href="#listen">Hear a visit</a><a class="btn line" href="#how">How it works</a></div>
         </div>
+        <div class="partners hero-partners" role="group" aria-label="Heads Up hackathon partners"><span>Built for Heads Up</span><a href="https://www.evenrealities.com/" target="_blank" rel="noopener"><img class="p-even" src="/partners/even-realities.svg" alt="Even Realities" width="149" height="15" /></a><i aria-hidden="true">×</i><a href="https://www.tvm.ventures/" target="_blank" rel="noopener"><img class="p-tvm" src="/partners/tvm-ventures.svg" alt="TVM Ventures" width="198" height="28" /></a><i aria-hidden="true">×</i><a href="https://daoshub.xyz/" target="_blank" rel="noopener"><img class="p-daos" src="/partners/daos.svg" alt="Daos Hub" width="82" height="24" /></a></div>
       </section>
 
       <!-- Why: one statement, nothing moving. -->
@@ -102,7 +103,7 @@
             <div class="fgroup">
               <p class="fg-h"><span>Send</span><i>One tap, before the next patient</i></p>
               <ul role="list">
-                <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><span class="fn">06</span><b>One tap sends it all</b><span class="ftag">4 apps</span><span class="fd"><span>Note to Docs, follow-up to Calendar, the patient's letter in their language, the order to the nurse.</span></span><i class="fbar" aria-hidden="true"></i></button></li>
+                <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><span class="fn">06</span><b>One tap sends it all</b><span class="ftag">6 apps</span><span class="fd"><span>Note to Docs and Notion, follow-up to Calendar, the letter by Gmail or Telegram in the patient's language, the order to the nurse on Slack.</span></span><i class="fbar" aria-hidden="true"></i></button></li>
               </ul>
             </div>
           </div>
@@ -176,12 +177,12 @@
       <section class="tile light onetap" id="onetap" aria-labelledby="onetap-h">
         <figure class="ring-shot reveal"><img src="https://cdn.sanity.io/images/wfyhg2qw/production/782a00bdf39adb349874ee282ff67a82034fb38b-1800x2800.png?w=900&auto=format" alt="Even R1 ring" loading="lazy" /></figure>
         <div class="tl reveal">
-          <h2 id="onetap-h">One tap.<br><span>Four apps.</span></h2>
-          <p class="lede">A tap on the R1 ring at the end of the visit. Before the next patient sits down, the note is in Docs, the follow-up is in Calendar, the patient has their letter, and the nurse has the order.</p>
+          <h2 id="onetap-h">One tap.<br><span>Six apps.</span></h2>
+          <p class="lede">A tap on the R1 ring at the end of the visit. Before the next patient sits down, the note is in Docs and the clinic's Notion, the follow-up is in Calendar, the patient has their letter by email or Telegram, and the nurse has the order in Slack.</p>
         </div>
         <div class="apps">
           <article class="app reveal">
-            <span class="k">Google Docs · visit note</span>
+            <span class="k"><i class="mark" style="--m: url(https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/googledocs.svg)" aria-hidden="true"></i>Google Docs · visit note</span>
             <h4>Visit · R. Menon · 27 Nov</h4>
             <p><b>S</b> Chest tightness, 3 days; worse on stairs; eases with rest; took ibuprofen this week.</p>
             <p><b>O</b> BP 138/86.</p>
@@ -189,17 +190,28 @@
             <span class="codes">ICD-10-CM R07.89 · RxNorm 11289, 5640</span>
           </article>
           <article class="app reveal">
-            <span class="k">Google Calendar · follow-up</span>
+            <span class="k"><i class="mark" style="--m: url(https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/notion.svg)" aria-hidden="true"></i>Notion · clinic visits</span>
+            <h4>Visits</h4>
+            <div class="db" role="table" aria-label="Visits database"><div class="dbh" role="row"><span role="columnheader">Patient</span><span role="columnheader">Date</span><span role="columnheader">Status</span></div><div class="dbr" role="row"><span role="cell">R. Menon</span><span role="cell">27 Nov</span><span role="cell"><em>To sign</em></span></div><div class="dbr dim" role="row"><span role="cell">A. Khan</span><span role="cell">27 Nov</span><span role="cell"><em>Signed</em></span></div></div>
+            <p>The same note, as a row in the clinic's own Notion database.</p>
+          </article>
+          <article class="app reveal">
+            <span class="k"><i class="mark" style="--m: url(https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/googlecalendar.svg)" aria-hidden="true"></i>Google Calendar · follow-up</span>
             <div class="event"><h4>Follow-up · R. Menon</h4><span>Tue 2 Dec · 10:30</span></div>
             <p>From “Come back on Tuesday morning.”</p>
           </article>
           <article class="app reveal">
-            <span class="k">Gmail · to the patient</span>
+            <span class="k"><i class="mark" style="--m: url(https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/gmail.svg)" aria-hidden="true"></i>Gmail · to the patient</span>
             <div class="hi" lang="hi"><span>नमस्ते श्री मेनन,</span><span>आज की मुलाकात का सारांश:</span><span>• आइबुप्रोफेन न लें।</span><span>• दर्द के लिए पैरासिटामोल लें।</span><span>• आज ईसीजी होगा।</span><span>• अगली मुलाकात: मंगलवार, सुबह 10:30</span></div>
             <span class="codes">In Hindi, the language chosen at consent</span>
           </article>
           <article class="app reveal">
-            <span class="k">Slack · #nurse-station</span>
+            <span class="k"><i class="mark" style="--m: url(https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/telegram.svg)" aria-hidden="true"></i>Telegram · to the patient</span>
+            <div class="chat"><span class="who">Consult bot</span><div class="bubble" lang="hi">नमस्ते श्री मेनन, आज की मुलाकात का सारांश तैयार है।<small>Visit summary · 4 points · 09:52</small></div></div>
+            <p>Only if the patient said yes at consent. The care team's group can get the order too.</p>
+          </article>
+          <article class="app reveal">
+            <span class="k"><i class="mark" style="--m: url(https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_icon_2019.svg)" aria-hidden="true"></i>Slack · #nurse-station</span>
             <h4>ECG for R. Menon, room 3, before 10:15.</h4>
             <p>Seen by Sara · 09:53</p>
           </article>
@@ -244,9 +256,10 @@
         <div><b>Consult for Even G2</b><span>A clinical mode for Even G2. Look at the patient, not the screen.</span></div>
         <div><h5>Product</h5><a href="#how">How it works</a><a href="#listen">Hear a visit</a><a href="#safety">Safety</a><a href="#onetap">One tap</a></div>
         <div><h5>Clinics</h5><a href="mailto:pilot@example.com">Run a pilot</a><a data-studio href="http://localhost:5174">Try the studio</a></div>
-        <div><h5>Sources</h5><span>Codes: NLM RxNorm, ICD-10-CM</span><span>Product imagery: Even Realities</span><span>Consultation footage: Pexels</span></div>
+        <div><h5>Sources</h5><span>Codes: NLM RxNorm, ICD-10-CM</span><span>Product imagery: Even Realities</span><span>Consultation footage: Pexels</span><span>App marks: Simple Icons, Slack</span></div>
       </div>
-      <p class="fine">A concept for Even G2, built for the Heads Up hackathon. Not an official Even Realities product. Not for clinical use. Patients shown are invented. Product imagery belongs to Even Realities and is used here only to present this concept.</p>
+      <div class="partners foot-partners" role="group" aria-label="Heads Up hackathon partners"><span>Heads Up hackathon</span><a href="https://www.evenrealities.com/" target="_blank" rel="noopener"><img class="p-even" src="/partners/even-realities.svg" alt="Even Realities" width="149" height="15" /></a><i aria-hidden="true">×</i><a href="https://www.tvm.ventures/" target="_blank" rel="noopener"><img class="p-tvm" src="/partners/tvm-ventures.svg" alt="TVM Ventures" width="198" height="28" /></a><i aria-hidden="true">×</i><a href="https://daoshub.xyz/" target="_blank" rel="noopener"><img class="p-daos" src="/partners/daos.svg" alt="Daos Hub" width="82" height="24" /></a><span class="on">on DoraHacks</span></div>
+      <p class="fine">A concept for Even G2, built for the Heads Up hackathon by Even Realities, TVM Ventures and Daos Hub. A hackathon entry, not an endorsement by them. Not an official Even Realities product. Not for clinical use. Patients shown are invented. Product imagery belongs to Even Realities and is used here only to present this concept.</p>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

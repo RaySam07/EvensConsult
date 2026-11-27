@@ -380,3 +380,38 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
 }
 /* the lens keeps its own display type and spacing; only the page follows Even's tight tracking */
 .hud, .panel, .digits, .stage-count b { letter-spacing: 0; }
+
+/* ---------- hackathon partners: one quiet row, monochrome, low opacity until hovered ---------- */
+.partners { display: flex; align-items: center; gap: 14px; font-size: 13px; font-weight: 400; letter-spacing: -0.01em; }
+.partners a { display: block; line-height: 0; }
+.partners img { display: block; width: auto; opacity: 0.45; transition: opacity 0.3s var(--ease); }
+.partners a:hover img, .partners a:focus-visible img { opacity: 1; }
+.partners i { font-style: normal; opacity: 0.3; }
+.partners span { opacity: 0.6; white-space: nowrap; }
+.partners .p-even { height: 10px; }
+.partners .p-tvm { height: 13px; }
+.partners .p-daos { height: 16px; }
+.hero-partners { position: absolute; z-index: 3; right: var(--pad); bottom: 40px; color: #fff; }
+.hero-partners img { filter: brightness(0) invert(1); }
+.foot-partners { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--ink); flex-wrap: wrap; }
+.foot-partners span { color: var(--mute); opacity: 1; }
+@media (max-width: 1100px) { .hero-partners { display: none; } }
+
+/* ---------- one tap: six apps, each with its own quiet mark ---------- */
+.apps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.app { min-height: 250px; }
+.app .k { display: inline-flex; align-items: center; gap: 8px; }
+.mark { flex: none; width: 14px; height: 14px; background: currentColor; opacity: 0.8; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+.db { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; }
+.dbh, .dbr { display: grid; grid-template-columns: 1.2fr 0.8fr 1fr; gap: 8px; padding: 8px 12px; }
+.dbh { background: var(--mist); font-size: 12.5px; font-weight: 400; color: var(--mute); }
+.dbr + .dbr { border-top: 1px solid var(--line); }
+.dbr.dim { color: var(--mute); }
+.dbr em { justify-self: start; font-style: normal; font-size: 12.5px; padding: 1px 8px; border-radius: 999px; background: #eef8ec; color: #2c5a26; }
+.dbr.dim em { background: var(--mist); color: var(--mute); }
+.chat { display: flex; flex-direction: column; gap: 6px; }
+.chat .who { font-size: 12.5px; color: var(--mute); }
+.bubble { align-self: flex-start; max-width: 100%; padding: 10px 12px 8px; border-radius: 4px 14px 14px 14px; background: var(--mist); font-family: 'Noto Sans Devanagari', var(--sans); font-size: 14.5px; line-height: 1.5; }
+.bubble small { display: block; margin-top: 4px; font-family: var(--sans); font-size: 12px; color: var(--mute); }
+@media (max-width: 1100px) and (min-width: 901px) { .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .apps { grid-template-columns: minmax(0, 1fr); } .app { min-height: 0; } .foot-partners { gap: 12px; } }
