@@ -498,7 +498,7 @@ export class Session {
   private retryFailed() {
     if (!this.outputs) return
     const failed = this.deliveries.filter(d => d.status === 'failed')
-    if (!failed.length) return
+    if (!failed.length || this.deliveries.some(d => d.status === 'pending')) return
     for (const d of failed) {
       d.status = 'pending'
       d.detail = undefined
