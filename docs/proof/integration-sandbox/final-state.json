@@ -100,7 +100,7 @@
     "errors": []
   },
   "oauthRedirect": {
-    "host": "127.0.0.1:43789",
+    "host": "127.0.0.1:44933",
     "path": "/oauth2/v4/auth",
     "clientId": "sandbox-client",
     "redirectUri": "http://localhost:8792/oauth/callback",

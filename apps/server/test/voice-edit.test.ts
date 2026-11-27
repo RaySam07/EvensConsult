@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { InMemoryStore } from '../src/memory-core'
 import { Session } from '../src/session'
 
-function services() {
+function services(env: Record<string, string | undefined> = {}) {
   return {
-    env: {} as Record<string, string | undefined>,
+    env,
     writeSttPrompt() {},
     memory: new InMemoryStore(),
     readLabs: () => [],
@@ -12,8 +12,8 @@ function services() {
 }
 
 const sessions: Session[] = []
-function closeSession() {
-  const s = new Session({}, services())
+function closeSession(env: Record<string, string | undefined> = {}) {
+  const s = new Session({}, services(env))
   sessions.push(s)
   s.start()
   s.hear('doctor', "Come back on Tuesday morning and we'll go through the results.", 63)
@@ -22,6 +22,7 @@ function closeSession() {
 }
 
 afterEach(async () => {
+  vi.unstubAllGlobals()
   for (const s of sessions.splice(0)) {
     await s.delivering
     s.reset()
@@ -29,17 +30,28 @@ afterEach(async () => {
 })
 
 describe('voice edits on the close screen', () => {
-  it('previews exact outputs on close and finalizes them only after the tap', async () => {
-    const s = closeSession()
+  it('previews Claude-rewritten outputs before the tap and sends exactly that wording', async () => {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ content: [{ text: JSON.stringify({
+      soap: { s: 'Chest tightness.', o: 'BP recorded.', a: 'For the doctor to complete.', p: 'Review Tuesday morning.' },
+      letterBody: 'नमस्ते, आज की मुलाकात का सारांश।',
+    }) }] }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    const s = closeSession({ ANTHROPIC_API_KEY: 'test-key' })
     expect(s.outputs?.preview).toBe(true)
-    expect(s.outputs?.followup?.when).toBe('Tuesday morning')
+    expect(s.outputs?.writer).toBe('deterministic')
+    for (let i = 0; i < 50 && s.outputs?.writer !== 'claude'; i++) await new Promise(resolve => setTimeout(resolve, 10))
+    expect(s.outputs?.writer).toBe('claude')
+    expect(s.outputs?.preview).toBe(true)
+    expect(s.outputs?.letter?.language).toBe('Hindi')
     s.hear('doctor', 'Move follow-up to Wednesday morning', 70)
     expect(s.outputs?.preview).toBe(true)
     expect(s.outputs?.followup?.when).toBe('Wednesday morning')
+    for (let i = 0; i < 50 && s.outputs?.writer !== 'claude'; i++) await new Promise(resolve => setTimeout(resolve, 10))
+    expect(s.outputs?.writer).toBe('claude')
     s.gesture('tap')
     await s.delivering
     expect(s.outputs?.preview).toBeUndefined()
     expect(s.outputs?.followup?.when).toBe('Wednesday morning')
+    expect(s.outputs?.writer).toBe('claude')
   })
 
   it('blocks a declined visit until consent is given', () => {

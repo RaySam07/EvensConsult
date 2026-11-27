@@ -117,7 +117,7 @@ export interface MemoryView {
 }
 
 export interface VisitOutputs {
-  /** Which writer produced the final wording after the deterministic base was approved. */
+  /** Which writer produced the previewed wording that the doctor approved. */
   writer?: 'deterministic' | 'claude'
   note: { title: string; soap: { s: string; o: string; a: string; p: string }; codes: string[] }
   followup?: { title: string; when: string }
