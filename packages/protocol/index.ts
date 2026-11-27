@@ -87,6 +87,7 @@ export type ClientMsg =
   | { type: 'menu'; action: MenuAction }
   | { type: 'consent'; ok: boolean; language?: string }
   | { type: 'replay'; visit: string; speed?: number }
+  | { type: 'reset'; patient?: string }
   | { type: 'correct'; index: number; text?: string; speaker?: 'doctor' | 'patient' }
   | { type: 'strike' }
 

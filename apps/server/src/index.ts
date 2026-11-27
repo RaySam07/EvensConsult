@@ -154,6 +154,9 @@ wss.on('connection', (ws: WebSocket) => {
       case 'replay':
         session.replay(msg.visit, msg.speed ?? 1)
         break
+      case 'reset':
+        session.reset(msg.patient)
+        break
       case 'correct':
         session.correct(msg.index, { text: msg.text, speaker: msg.speaker })
         break

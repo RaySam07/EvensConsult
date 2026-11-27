@@ -143,6 +143,7 @@ export class Session {
     this.clearFacts()
     this.writeSttPrompt()
     this.emit({ type: 'memory', memory: this.memoryView() })
+    this.push()
   }
 
   /** Everything derived from the transcript. Rebuilt from scratch after a correction. */
