@@ -458,6 +458,22 @@ async function main() {
   ]
 
   writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
+
+  const auditLines = auditText.trim() ? auditText.trim().split('\n').map(line => JSON.parse(line)) : []
+  const auditRows = auditLines.map(e => `| ${e.at} | ${e.type} | ${e.writer ?? e.delivery ?? ''} | ${e.status ?? (e.ok === undefined ? '' : e.ok)} | ${(e.detail ?? '').replaceAll('|', '\\|')} | \`${String(e.hash).slice(0, 12)}\` |`).join('\n')
+  writeFileSync(join(outDir, 'audit-report.md'), `# Hash-chained audit proof
+
+Generated: ${new Date().toISOString()}
+
+This is the local sandbox audit trail rendered for inspection. It records consent, preview writer provenance, doctor approval, retries and delivery metadata. It deliberately contains no transcript, SOAP text, letter body or patient message content. Each row's hash commits to the row and the previous row hash; the first row uses \`genesis\`. Chain valid: **${auditValidation.ok ? 'yes' : 'no'}** across ${auditEntries.length} events.
+
+| Time (UTC) | Event | Writer/delivery | Status/answer | Detail | Hash prefix |
+| --- | --- | --- | --- | --- | --- |
+${auditRows}
+
+Raw artifact: \`audit.jsonl\`.
+`)
+
   writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedIntegrationsStatus, unauthenticatedWsRejected, tokenFileMode, auditFileMode, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const failedRows = failedDeliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)

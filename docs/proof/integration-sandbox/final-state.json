@@ -100,7 +100,7 @@
     "errors": []
   },
   "oauthRedirect": {
-    "host": "127.0.0.1:40299",
+    "host": "127.0.0.1:35969",
     "path": "/oauth2/v4/auth",
     "clientId": "sandbox-client",
     "redirectUri": "http://localhost:8792/oauth/callback",
@@ -118,7 +118,7 @@
       "label": "Visit note",
       "apps": "Notion + Gmail",
       "status": "failed",
-      "detail": "POST http://127.0.0.1:40299/gmail/v1/users/me/messages/send failed 503: \"sandbox injected Gmail failure\""
+      "detail": "POST http://127.0.0.1:35969/gmail/v1/users/me/messages/send failed 503: \"sandbox injected Gmail failure\""
     },
     {
       "id": "followup",
@@ -133,14 +133,14 @@
       "label": "Letter in Hindi",
       "apps": "Gmail",
       "status": "failed",
-      "detail": "POST http://127.0.0.1:40299/gmail/v1/users/me/messages/send failed 503: \"sandbox injected Gmail failure\""
+      "detail": "POST http://127.0.0.1:35969/gmail/v1/users/me/messages/send failed 503: \"sandbox injected Gmail failure\""
     },
     {
       "id": "orders",
       "label": "ECG order",
       "apps": "Gmail · nurse",
       "status": "failed",
-      "detail": "POST http://127.0.0.1:40299/gmail/v1/users/me/messages/send failed 503: \"sandbox injected Gmail failure\""
+      "detail": "POST http://127.0.0.1:35969/gmail/v1/users/me/messages/send failed 503: \"sandbox injected Gmail failure\""
     }
   ],
   "unauthenticatedStateStatus": 401,
