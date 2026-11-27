@@ -294,6 +294,70 @@ function boot() {
   renderOutputs()
 }
 
+
+function sleep(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+let guidedRun = 0
+
+function waitForState(predicate: (s: LensState | undefined) => boolean, token: number, timeoutMs = 18000) {
+  return new Promise<void>((resolveWait, rejectWait) => {
+    const started = Date.now()
+    const timer = setInterval(() => {
+      if (token !== guidedRun) {
+        clearInterval(timer)
+        rejectWait(new Error('guided loop stopped'))
+      } else if (predicate(state)) {
+        clearInterval(timer)
+        resolveWait()
+      } else if (Date.now() - started > timeoutMs) {
+        clearInterval(timer)
+        rejectWait(new Error('guided loop timed out'))
+      }
+    }, 100)
+  })
+}
+
+async function playGuidedLoop() {
+  const button = $('#guided')
+  if (guidedRun) {
+    guidedRun++
+    button.textContent = 'Play guided loop'
+    return
+  }
+  const token = ++guidedRun
+  try {
+    scenario = 'menon'
+    speed = 3
+    document.querySelectorAll<HTMLInputElement>('input[name="speed"]').forEach(input => (input.checked = input.value === '3'))
+    boot()
+    button.textContent = 'Stop guided loop'
+    await sleep(250)
+    gesture('tap')
+    await waitForState(s => s?.screen === 'listen' && !!s.suggestion, token)
+    await sleep(700)
+    gesture('down')
+    await waitForState(s => s?.screen === 'basis', token)
+    await sleep(1900)
+    gesture('double')
+    await waitForState(s => s?.screen === 'listen', token)
+    await sleep(600)
+    session.menu('end')
+    await waitForState(s => s?.screen === 'close', token)
+    await sleep(1200)
+    session.hear('doctor', 'move follow-up to Wednesday afternoon')
+    await sleep(1100)
+    gesture('tap')
+    await waitForState(s => s?.screen === 'sent', token)
+  } catch {
+    // A stopped or interrupted loop leaves the ordinary manual controls in charge.
+  } finally {
+    if (token === guidedRun) guidedRun = 0
+    button.textContent = 'Play guided loop'
+  }
+}
+
 function gesture(g: Gesture) {
   session.gesture(g)
 }
@@ -327,7 +391,8 @@ document.querySelectorAll<HTMLInputElement>('input[name="speed"]').forEach(input
   })
 })
 
-$('#restart').addEventListener('click', boot)
+$('#restart').addEventListener('click', () => { guidedRun++; boot() })
+$('#guided').addEventListener('click', playGuidedLoop)
 
 transcriptBox.addEventListener('click', event => {
   const row = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-edit]')
@@ -368,3 +433,4 @@ window.addEventListener('keydown', event => {
 })
 
 boot()
+if (new URLSearchParams(location.search).has('guided')) setTimeout(playGuidedLoop, 500)

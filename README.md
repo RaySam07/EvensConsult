@@ -86,7 +86,7 @@ npm run site
 # open http://localhost:5175/try
 ```
 
-`/try` includes five scenarios:
+Use **Play guided loop** (or open `/try?guided=1`) for a hands-free state-driven tour: start, interaction proof, close preview, voice edit and demo delivery. `/try` includes five scenarios:
 
 | Scenario | What it proves |
 |---|---|
