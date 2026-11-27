@@ -41,6 +41,7 @@ let unsubscribe: (() => void) | undefined
 let state: LensState | undefined
 let memory: MemoryView | undefined
 let outputs: VisitOutputs | undefined
+let lensScreen = 'brief'
 let deliveries: Delivery[] = []
 let transcript = new Map<number, Utterance>()
 
@@ -206,9 +207,10 @@ function renderMemory() {
 }
 
 function renderOutputs() {
-  if (!outputs) {
+  const hidden = outputs && lensScreen !== 'close' && lensScreen !== 'sent'
+  if (!outputs || hidden) {
     outputsBox.className = 'outputs empty'
-    outputsBox.textContent = 'Close a visit to see the note, follow-up, letter and orders.'
+    outputsBox.textContent = 'Close a visit to preview the note, follow-up, letter and orders.'
     return
   }
   outputsBox.className = 'outputs'
@@ -216,7 +218,7 @@ function renderOutputs() {
   const deliveryRows = deliveries
     .map(d => `<div class="delivery-line"><span>${esc(d.label)} · ${esc(d.apps)}</span><b>${esc(d.status)}</b></div>`)
     .join('')
-  outputsBox.innerHTML = `<div class="output-card"><b>${esc(outputs.note.title)}</b><pre>S  ${esc(soap.s)}\nO  ${esc(soap.o)}\nA  ${esc(soap.a)}\nP  ${esc(soap.p)}</pre></div>
+  outputsBox.innerHTML = `<div class="output-card"><b>${outputs.preview ? 'Preview · ' : ''}${esc(outputs.note.title)}</b><pre>S  ${esc(soap.s)}\nO  ${esc(soap.o)}\nA  ${esc(soap.a)}\nP  ${esc(soap.p)}</pre></div>
     ${outputs.followup ? `<div class="output-card"><b>Follow-up</b><p>${esc(outputs.followup.when)}</p></div>` : ''}
     ${outputs.letter ? `<div class="output-card"><b>Letter in ${esc(outputs.letter.language)}</b><pre>${esc(outputs.letter.body)}</pre></div>` : ''}
     ${outputs.orders.length ? `<div class="output-card"><b>Orders</b><p>${outputs.orders.map(esc).join(' · ')}</p></div>` : ''}
@@ -225,6 +227,7 @@ function renderOutputs() {
 
 function receive(msg: ServerMsg) {
   if (msg.type === 'state') {
+    lensScreen = msg.state.screen
     drawLens(msg.state)
     closeCommand.hidden = msg.state.screen !== 'close'
     if (msg.state.screen === 'brief') {
@@ -232,8 +235,8 @@ function receive(msg: ServerMsg) {
       outputs = undefined
       deliveries = []
       renderTranscript()
-      renderOutputs()
     }
+    renderOutputs()
   }
   else if (msg.type === 'utterance') {
     transcript.set(msg.utterance.id ?? transcript.size, msg.utterance)

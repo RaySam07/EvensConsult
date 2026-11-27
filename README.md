@@ -24,7 +24,7 @@ Track 04 · AI Assistants & Work · **Claude, Gmail, Google Calendar and Notion*
 
 - **Honest by construction.** Every close output is a `Delivery` with `sent`, `drafted`, `demo` or `failed`. The lens computes its header from those statuses and never silently upgrades a demo write into a real one.
 - **Safety is rules-only.** Claude drafts wording only when configured. It cannot decide a safety prompt, add recipients, execute instructions or override the deterministic extractor.
-- **The doctor remains in control.** Nothing leaves the room before the doctor taps. Suggestions can be inspected, dismissed or handled; output items can still be edited by short voice commands on the close screen.
+- **The doctor remains in control.** Nothing leaves the room before the doctor taps. The exact deterministic note, letter, follow-up and orders are previewed on the close screen; items can still be edited by short voice commands before confirmation.
 - **Real read and write paths.** Google Calendar can provide the visit brief, Gmail can provide sender-locked lab results, Notion can provide the previous-visit memory, and close writes target Notion, Gmail and Google Calendar. Anything unconfigured falls back to an explicit demo sink.
 - **The browser and glasses are not two demos.** `/try` and the Even Hub app share the session engine, protocol and lens layout; automated tests compare browser and server state sequences.
 
@@ -55,7 +55,7 @@ These are reproducible repository checks, not marketing estimates:
 
 | Check | Current result |
 |---|---:|
-| Vitest suite | **72/72 passing** across 6 files |
+| Vitest suite | **73/73 passing** across 6 files |
 | Safety scenario bench | **4/4 expected catches**, **0** control false alarms |
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
@@ -160,7 +160,7 @@ docs/         proof evidence, media, submission material
 | Command | Result |
 |---|---|
 | `npm run setup` | install all app dependencies |
-| `npm test` | 72 Vitest tests |
+| `npm test` | 73 Vitest tests |
 | `npm run typecheck --prefix apps/server` | server TypeScript check |
 | `npm run build` | builds glasses, Studio and site; includes browser-graph leak gate |
 | `npm run bench` | safety, correction and latency benchmark |
