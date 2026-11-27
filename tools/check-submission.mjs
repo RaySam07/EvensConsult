@@ -51,8 +51,8 @@ if (existsSync(file('docs/proof/integration-sandbox/requests.json'))) {
   const requests = JSON.parse(readFileSync(file('docs/proof/integration-sandbox/requests.json'), 'utf8'))
   const records = requests.records ?? []
   const has = (service, method, part) => records.some(r => r.service === service && r.method === method && String(r.url).includes(part))
-  if (has('google', 'POST', '/gmail/v1/users/me/messages/send') && has('google', 'POST', '/calendar/v3/calendars/primary/events') && has('notion', 'POST', '/pages') && has('claude', 'POST', '/v1/messages')) pass('integration sandbox recorded Gmail, Calendar, Notion and Claude write requests')
-  else fail('integration sandbox requests are missing an expected Track 04 write')
+  if (has('google', 'POST', '/oauth2/v4/token') && has('google', 'POST', '/gmail/v1/users/me/messages/send') && has('google', 'POST', '/calendar/v3/calendars/primary/events') && has('notion', 'POST', '/pages') && has('claude', 'POST', '/v1/messages')) pass('integration sandbox recorded OAuth, Gmail, Calendar, Notion and Claude write requests')
+  else fail('integration sandbox requests are missing an expected OAuth or Track 04 write')
 }
 
 if (existsSync(file('eval/out/bench.json'))) {

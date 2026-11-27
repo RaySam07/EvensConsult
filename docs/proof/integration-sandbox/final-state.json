@@ -94,6 +94,19 @@
     "notion": "connected",
     "errors": []
   },
+  "preConnectIntegrations": {
+    "google": "demo",
+    "notion": "connected",
+    "errors": []
+  },
+  "oauthRedirect": {
+    "host": "127.0.0.1:39697",
+    "path": "/oauth2/v4/auth",
+    "clientId": "sandbox-client",
+    "redirectUri": "http://localhost:8792/oauth/callback",
+    "scope": "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly",
+    "statePresent": true
+  },
   "initialBrief": {
     "screen": "brief",
     "status": "Consent needed",

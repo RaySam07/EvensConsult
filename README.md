@@ -142,7 +142,7 @@ Live validation against personal Google, Notion and Anthropic accounts requires 
 npm run integration:sandbox
 ```
 
-This runs the real server, consent gate, scripted visit, close approval and delivery pipeline against localhost fakes for Google, Notion and Claude. It writes `docs/proof/integration-sandbox/report.md`, `requests.json` and `final-state.json` with credentials redacted. It is **not live validation** and no external service is contacted; it proves the exact end-to-end request wiring that real credentials will use.
+This runs the real server, Google OAuth connect/callback/token exchange, consent gate, scripted visit, close approval and delivery pipeline against localhost fakes for Google, Notion and Claude. It writes `docs/proof/integration-sandbox/report.md`, `requests.json` and `final-state.json` with credentials redacted. It is **not live validation** and no external service is contacted; it proves the exact end-to-end request wiring that real credentials will use.
 
 ## Safety and privacy boundaries
 

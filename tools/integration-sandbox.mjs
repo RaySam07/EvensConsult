@@ -36,6 +36,19 @@ function redactHeaders(headers) {
   return out
 }
 
+function redactBody(body) {
+  if (typeof body !== 'string' || !body.includes('=')) return body
+  const params = new URLSearchParams(body)
+  let redacted = false
+  for (const key of params.keys()) {
+    if (/code|token|secret/i.test(key)) {
+      params.set(key, '<redacted>')
+      redacted = true
+    }
+  }
+  return redacted ? params.toString() : body
+}
+
 async function readBody(req) {
   const chunks = []
   for await (const chunk of req) chunks.push(chunk)
@@ -52,7 +65,7 @@ async function startFake(name, handler) {
       method: req.method,
       url: req.url,
       headers: redactHeaders(req.headers),
-      body,
+      body: redactBody(body),
     })
     try {
       const result = await handler(req, body)
@@ -107,6 +120,7 @@ function calendarStart() {
 async function startGoogleFake() {
   return startFake('google', (req, body) => {
     const url = new URL(req.url ?? '/', 'http://sandbox.local')
+    if (req.method === 'POST' && url.pathname === '/oauth2/v4/token') return json({ access_token: 'sandbox-access', refresh_token: 'sandbox-refresh', expires_in: 3600 })
     if (req.method === 'GET' && url.pathname === '/gmail/v1/users/me/messages') return json({ messages: [{ id: 'lab-1' }] })
     if (req.method === 'GET' && url.pathname === '/gmail/v1/users/me/messages/lab-1') return json(labMessage())
     if (req.method === 'GET' && url.pathname === '/calendar/v3/calendars/primary/events') {
@@ -218,7 +232,6 @@ async function main() {
   mkdirSync(outDir, { recursive: true })
   const scratch = mkdtempSync(join(tmpdir(), 'consult-integration-sandbox-'))
   const tokenFile = join(scratch, 'google.json')
-  writeFileSync(tokenFile, JSON.stringify({ access_token: 'sandbox-access', refresh_token: 'sandbox-refresh', expires_at: Date.now() + 3_600_000 }))
 
   const google = await startGoogleFake()
   const notion = await startNotionFake()
@@ -232,6 +245,8 @@ async function main() {
     GOOGLE_CLIENT_SECRET: 'sandbox-secret',
     GOOGLE_TOKEN_FILE: tokenFile,
     GOOGLE_API_BASE_URL: google.origin,
+    GOOGLE_TOKEN_URL: `${google.origin}/oauth2/v4/token`,
+    GOOGLE_AUTH_URL: `${google.origin}/oauth2/v4/auth`,
     NOTION_TOKEN: 'sandbox-notion',
     NOTION_DATABASE_ID: 'database-id',
     NOTION_API_BASE_URL: notion.origin,
@@ -250,8 +265,27 @@ async function main() {
   let outputs
   let integrations
   let initialBrief
+  let preConnectIntegrations
+  let oauthRedirect
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
+    preConnectIntegrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).json()
+    const connect = await fetch(`http://127.0.0.1:${serverPort}/connect`, { redirect: 'manual' })
+    const location = connect.headers.get('location')
+    if (connect.status !== 302 || !location) failures.push(`OAuth connect did not redirect: HTTP ${connect.status}`)
+    else {
+      const redirect = new URL(location)
+      oauthRedirect = {
+        host: redirect.host,
+        path: redirect.pathname,
+        clientId: redirect.searchParams.get('client_id'),
+        redirectUri: redirect.searchParams.get('redirect_uri'),
+        scope: redirect.searchParams.get('scope'),
+        statePresent: !!redirect.searchParams.get('state'),
+      }
+      const callback = await fetch(`http://127.0.0.1:${serverPort}/oauth/callback?code=sandbox-code&state=${encodeURIComponent(redirect.searchParams.get('state') ?? '')}`)
+      if (!callback.ok) failures.push(`OAuth callback failed: HTTP ${callback.status} ${await callback.text()}`)
+    }
     const ws = new WebSocket(`ws://127.0.0.1:${serverPort}/ws`)
     await new Promise((resolveOpen, reject) => {
       ws.addEventListener('open', resolveOpen, { once: true })
@@ -303,6 +337,10 @@ async function main() {
   const records = [...google.records, ...notion.records, ...claude.records]
   decodeGmailRecords(records)
   const expectations = [
+    ['Google demo before OAuth', preConnectIntegrations?.google === 'demo'],
+    ['OAuth redirect issued', oauthRedirect?.path === '/oauth2/v4/auth' && oauthRedirect.statePresent === true],
+    ['OAuth redirect targets local callback', oauthRedirect?.redirectUri === `http://localhost:${serverPort}/oauth/callback`],
+    ['OAuth token exchange', count(records, 'google', 'POST', '/oauth2/v4/token') === 1],
     ['Calendar read', count(records, 'google', 'GET', '/calendar/v3/calendars/primary/events?') > 0],
     ['Gmail lab read', count(records, 'google', 'GET', '/gmail/v1/users/me/messages/lab-1') > 0],
     ['Notion history read', count(records, 'notion', 'POST', '/databases/database-id/query') > 0],
@@ -330,7 +368,7 @@ async function main() {
   ]
 
   writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
   const requestRows = requestSummary.map(([service, shape, n]) => `| ${service} | ${shape} | ${n} |`)
