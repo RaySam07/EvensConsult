@@ -47,6 +47,24 @@ if (existsSync(file('docs/proof/integration-sandbox/final-state.json'))) {
   if ((final.deliveries ?? []).length === 4 && final.deliveries.every(d => d.status === 'sent') && final.deliveries.some(d => d.id === 'letter' && d.label === 'Letter in Hindi') && final.outputs?.writer === 'claude') pass('integration sandbox delivered four sandbox writes, relabelled the Claude-translated letter and marked writer provenance')
   else fail('integration sandbox final deliveries do not match the expected sandbox proof')
 }
+const evidencePage = existsSync(file('apps/site/public/evidence/index.html')) ? readFileSync(file('apps/site/public/evidence/index.html'), 'utf8') : ''
+if (evidencePage) {
+  const sandboxPasses = (sandboxReport.match(/^\| [^|]+ \| pass \|$/gm) ?? []).length
+  if (sandboxPasses && evidencePage.includes(`<div class="metric">${sandboxPasses}/`)) pass(`evidence index matches ${sandboxPasses} integration sandbox checks`)
+  else fail('evidence index integration sandbox metric is stale')
+  const evidenceTargets = [...evidencePage.matchAll(/(?:href|src)="(\/(?:evidence|media)\/[^"]+)"/g)].map(m => m[1])
+  const missingEvidence = evidenceTargets.filter(target => {
+    let local = target.split('#')[0].split('?')[0]
+    if (local.startsWith('/evidence/proof/')) local = `docs/proof/${local.slice('/evidence/proof/'.length)}`
+    else if (local === '/evidence/bench.json') local = 'eval/out/bench.json'
+    else if (local.startsWith('/media/')) local = `apps/site/public/media/${local.slice('/media/'.length)}`
+    else return false
+    return !existsSync(file(local))
+  })
+  if (evidenceTargets.length >= 10 && missingEvidence.length === 0) pass(`all ${evidenceTargets.length} evidence-page artifact links resolve`)
+  else fail(`evidence-page artifact links missing: ${missingEvidence.join(', ') || 'too few links found'}`)
+}
+
 if (existsSync(file('docs/proof/integration-sandbox/requests.json'))) {
   const requests = JSON.parse(readFileSync(file('docs/proof/integration-sandbox/requests.json'), 'utf8'))
   const records = requests.records ?? []
