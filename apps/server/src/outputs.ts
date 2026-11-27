@@ -21,7 +21,7 @@ export function buildOutputs(s: Session): VisitOutputs {
   const subjective = sentence(s.bullets.map(b => b.text))
 
   const letterLines = [
-    `Dear ${p.name.replace(/^\w\. /, 'Mr ')},`,
+    `Dear ${p.name},`,
     '',
     "Here is a summary of today's visit:",
     ...s.bullets.map(b => `• ${b.text.replace(/ · /g, ', ')}`),

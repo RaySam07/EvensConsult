@@ -77,11 +77,13 @@ function send(m: ClientMsg) {
 }
 
 const mic = new Mic(pcm => {
-  if (ws?.readyState === WebSocket.OPEN && (state.screen === 'listen' || state.screen === 'basis')) ws.send(pcm)
+  if (ws?.readyState === WebSocket.OPEN && (state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close')) ws.send(pcm)
 })
 
 function connect() {
-  ws = new WebSocket(`ws://${location.hostname || 'localhost'}:8787/ws`)
+  const base = `ws://${location.hostname || 'localhost'}:8787/ws`
+  const token = import.meta.env.VITE_CONSULT_TOKEN as string | undefined
+  ws = new WebSocket(token ? `${base}?token=${encodeURIComponent(token)}` : base)
   ws.binaryType = 'arraybuffer'
   ws.onopen = () => send({ type: 'hello', role: 'studio' })
   ws.onclose = () => {
@@ -366,7 +368,7 @@ function renderOutputs() {
 
 // ---------- the live line under the lens ----------
 function renderCaption() {
-  const listening = state.screen === 'listen' || state.screen === 'basis'
+  const listening = state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close'
   $('dot').classList.toggle('live', mic.on && listening)
   const who = live.speaker === 'auto' ? 'both voices' : live.speaker
   $('chipText').textContent = !mic.on ? 'Microphone off' : !listening ? 'Microphone ready' : speaking ? `Hearing · ${who}` : `Listening · ${who}`

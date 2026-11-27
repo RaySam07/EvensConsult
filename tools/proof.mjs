@@ -192,6 +192,7 @@ async function main() {
       await ws.waitState(s => s.screen === 'listen', 'listening after simulator click')
       await take('listening', '02-listening.png')
 
+      const replayWallStart = Date.now()
       ws.send({ type: 'replay', visit: sc.name, speed })
       if (sc.target) {
         await ws.waitState(s => s.suggestion?.text === sc.target.text, `target ${sc.target.text}`, 25000)
@@ -211,8 +212,17 @@ async function main() {
 
       const seen = ws.states.slice(startCount).map(x => x.state)
       if (sc.target) {
-        if (!seen.some(s => s.suggestion?.text === sc.target.text && s.suggestion.verb === sc.target.verb)) throw new Error('target never appeared in the state stream')
+        const hit = ws.states.slice(startCount).find(x => x.state.suggestion?.text === sc.target.text && x.state.suggestion.verb === sc.target.verb)
+        if (!hit) throw new Error('target never appeared in the state stream')
+        row.expected = `${sc.target.verb} “${sc.target.text}”`
+        row.shown = `${hit.state.suggestion.verb} “${hit.state.suggestion.text}”`
+        row.time = `${hit.state.clock || 'clock unavailable'} lens · +${((hit.at - replayWallStart) / 1000).toFixed(1)}s wall`
       } else if (seen.some(s => s.suggestion)) throw new Error(`control false alarm: ${seen.find(s => s.suggestion)?.suggestion?.text}`)
+      else {
+        row.expected = 'no suggestion'
+        row.shown = 'no suggestion'
+        row.time = 'full scripted visit'
+      }
       row.notes.push(sc.target ? `caught ${sc.target.verb} “${sc.target.text}”` : 'zero suggestions in control')
     } catch (error) {
       row.pass = false
@@ -250,8 +260,8 @@ async function main() {
     `Generated: ${new Date().toISOString()}`,
     `Command: \`npm run proof\` · replay speed ${speed}x · state-driven screenshots after a 300 ms settle`,
     '',
-    '| Scenario | Result | Evidence |',
-    '| --- | --- | --- |',
+    '| Scenario | Result | Expected | Shown | Time | Evidence |',
+    '| --- | --- | --- | --- | --- | --- |',
     ...reportRows(scenarios),
     '',
     '## Screenshots',
@@ -272,7 +282,7 @@ async function main() {
   function reportRows(list) {
     return list.map(sc => {
       const row = sc.result
-      return `| ${sc.name} | ${row?.pass ? 'pass' : 'FAIL'} | ${(row?.notes ?? []).join('; ')} |`
+      return `| ${sc.name} | ${row?.pass ? 'pass' : 'FAIL'} | ${row?.expected ?? '—'} | ${row?.shown ?? '—'} | ${row?.time ?? '—'} | ${(row?.notes ?? []).join('; ')} |`
     })
   }
 }

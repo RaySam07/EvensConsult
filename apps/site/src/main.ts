@@ -188,11 +188,11 @@ class Lens {
     `<div class="note on"><div class="nrow"><span>${verb}</span><span>${side}</span></div><div class="ntext">${text}</div></div>`
   const FEAT: Record<string, string> = {
     live: listen('00:31', ['Chest tightness · 3 days', 'Worse on stairs', 'Eases with rest']),
-    note: listen('00:40', ['Worse on stairs', 'Took ibuprofen this week']) + box('▲ Note', 'bleeding risk', 'On warfarin · avoid NSAIDs') + `<span class="why-line">Heard 00:40 “I took ibuprofen…” · Source: warfarin label</span>`,
+    note: listen('00:40', ['Worse on stairs', 'Took ibuprofen this week']) + box('▲ Note', 'bleeding risk', 'INR 3.8 · on warfarin · bleeding risk') + `<span class="why-line">Heard 00:40 “I took ibuprofen…” · Source: warfarin label</span>`,
     ask: listen('00:24', ['Chest pain · 2 days', 'Worse when walking']) + box('Ask', 'not asked yet', 'Does it spread to the arm or jaw?'),
     fix: `<div class="prow"><span>Hears it right</span><span>00:40</span></div><span class="bl small heard">“I took ibu profane a few times”</span><span class="bl write">Took ibuprofen this week</span><span class="bl small gap">Learned from you · “Bruce fen” → Brufen</span><span class="bl small">Listens first for: warfarin, amlodipine</span>`,
     memory: `<div class="prow"><span>Next patient</span><span>09:30</span></div><span class="pname">R. Menon, 61</span><dl class="prows"><dt>Reason</dt><dd>Chest tightness</dd><dt>Medicines</dt><dd>Warfarin · Amlodipine</dd><dt>Allergy</dt><dd>Penicillin</dd><dt>Last visit</dt><dd>12 Nov · BP 152/94 · amlodipine started</dd></dl><span class="bl small gap">Today: BP 138/86 · was 152/94</span>`,
-    tap: `<div class="prow"><span>Close visit?</span><span>01:08</span></div><dl class="prows"><dt>▶ Visit note</dt><dd>Notion + Gmail</dd><dt>▶ Follow-up Tue am</dt><dd>Calendar</dd><dt>▶ Letter in Hindi</dt><dd>Gmail</dd><dt>▶ ECG order</dt><dd>Gmail · nurse</dd></dl>` + box('Ring', 'one tap', 'Tap: send all'),
+    tap: `<div class="prow"><span>Close visit?</span><span>01:08</span></div><dl class="prows"><dt>▶ Visit note</dt><dd>Notion + Gmail</dd><dt>▶ Follow-up Tue am</dt><dd>Calendar</dd><dt>▶ Letter in English</dt><dd>Gmail</dd><dt>▶ ECG order</dt><dd>Gmail · nurse</dd></dl>` + box('Ring', 'one tap', 'Tap: send all'),
   }
   const hud = $('#featHud')
   const list = $('.feat-list')

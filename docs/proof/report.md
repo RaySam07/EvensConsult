@@ -1,15 +1,15 @@
 # Simulator proof report
 
-Generated: 2026-11-27T21:06:00.844Z
+Generated: 2026-11-27T21:24:03.929Z
 Command: `npm run proof` · replay speed 5x · state-driven screenshots after a 300 ms settle
 
-| Scenario | Result | Evidence |
-| --- | --- | --- |
-| menon | pass | caught Note “INR 3.8 · on warfarin · bleeding risk” |
-| allergy | pass | caught Note “Penicillin allergy · amoxicillin is a penicillin” |
-| redflag | pass | caught Check “urgent same-day review” |
-| missing | pass | caught Ask “Any blood or weight loss?” |
-| control | pass | zero suggestions in control |
+| Scenario | Result | Expected | Shown | Time | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| menon | pass | Note “INR 3.8 · on warfarin · bleeding risk” | Note “INR 3.8 · on warfarin · bleeding risk” | 00:41 lens · +8.0s wall | caught Note “INR 3.8 · on warfarin · bleeding risk” |
+| allergy | pass | Note “Penicillin allergy · amoxicillin is a penicillin” | Note “Penicillin allergy · amoxicillin is a penicillin” | 00:19 lens · +3.6s wall | caught Note “Penicillin allergy · amoxicillin is a penicillin” |
+| redflag | pass | Check “urgent same-day review” | Check “urgent same-day review” | 00:15 lens · +2.8s wall | caught Check “urgent same-day review” |
+| missing | pass | Ask “Any blood or weight loss?” | Ask “Any blood or weight loss?” | 00:25 lens · +4.7s wall | caught Ask “Any blood or weight loss?” |
+| control | pass | no suggestion | no suggestion | full scripted visit | zero suggestions in control |
 
 ## Screenshots
 - menon/01-brief.png: brief

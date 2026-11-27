@@ -38,7 +38,7 @@ link = new Link(
       state = msg.state
       lens.draw(layout(state))
       phone.setState(state)
-      void setMic(state.screen === 'listen' || state.screen === 'basis')
+      void setMic(state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close')
     } else if (msg.type === 'utterance') phone.heard(msg.utterance)
     else if (msg.type === 'outputs') phone.setOutputs(msg.outputs)
     else if (msg.type === 'deliveries') phone.setDeliveries(msg.items)

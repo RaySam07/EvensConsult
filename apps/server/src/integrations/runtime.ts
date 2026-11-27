@@ -38,27 +38,34 @@ export async function refreshIntegrationReads(env: Env, patients: Patient[], fet
   cache.googleActive = googleConnected()
   cache.notionActive = notionConfigured(env)
   if (cache.googleActive) {
+    let googleFailures = 0
     try {
       cache.calendar = await calendarConsults(fetchImpl, env)
     } catch (e) {
+      googleFailures++
       cache.errors.push(`Calendar read: ${e instanceof Error ? e.message : String(e)}`)
     }
     for (const p of patients) {
       try {
         cache.labs[p.id] = await gmailLabs(fetchImpl, env, p.name)
       } catch (e) {
+        googleFailures++
         cache.errors.push(`Gmail read for ${p.id}: ${e instanceof Error ? e.message : String(e)}`)
       }
     }
+    if (googleFailures === patients.length + 1) cache.googleActive = false
   }
   if (cache.notionActive) {
+    let notionFailures = 0
     for (const p of patients) {
       try {
         cache.visits[p.id] = await readNotionLastVisit(fetchImpl, env, p.name)
       } catch (e) {
+        notionFailures++
         cache.errors.push(`Notion read for ${p.id}: ${e instanceof Error ? e.message : String(e)}`)
       }
     }
+    if (notionFailures === patients.length) cache.notionActive = false
   }
   return cache
 }
@@ -118,7 +125,7 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
         page ??= await createNotionVisit(fetchImpl, env, o, p.name)
         mail ??= await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}` }, smtpTransport)
         return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail.mode === 'draft' ? 'Gmail draft' : 'Gmail sent', 'Notion page']), url: page.url }
-      }, () => notionConfigured(env) || mailConfigured(env))
+      }, () => !!(notionConfigured(env) && mailConfigured(env) && clinicEmail(env)))
     })(),
     make('followup', async o => {
       const f = o.followup
@@ -135,7 +142,7 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
     make('letter', async o => {
       const l = o.letter
       if (!l) return { status: 'sent', detail: 'No letter' }
-      const mail = await sendMail(fetchImpl, env, { to: l.to, subject: l.subject, body: l.body }, smtpTransport)
+      const mail = await sendMail(fetchImpl, env, { to: env.PATIENT_EMAIL_OVERRIDE ?? l.to, subject: l.subject, body: l.body }, smtpTransport)
       return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: mail.mode === 'draft' ? 'Gmail draft' : String(mail.mode) }
     }, () => mailConfigured(env)),
     make('orders', async o => {

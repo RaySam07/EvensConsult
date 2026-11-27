@@ -1,0 +1,69 @@
+# Three-minute demo script
+
+Target length: **2:45**. Use large type, no terminal noise, and keep the phone/simulator, `/try` browser page and delivery evidence visible. The demo patients are invented.
+
+## 0:00-0:10 — the moment
+
+**Visual:** freeze on the G2 lens at the Menon warfarin/NSAID Note.
+
+**Narration:** “A patient on warfarin mentions ibuprofen. Consult does not diagnose and does not interrupt with a chatbot. It shows one quiet Note, with proof one swipe away.”
+
+## 0:10-0:25 — why it is trusted
+
+**Action:** swipe down.
+
+**Visual:** `Heard`, `Record`, `Why`, `Source`.
+
+**Narration:** “The doctor can inspect exactly what was heard, which record fact mattered, why it matters and where the rule came from. Safety decisions are deterministic rules — never the language model.”
+
+## 0:25-0:50 — the full consultation loop
+
+**Action:** restart the Menon visit in the simulator. Show brief, listening bullets, correction of a transcript line, memory learning, then end visit.
+
+**Narration:** “The brief is ready before the patient sits down. During the visit, bullets stay minimal. If speech recognition mishears a medicine, one correction rebuilds the consultation state and teaches the doctor's correction memory.”
+
+## 0:50-1:15 — close-screen voice edit
+
+**Action:** on close, say or type “move follow-up to Wednesday morning”, then “add CBC”. Show the close list changing. Do not send yet.
+
+**Narration:** “Even after the close list exists, the doctor can edit it with short gated commands. Commands change the outputs; they never become transcript facts. Nothing leaves before the tap.”
+
+## 1:15-1:40 — one tap and honest delivery
+
+**Action:** tap once. Show `Sending…`, then computed status lines.
+
+**Narration:** “One tap closes the visit into Track 04: the note to Notion and Gmail, the follow-up to Calendar, the patient letter and nurse order through Gmail. The lens reports sent, drafted, demo or failed — it never claims a write that did not happen.”
+
+## 1:40-2:05 — real integration proof or honest fallback
+
+If credentials are available:
+
+**Visual:** split-screen the Notion page, Gmail draft/send view and Calendar event.
+
+**Narration:** “These are the real writes from that same consultation.”
+
+If credentials are not available:
+
+**Visual:** `.local/outbox` files plus `/integrations` showing demo mode.
+
+**Narration:** “The zero-key demo uses explicit demo writes. Real integration paths are implemented and fake-fetch tested; no external account is required for judges to verify the interaction.”
+
+## 2:05-2:25 — measurable engineering proof
+
+**Visual:** proof contact sheet, then the bench table.
+
+**Narration:** “The proof harness drives the official simulator state-by-state: five scenarios, five passing captures. The bench catches four expected safety cases, produces zero control false alarms, fixes sixteen planted mishearings and leaves thirty-four ordinary sentences untouched.”
+
+## 2:25-2:45 — why it wins
+
+**Visual:** `/try` running beside the simulator lens.
+
+**Narration:** “The browser page is not a mockup — it is the same session engine and the same lens layout. Consult is small enough to trust, honest enough to audit, and useful in the minute that matters: before the next patient sits down.”
+
+## Recording checklist
+
+- Start with a clean `.local/` if demo delivery lines should be reset.
+- Use replay speed 1 for the emotional opening; speed 3 for retakes.
+- Keep the `Why` screen visible for at least two seconds.
+- Do not show real patient data, credentials or personal inboxes.
+- If a live integration segment is unavailable, say exactly that; do not imply demo writes are real.

@@ -1,6 +1,7 @@
 // Claude is a writer only: it may rewrite the deterministic SOAP text and translate the letter,
 // but it can never invent medicines, recipients, orders or safety decisions.
 import type { VisitOutputs } from '../../../../packages/protocol/index'
+import { drugs } from '../engine/rules-data'
 import { fetchJson, type FetchLike } from './http'
 
 type Env = Record<string, string | undefined>
@@ -19,7 +20,7 @@ function extractJson(text: string): Written | undefined {
   }
 }
 
-const KNOWN_MEDICINES = ['warfarin', 'coumadin', 'amlodipine', 'norvasc', 'ibuprofen', 'brufen', 'nurofen', 'paracetamol', 'aspirin', 'metformin', 'atorvastatin', 'simvastatin', 'tramadol', 'sertraline', 'clopidogrel', 'diclofenac', 'amoxicillin', 'penicillin']
+const KNOWN_MEDICINES = [...new Set(drugs.flatMap(d => [d.label, ...d.names]).map(x => x.toLowerCase()))]
 
 function medicineGuard(text: string, allowed: string[]) {
   const ok = new Set([...allowed.map(x => x.toLowerCase()), 'not', 'recorded'])
@@ -48,11 +49,12 @@ export async function rewriteOutputs(outputs: VisitOutputs, env: Env, fetchImpl:
     const factualText = `${facts.transcript}\n${JSON.stringify(outputs)}`.toLowerCase()
     const factualMedicines = [...facts.medicines, ...KNOWN_MEDICINES.filter(name => factualText.includes(name))]
     if (!medicineGuard(joined, factualMedicines)) throw new Error('Claude introduced a medicine outside the facts')
+    const translated = typeof written.letterBody === 'string' && written.letterBody.trim() ? written.letterBody : undefined
     return {
       outputs: {
         ...outputs,
         note: { ...outputs.note, soap },
-        letter: outputs.letter ? { ...outputs.letter, language: facts.language, body: written.letterBody ?? outputs.letter.body } : outputs.letter,
+        letter: outputs.letter ? { ...outputs.letter, language: translated ? facts.language : outputs.letter.language, body: translated ?? outputs.letter.body } : outputs.letter,
       },
       detail: 'claude',
     }

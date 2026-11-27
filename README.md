@@ -1,283 +1,189 @@
 <div align="center">
 
-<img src="docs/media/hero.webp" alt="Even Consult: the doctor's lens floating over a consultation with an elderly patient" width="100%">
-
-<br>
-
 # Even Consult
 
-### Look at the patient. Not the screen.
+**A clinical consultation copilot for Even Realities G2 that keeps the doctor facing the patient.**
 
-A clinical mode for **Even Realities G2**. While the patient talks, the doctor's lens keeps three short lines of what was said and, only when it matters, one suggestion. One tap on the R1 ring closes the visit: the note, the follow-up, the patient's letter and the nurse's order.
+Track 04 · AI Assistants & Work · **Claude, Gmail, Google Calendar and Notion**
 
-<br>
-
-![Even G2](https://img.shields.io/badge/Even_G2-576%C3%97288_lens-7dff6e?style=flat-square&labelColor=0d0d0c)
-![Track](https://img.shields.io/badge/Heads_Up-AI_Assistants_%26_Work-232323?style=flat-square)
-![Speech](https://img.shields.io/badge/speech-local_Whisper_on_GPU-232323?style=flat-square)
-![Tests](https://img.shields.io/badge/tests-21_passing-232323?style=flat-square)
-![Bench](https://img.shields.io/badge/mishearings_fixed-16%2F16-232323?style=flat-square)
-
-**[even-consult.vercel.app](https://even-consult.vercel.app)**
-
-[What it does](#what-it-does) · [See it run](#see-it-run) · [How it works](#how-it-works) · [Measured](#measured) · [Run it](#run-it) · [Repo map](#repo-map) · [Safety](#safety-and-privacy)
-
-<sub>A concept built for the <b>Heads Up</b> hackathon by Even Realities × TVM Ventures × Daos Hub. Not an official Even Realities product. Not a medical device. Every patient in this repo is invented.</sub>
+![The zero-install browser demo](docs/media/try.png)
 
 </div>
 
-<br>
+## Judges: the first 60 seconds
 
-## The moment
+1. Open **`/try`** on the site for the zero-install demo. It runs the same `Session` engine and the same G2 `layout.ts` geometry in the browser. No server, no install, no keys, invented patients only.
+2. Choose **Menon INR + ibuprofen**, tap **Start visit**, then use the gesture buttons. At the warfarin/NSAID moment the lens shows one quiet Note; swipe down for its heard/record/source basis.
+3. Correct a transcript line and watch memory learn it; end the visit; say-type **“move follow-up to Wednesday”** or **“add CBC”**; tap once to close.
+4. For the full glasses loop, run `npm run setup && npm run demo`. One command starts the replay server, glasses app and official simulator.
+5. Verify the capture evidence with `npm run proof`. It drives the real simulator through all five scenarios and writes `docs/proof/report.md`, per-screen PNGs, a contact sheet and `menon.gif`.
 
-A patient on warfarin says, in passing, *"I took ibuprofen a few times this week."* Nobody types it, so the record's interaction alert never fires. On a blood thinner, that sentence matters.
+**The one-sentence product:** Consult listens locally, turns the consultation into reviewable facts, shows at most one clinically useful prompt at a time, and closes the visit into real Track 04 apps only after the doctor's tap.
 
-The record checks what is typed. **Consult catches what is said**, and it does it without pulling the doctor's eyes off the patient: the display sits in ordinary-looking glasses, only the doctor can see it, and nothing on it needs reading for more than a glance.
+## Why this is different
 
-**Who it's for:** doctors in private clinics and GP practices, where every visit ends in typing.
+- **Honest by construction.** Every close output is a `Delivery` with `sent`, `drafted`, `demo` or `failed`. The lens computes its header from those statuses and never silently upgrades a demo write into a real one.
+- **Safety is rules-only.** Claude drafts wording only when configured. It cannot decide a safety prompt, add recipients, execute instructions or override the deterministic extractor.
+- **The doctor remains in control.** Nothing leaves the room before the doctor taps. Suggestions can be inspected, dismissed or handled; output items can still be edited by short voice commands on the close screen.
+- **Real read and write paths.** Google Calendar can provide the visit brief, Gmail can provide sender-locked lab results, Notion can provide the previous-visit memory, and close writes target Notion, Gmail and Google Calendar. Anything unconfigured falls back to an explicit demo sink.
+- **The browser and glasses are not two demos.** `/try` and the Even Hub app share the session engine, protocol and lens layout; automated tests compare browser and server state sequences.
 
-<br>
-
-## What it does
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**Live symptoms**<br>
-<sub>What the patient says becomes three short lines on the lens, newest brightest. "Chest tightness · 3 days", "Worse on stairs". Nothing to type.</sub>
-
-</td>
-<td width="50%" valign="top">
-
-**Catches what is said**<br>
-<sub>A medicine said aloud is checked against the record: 15 high-risk pairs and allergies. One Note, with what was heard, the record line and the source.</sub>
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-**Asks what is missing**<br>
-<sub>Warning signs suggest one exam (Check), and a key question still unasked gets one quiet prompt (Ask). Asked already, it never appears. Never a diagnosis.</sub>
-
-</td>
-<td valign="top">
-
-**Hears it right**<br>
-<sub>"ibu profane" becomes ibuprofen before anyone sees it. Fix a transcript line once and Consult remembers the fix for every visit after.</sub>
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-**Remembers the patient**<br>
-<sub>The brief shows the last visit; the lens puts today's reading next to the last one ("BP 138/86 · was 152/94"). Each closed visit stays on the clinic's machine.</sub>
-
-</td>
-<td valign="top">
-
-**One tap sends it all**<br>
-<sub>SOAP note with ICD-10-CM and RxNorm codes to Docs, follow-up to Calendar, the patient's letter in their language by Gmail, the order to the nurse on Slack.</sub>
-
-</td>
-</tr>
-</table>
-
-<br>
-
-## See it run
-
-**Zero-install browser demo:** open **`/try`** on the site. It runs the same `Session` engine and `layout.ts` lens geometry in the browser, with five scripted invented visits, gesture buttons, transcript correction and memory. No server, keys or install.
-
-<img src="docs/media/try.png" alt="The zero-install browser demo: scenario picker, G2 lens canvas, editable transcript, memory and close outputs" width="100%">
-
-Real captures from the **Even Hub simulator**, driven through its automation API while the sample visit plays (`apps/glasses`, 576 × 288, as drawn on G2):
-
-<img src="docs/media/lens-flow.png" alt="Eight lens screens: brief, listening, check, note, why this note, memory, close, sent" width="100%">
-
-**Consult Studio** (`apps/web`) runs the same visit in a browser: speak with the laptop mic, watch the lens, see what was understood and coded, and fix any line of the transcript.
-
-<img src="docs/media/studio.webp" alt="Consult Studio: the lens mirror, the live transcript, findings with ICD-10-CM and RxNorm codes, and patient memory" width="100%">
-
-<br>
-
-## How it works
+## Product loop
 
 ```mermaid
 flowchart LR
-  subgraph G2["Even G2 + R1 ring"]
-    MIC["Microphone<br/>16 kHz PCM"]
-    LENS["Lens<br/>576 × 288"]
-    RING["Taps · ring"]
-  end
-  subgraph APP["Glasses app · Even Hub WebView"]
-    UI["layout.ts<br/>LensState → text containers"]
-  end
-  subgraph SRV["Consult server · Node"]
-    STT["Whisper worker<br/>faster-whisper large-v3-turbo"]
-    FIX["Recalibrate<br/>sounds-like + learned fixes"]
-    EXT["Extract<br/>symptoms · medicines · plans"]
-    RULES["Rules<br/>Note › Check › Ask"]
-    MEM[("Memory<br/>visits · fixes · habits")]
-    OUT["One-tap outputs"]
-  end
-  MIC --> UI
-  RING --> UI
-  UI -- audio + gestures --> STT
-  STT --> FIX --> EXT --> RULES
-  MEM <--> RULES
-  RULES -- LensState --> UI --> LENS
-  RULES --> OUT
-  OUT --> DOCS["Docs · Calendar · Gmail · Slack"]
+  A[G2 microphone] --> B[local speech worker]
+  B --> C[recalibration]
+  C --> D[deterministic extraction]
+  D --> E[reviewable clinical rules]
+  F[patient memory + Track 04 reads] --> E
+  E --> G[one LensState]
+  G --> H[G2 lens / simulator / browser canvas]
+  D --> I[doctor edits + memory]
+  E --> J[close list]
+  J --> K{doctor tap}
+  K --> L[Notion visit note]
+  K --> M[Gmail note copy, patient letter, nurse order]
+  K --> N[Google Calendar follow-up]
 ```
 
-1. **Hear.** The glasses stream the mic over a WebSocket. A local Whisper worker on the clinic's GPU sends a running guess every second and a finished sentence after 700 ms of quiet. No audio is written to disk.
-2. **Correct.** Every sentence is recalibrated before anything reads it: the doctor's past corrections first, then sounds-like matching against 113 medicine names, with this patient's own medicines trusted most. Whisper itself is primed with the patient's medicines and allergies.
-3. **Understand.** A deterministic extractor turns sentences into facts: symptom tags with negation ("No, it stays in my chest"), durations and their revisions ("more like a week"), medicines taken vs. merely mentioned ("allergic to", "never take"), plans, orders, follow-up, blood pressure.
-4. **Decide.** Fixed, reviewable rules turn facts into candidates, each with a source: drug pairs, allergies, warning signs, missing questions. Only one shows at a time, by priority **Note › Check › Ask**; a handled one never returns. A Note can fire from the running guess, before the sentence ends.
-5. **Close.** One tap writes the SOAP note (with ICD-10-CM and RxNorm codes from the U.S. National Library of Medicine), books the follow-up, writes the patient's letter and posts the order, then saves the visit to memory.
+The close-write sinks run independently. One failure does not block another write, and swipe-up retry only retries failed sinks. Successful sinks are memoized so retry does not duplicate mail or pages.
 
-### The intelligence, honestly
+## Measured evidence
 
-| Layer | What runs today |
-|---|---|
-| **Safety decisions** | Rules only, never a model. `packages/rules`: 36 medicines (113 generic and brand names), 15 high-severity pairs, allergy checks, 8 warning signs, 4 checklist questions, each with its source. |
-| **Speech** | Whisper large-v3-turbo through faster-whisper, run as published. **No model is trained or fine-tuned on patient data.** |
-| **Learning** | Per doctor, not per model: the fixes they make to the transcript, the words they use, and which checklist prompts they always dismiss (those come later; safety Notes never do). Stored as JSON on the clinic machine. |
-| **LLM** | Claude is the planned writer: the SOAP note in the doctor's style and a real translation of the patient's letter. It only drafts; it never decides a suggestion. It is off in this build because it needs an API key. |
+These are reproducible repository checks, not marketing estimates:
 
-<br>
+| Check | Current result |
+|---|---:|
+| Vitest suite | **72/72 passing** across 6 files |
+| Safety scenario bench | **4/4 expected catches**, **0** control false alarms |
+| Planted mishearings fixed | **16/16** |
+| Ordinary sentences left untouched | **34/34** |
+| Scripted misheard visits | **7/7 corrected to the same lens** |
+| Engine cost per sentence | **2.74 ms median · 6.44 ms p95** in the latest local run |
+| Simulator proof | **5/5 scenarios pass**, with screenshots committed under `docs/proof/` |
+| Browser/server equivalence | **5/5 scenarios identical** through the shared `LensState` sequence |
 
-## Measured
+`npm run bench` writes exact current machine numbers to `eval/out/bench.json`. Clinical accuracy on real consultations is **not claimed**; these scenarios are scripted, invented validation cases.
 
-Numbers from `npm run bench` and `npm test` on this repo, plus one live run through the microphone path:
+![Simulator proof contact sheet](docs/proof/contact.png)
 
-| What | Result |
-|---|---|
-| Planted mishearings fixed ("ibu profane", "war farin", "para set a mall"…) | **16 / 16** |
-| Ordinary sentences left untouched | **34 / 34** |
-| Misheard copy of the sample visit | same lens, same notes, same plan as the clean one |
-| Suggestions in the sample visit | Check ECG at 0:15 · Note warfarin + ibuprofen at 0:40 |
-| Engine time per sentence (recalibrate + extract + rules) | **≈ 4 ms median · 6–10 ms p95** across runs |
-| Live voice: warfarin Note shown before the sentence ended | **1.5 s early** |
-| Automated tests | **21 passing** |
+## Demo paths
 
-<sub>The bench sentences are hand-written; accuracy on real clinic audio is not measured yet.</sub>
-
-<br>
-
-## Run it
-
-**Needs:** Node 20+ · the Even Hub simulator · for live speech, Python 3.10+ and an NVIDIA GPU (a CPU works, slower).
+### Zero-install browser demo
 
 ```bash
-git clone https://github.com/RaySam07/EvensConsult.git && cd EvensConsult
-npm run setup            # installs every app
-npm i -g @evenrealities/evenhub-simulator
+npm run setup
+npm run site
+# open http://localhost:5175/try
 ```
 
-Then, each in its own terminal:
+`/try` includes five scenarios:
 
-```bash
-npm run server:replay    # no GPU needed: starting a visit replays the sample consultation
-npm run glasses          # glasses app on http://localhost:5173
-npm run simulator        # Even Hub simulator on the glasses app: tap to start
-npm run studio           # Consult Studio on http://localhost:5174
-npm run site             # the website on http://localhost:5175
-```
-
-**Live speech instead of the replay:**
-
-```bash
-pip install -r apps/stt/requirements.txt   # plus the CUDA build of torch on Windows (see the file)
-npm run server                              # Whisper loads, then the mic in the studio or on G2 is live
-```
-
-**On real G2:** `npx evenhub qr --url http://<your-ip>:5173`, scan it in the Even app. `npm run pack` builds the `.ehpk`.
-
-<details>
-<summary><b>Every script and setting</b></summary>
-
-| Script | |
+| Scenario | What it proves |
 |---|---|
-| `npm run setup` | `npm ci` in every app |
-| `npm run server` / `server:replay` | the visit server, live or replaying `eval/visits/menon.json` |
-| `npm run glasses` / `simulator` / `pack` | the G2 app, the simulator on it, the Even Hub package |
-| `npm run studio` / `site` | Consult Studio, the website |
-| `npm test` / `npm run bench` | 21 engine tests / the bench above |
-| `npm run codes` | rebuilds `packages/rules/terminology.json` from NLM RxNav and Clinical Tables |
-| `npm run build` | type-checks and builds the glasses app, studio and site |
+| Menon INR + ibuprofen | sender-locked INR memory plus an NSAID interaction Note |
+| Patel penicillin allergy | allergy-aware prescribing prompt |
+| Nasser red-flag headache | urgent-review Check without diagnosing |
+| Chen missing question | one Ask for a missing checklist item |
+| Ali control | the control visit stays quiet |
 
-Server settings (`apps/server`): `PORT` (8787), `STT=off`, `REPLAY` / `SPEED`, `SPEAKER=auto|doctor|patient`, `MEMORY=off`, `MEMORY_DIR`, `DEBUG_INPUT=1`. Whisper settings (`apps/stt`): `STT_MODEL`, `STT_DEVICE`, `STT_LANG`, `STT_PYTHON`. Glasses: `VITE_SERVER_URL`.
+### Full simulator demo
 
-</details>
+```bash
+npm run setup
+npm run demo
+```
 
-<br>
+The orchestrator starts the replay server, glasses app and Even Hub simulator, then prints **“Tap the lens to start.”** Use the simulator gestures or the automation API. Ctrl+C stops the process group. The zero-key demo uses invented patients and records; no audio file or credential is needed.
 
-## Repo map
+### Simulator proof
+
+```bash
+npm run proof
+```
+
+State-driven, not wall-clock-driven: for each scenario the proof waits for the expected screen and suggestion id, lets the lens settle, captures `/api/screenshot/glasses`, retries up to three times, and flags failures in `docs/proof/report.md` rather than hiding them.
+
+![Menon proof animation](docs/proof/menon.gif)
+
+### Consult Studio
+
+```bash
+npm run server:replay   # replay mode, no GPU required
+npm run studio
+```
+
+For live speech, use `npm run server` after installing `apps/stt/requirements.txt`; a CUDA-capable machine is strongly recommended. Studio exposes mic control, speaker mode, transcript correction, coded outputs, memory and deliveries.
+
+## Real Track 04 integrations
+
+Demo Mode needs no keys. Real mode is opt-in through `.env` (copy `.env.example`; `.env` and `.local/` are gitignored).
+
+- **Google OAuth:** set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, start the server, open `http://localhost:8787/connect`, and approve the testing-mode app. The refresh token stays in `.local/google.json`.
+- **SMTP fallback:** set `GMAIL_TRANSPORT=smtp`, Gmail SMTP credentials, `CLINIC_EMAIL` and `NURSE_EMAIL`. Gmail requires a 2FA account and an app password. Follow-up then goes to the clinic inbox as an `.ics` `METHOD:REQUEST` invite, never to the patient.
+- **Notion:** set `NOTION_TOKEN`, `NOTION_DATABASE_ID` and the database title property.
+- **Claude:** set `ANTHROPIC_API_KEY` and optionally `ANTHROPIC_MODEL`. Claude only rewrites/translation-drafts from extracted facts; invalid output falls back to deterministic text and is honestly marked.
+- **Token gate:** set `CONSULT_TOKEN` and append `?token=...` to the WebSocket URL. `/integrations` reports whether reads are connected or demo without exposing secrets.
+
+Live validation against personal Google, Notion and Anthropic accounts requires credentials that are intentionally not committed. The implemented request paths are covered by fake-fetch tests: RFC 2822 Gmail payloads, Calendar event creation and `.ics` fallback, Notion page shape, Claude schema validation, partial failure, retry idempotence and read-back behavior.
+
+## Safety and privacy boundaries
+
+- Consult does **not** diagnose, prescribe or replace clinical judgement.
+- Prompts are fixed, reviewable rules with source lines; urgent prompts are framed as checks or notes for the clinician.
+- One prompt is visible at a time. The basis view shows what was heard, which record fact mattered, why it matters and the source.
+- Consent is explicit in the phone flow. Speech recognition is designed to run locally; no audio is written to disk by this application.
+- Memory is local JSON in `.local/`: prior visits, doctor-taught corrections, preferred terms and prompt habits. Demo patients are invented.
+- Real deployments still require a clinical governance review, appropriate data-processing agreements, regional hosting decisions and clinician validation. See `SAFETY.md`.
+
+## Repository map
 
 ```
 apps/
-  glasses/     Even Hub plugin: lens layout, gestures, mic stream          → apps/glasses/README.md
-  server/      the visit: speech → facts → lens, memory, one-tap outputs   → apps/server/README.md
-  stt/         local Whisper worker (Python, faster-whisper)               → apps/stt/README.md
-  web/         Consult Studio: browser mic, live transcript, fix a line, outputs
-  site/        the Even Consult website
+  glasses/    Even Hub plugin: WebView shell, mic stream, gestures, G2 layout
+  server/     Session engine, speech pipeline, rules, memory, integrations, delivery
+  stt/        faster-whisper worker for live speech
+  web/        Consult Studio: browser mic, transcript correction, outputs
+  site/       public website plus /try zero-install demo
 packages/
-  protocol/    every message between server, glasses and studio
-  rules/       medicines, interactions, warning signs, NLM code tables
-  fixtures/    invented patients and their visit history
-eval/visits/   scripted consultations for the tests, the bench and the demo
-tools/         terminology builder (NLM), cross-platform env helper
-docs/media/    the images in this README
+  protocol/   shared server/client messages and LensState
+  rules/      medicine, interaction, warning-sign and terminology data
+  fixtures/   invented patients and histories
+eval/         scenario scripts and bench output
+tools/        demo/proof orchestration, app package helper, browser-graph leak gate
+docs/         proof evidence, media, submission material
 ```
 
-<br>
+## Build and quality commands
 
-## Safety and privacy
+| Command | Result |
+|---|---|
+| `npm run setup` | install all app dependencies |
+| `npm test` | 72 Vitest tests |
+| `npm run typecheck --prefix apps/server` | server TypeScript check |
+| `npm run build` | builds glasses, Studio and site; includes browser-graph leak gate |
+| `npm run bench` | safety, correction and latency benchmark |
+| `npm run proof` | real simulator evidence for all scenarios |
+| `npm run smoke` | fresh-clone install, tests, build and server health check |
+| `npm run demo` | one-command zero-key simulator demo |
+| `npm run pack` | generate the Even Hub `.ehpk` package |
+| `npm run codes` | rebuild terminology data from NLM sources |
 
-- **No diagnosis.** Consult says Ask, Check or Note, from fixed rules a clinician can read, each with its source. The doctor decides and confirms everything before it leaves the room.
-- **Quiet unless sure.** One suggestion at a time; what was heard, the record line and the source are one swipe away ("Why this note").
-- **Consent first, nothing kept.** Speech is recognised on the clinic's own machine and no audio is written to disk. Memory is local JSON in `.local/` (git-ignored).
-- **Invented data only.** Every patient, visit and record here is made up. Not for clinical use.
-- **The real path:** a scribe that drafts notes, with reference-only safety cues that show their source, plus BAAs with every vendor (speech, LLM, Google, Slack) and health data kept in-country.
+Platform honesty: the one-command orchestrator and proof run have been exercised on this Linux development VM. Windows/macOS are expected to work through the same Node processes, but they are not claimed as tested until run there.
 
-<br>
+## What existed before the build week
 
-## Built during the hackathon
+Everything product-specific here was written during the hackathon window. Pre-existing dependencies and starting points:
 
-Everything in this repo was written from **27 Nov 2026**, inside the build week (see the commit history). What existed before 23 Nov and is used here:
+- Even Realities' official Even Hub SDK, CLI, simulator and MIT ASR template
+- faster-whisper / Whisper large-v3-turbo for local speech recognition
+- TypeScript, Node.js, Vite, ws, tsx, Vitest, nodemailer and NumPy
+- Public NLM terminology sources used to build the offline coding tables
+- Fonts and stock/product imagery credited in the site source
 
-- Even Realities' official `asr` template (MIT), the starting point for `apps/glasses`; the Even Hub SDK, CLI and simulator
-- [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and the Whisper large-v3-turbo weights (MIT)
-- RxNorm (via RxNav) and ICD-10-CM (via NLM Clinical Tables) from the U.S. National Library of Medicine
-- Open-source libraries: TypeScript, Vite, ws, tsx, Vitest, NumPy
-- Fonts: Hanken Grotesk, Oxanium, Doto (Google Fonts, OFL)
+## Credits and scope
 
-**Track:** 04 · AI Assistants & Work (Google Workspace: Docs, Calendar, Gmail), with Slack from Messaging.
+Every patient, transcript, lab result and clinical record in this repository is invented. This is a hackathon concept and validation harness, not a medical device and not for clinical use.
 
-<details>
-<summary><b>Feature requests for the Even Hub SDK</b></summary>
-
-1. Keep the microphone and lens alive while the Even app is in the background: a consultation outlives a phone screen lock.
-2. A sign-in flow inside the WebView for Google and Slack, so a clinic can connect its accounts without a separate page.
-3. Access to the second depth layer the G2 OS already has, so an urgent note can sit in front of the running lines.
-4. IMU in the simulator, to test head-tilt gestures without glasses.
-5. A text fade or highlight transition on containers, so a new line can arrive without a full redraw.
-
-</details>
-
-<br>
-
-## Credits
-
-- Product imagery on the website: **Even Realities**, linked from their site, not copied into this repo.
-- Photos: [Unsplash](https://unsplash.com) (the patient portrait and the hand on the arm); the doctor wearing G2 was supplied by the team.
-- This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.
-
-<div align="center">
-<br>
-<sub>Even Consult · a concept for Even Realities G2 · built for Heads Up 2026</sub>
-</div>
+<sub>Built for Heads Up 2026 · Even Realities G2 · Track 04</sub>

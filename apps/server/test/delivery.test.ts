@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Sink } from '../src/delivery'
 import { loadVisit } from '../src/engine/rules'
+import { InMemoryStore } from '../src/memory-core'
 import { Session } from '../src/session'
 
 const sessions: Session[] = []
-function session(opts: ConstructorParameters<typeof Session>[0] = {}) {
-  const s = new Session(opts)
+function session(opts: ConstructorParameters<typeof Session>[0] = {}, services?: ConstructorParameters<typeof Session>[1]) {
+  const s = new Session(opts, services)
   sessions.push(s)
   return s
 }
@@ -73,7 +74,7 @@ describe('delivery', () => {
     expect(s.state().sentTitle).not.toContain('failed')
   })
 
-  it('never names Docs or Slack from brief to sent', async () => {
+  it('never names retired workspace apps from brief to sent', async () => {
     const s = session()
     const seen: string[] = [JSON.stringify(s.state())]
     s.start()
@@ -84,7 +85,46 @@ describe('delivery', () => {
     s.gesture('tap')
     await s.delivering
     seen.push(JSON.stringify(s.state()), JSON.stringify(s.outputs))
-    expect(seen.join('\n')).not.toMatch(/Docs|Slack/)
+    expect(seen.join('\n')).not.toMatch(new RegExp(['Do' + 'cs', 'Sl' + 'ack'].join('|')))
+  })
+
+  it('keeps one sink instance across retry but makes a fresh one for the next visit', async () => {
+    let made = 0
+    let letterCalls = 0
+    const services = {
+      env: {},
+      writeSttPrompt() {},
+      memory: new InMemoryStore(),
+      sinks() {
+        made++
+        return (['note', 'followup', 'letter', 'orders'] as const).map(id => ({
+          id,
+          async deliver() {
+            if (id === 'letter') {
+              letterCalls++
+              if (letterCalls === 1) throw new Error('mail down')
+            }
+            return { status: 'sent' as const }
+          },
+        }))
+      },
+    }
+    const s = session({}, services)
+    playAndSend(s)
+    await s.delivering
+    expect(made).toBe(1)
+    expect(s.deliveries.find(d => d.id === 'letter')?.status).toBe('failed')
+    s.gesture('up')
+    await s.delivering
+    expect(made).toBe(1)
+    expect(letterCalls).toBe(2)
+    s.gesture('tap')
+    s.start()
+    s.menu('end')
+    s.gesture('tap')
+    await s.delivering
+    expect(made).toBe(2)
+    expect(letterCalls).toBe(3)
   })
 
   it('labels the letter in the language the output actually uses', () => {

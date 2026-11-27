@@ -35,6 +35,7 @@ const env = {
   CLINIC_TZ: 'Asia/Dubai',
   CLINIC_EMAIL: 'clinic@example.com',
   NURSE_EMAIL: 'nurse@example.com',
+  PATIENT_EMAIL_OVERRIDE: 'patient.demo@example.com',
   NOTION_TOKEN: 'notion-token',
   NOTION_DATABASE_ID: 'database-id',
   LAB_SENDER: 'results@citylab.example',
@@ -68,6 +69,13 @@ describe('integration request shapes', () => {
     const ics = buildIcs('Follow-up · R. Menon', 'Tuesday morning', env)
     expect(ics).toContain('METHOD:REQUEST')
     expect(ics).toContain('DTSTART;TZID=Asia/Dubai:')
+  })
+
+  it('resolves relative follow-ups in the clinic timezone, not the server timezone', () => {
+    const edge = new Date('2026-11-27T23:30:00Z') // already 28 Nov in Asia/Dubai
+    expect(resolveFollowup('Tomorrow morning', edge, 'Asia/Dubai').start.dateTime).toBe('2026-11-29T09:00:00')
+    expect(resolveFollowup('Next week', edge, 'Asia/Dubai').start.dateTime).toBe('2026-12-05T09:00:00')
+    expect(resolveFollowup('In two weeks', edge, 'Asia/Dubai').start.dateTime).toBe('2026-12-12T09:00:00')
   })
 
   it('posts a Calendar event with the resolved start and timezone', async () => {
@@ -188,7 +196,7 @@ describe('real delivery sinks with fake fetch', () => {
     const results = [] as unknown[]
     for (const sink of sinks) results.push(await sink.deliver(outputs(), patients[0]))
     expect(results.map(r => (r as { status: string }).status)).toEqual(['sent', 'sent', 'sent', 'sent'])
-    expect(mail.map(m => m.to)).toEqual(['clinic@example.com', 'clinic@example.com', 'patient@example.com', 'nurse@example.com'])
+    expect(mail.map(m => m.to)).toEqual(['clinic@example.com', 'clinic@example.com', 'patient.demo@example.com', 'nurse@example.com'])
     expect(mail[1].attachments?.[0].content).toContain('METHOD:REQUEST')
     expect(mail[1].attachments?.[0].content).toContain('DTSTART;TZID=Asia/Dubai:')
   })
@@ -234,13 +242,24 @@ describe('Claude writer guard', () => {
     const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
     expect(r.detail).toBe('claude')
     expect(r.outputs.letter?.body).toBe('हिंदी पत्र')
+    expect(r.outputs.letter?.language).toBe('Hindi')
+  })
+
+  it('keeps the letter language honest when Claude rewrites but does not translate', async () => {
+    const o = outputs()
+    const fake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.', a: 'Doctor assessment pending.', p: 'Stop ibuprofen; ECG today.' } }) }] })
+    const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
+    expect(r.detail).toBe('claude')
+    expect(r.outputs.letter?.language).toBe('English')
   })
 
   it('falls back deterministically when Claude introduces an unfounded medicine', async () => {
     const o = outputs()
-    const fake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Take amoxicillin.', o: '', a: '', p: '' }, letterBody: 'x' }) }] })
-    const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'chest tightness', medicines: ['Warfarin'], language: 'Hindi' })
-    expect(r.detail).toBe('deterministic')
-    expect(r.outputs).toBe(o)
+    for (const medicine of ['amoxicillin', 'apixaban']) {
+      const fake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: `Take ${medicine}.`, o: '', a: '', p: '' }, letterBody: 'x' }) }] })
+      const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'chest tightness', medicines: ['Warfarin'], language: 'Hindi' })
+      expect(r.detail).toBe('deterministic')
+      expect(r.outputs).toBe(o)
+    }
   })
 })

@@ -85,6 +85,7 @@ describe('voice edits on the close screen', () => {
       s.menu('end')
       vi.advanceTimersByTime(120000)
       expect(s.utterances).toEqual([])
+      expect(s.listening).toBe(true)
       s.hear('doctor', 'Add CBC', 1)
       expect(s.state().close?.find(i => i.id === 'orders')?.label).toBe('CBC order')
     } finally {

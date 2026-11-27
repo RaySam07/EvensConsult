@@ -1,3 +1,5 @@
+import './env'
+import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { ClientMsg, LiveInfo, ServerMsg } from '../../../packages/protocol/index'
@@ -61,37 +63,77 @@ const stt = STT_ON
     })
   : undefined
 
+const configuredOrigins = (process.env.CONSULT_ORIGINS ?? 'http://localhost:5173,http://localhost:5174,http://localhost:5175').split(',').map(x => x.trim()).filter(Boolean)
+
+function authorized(url: URL) {
+  return !process.env.CONSULT_TOKEN || url.searchParams.get('token') === process.env.CONSULT_TOKEN
+}
+
+function localRequest(req: import('node:http').IncomingMessage) {
+  const remote = req.socket.remoteAddress ?? ''
+  return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1'
+}
+
+let pendingOAuthState: string | undefined
+
 const http = createServer(async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  if (req.url === '/health') {
-    res.writeHead(200, { 'content-type': 'text/plain' }).end('ok')
+  const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
+  const origin = req.headers.origin
+  if (!process.env.CONSULT_TOKEN) res.setHeader('Access-Control-Allow-Origin', '*')
+  else if (origin && configuredOrigins.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin)
+  if (url.pathname === '/health') {
+    const reads = integrationReads()
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
+      ok: true,
+      stt: info().stt,
+      replay: info().replay,
+      integrations: {
+        google: reads.googleActive ? 'connected' : 'demo',
+        notion: reads.notionActive ? 'connected' : 'demo',
+        claude: process.env.ANTHROPIC_API_KEY ? 'configured' : 'demo',
+      },
+    }))
     return
   }
-  if (req.url === '/state') {
+  if ((url.pathname === '/state' || url.pathname === '/outputs' || url.pathname === '/deliveries') && !authorized(url)) {
+    res.writeHead(401, { 'content-type': 'text/plain' }).end('token required')
+    return
+  }
+  if (url.pathname === '/state') {
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ state: session.state(), live: info(), coded: session.coded }))
     return
   }
-  if (req.url === '/outputs') {
+  if (url.pathname === '/outputs') {
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(session.outputs ?? null))
     return
   }
-  if (req.url === '/deliveries') {
+  if (url.pathname === '/deliveries') {
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(session.deliveries))
     return
   }
-  const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
   if (url.pathname === '/connect') {
+    if (!localRequest(req)) {
+      res.writeHead(403, { 'content-type': 'text/plain' }).end('Google connect is only available on localhost')
+      return
+    }
     if (!googleOAuthConfigured(process.env)) {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env; demo mode works without them.')
       return
     }
-    res.writeHead(302, { location: googleAuthUrl(process.env, oauthRedirectUri(process.env)) }).end()
+    pendingOAuthState = randomUUID()
+    res.writeHead(302, { location: googleAuthUrl(process.env, oauthRedirectUri(process.env), pendingOAuthState) }).end()
     return
   }
   if (url.pathname === '/oauth/callback') {
+    if (!localRequest(req)) {
+      res.writeHead(403, { 'content-type': 'text/plain' }).end('OAuth callback is only available on localhost')
+      return
+    }
     try {
       const code = url.searchParams.get('code')
       if (!code) throw new Error('missing code')
+      if (!pendingOAuthState || url.searchParams.get('state') !== pendingOAuthState) throw new Error('invalid OAuth state')
+      pendingOAuthState = undefined
       await exchangeGoogleCode(fetch, process.env, code, oauthRedirectUri(process.env))
       await refreshIntegrationReads(process.env, patients, fetch)
       res.writeHead(200, { 'content-type': 'text/plain' }).end('Google connected. You can close this tab.')
