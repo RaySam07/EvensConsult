@@ -54,7 +54,7 @@ export class Phone {
   private root: HTMLElement
   private pill: HTMLElement
   private main: HTMLElement
-  private consented = false
+  private consentState: 'ask' | 'yes' | 'no' = 'ask'
   private state?: LensState
   private talk: Utterance[] = []
   private outputs?: VisitOutputs
@@ -84,7 +84,7 @@ export class Phone {
       this.talk = []
       this.outputs = undefined
       this.deliveries = []
-      this.consented = false
+      this.consentState = 'ask'
     }
     this.state = s
     this.connected(true)
@@ -119,7 +119,16 @@ export class Phone {
 
   private renderConsent(s: LensState) {
     const name = s.brief?.name ?? 'Your patient'
-    if (!this.consented) {
+    if (this.consentState === 'no') {
+      this.main.replaceChildren(
+        el('div', { cls: 'label', textContent: 'Consent declined' }),
+        el('h1', { textContent: 'No problem.' }),
+        el('p', { cls: 'lead', textContent: 'Consult stays off for this visit. You can talk with your doctor normally, and you can change your mind before the visit starts.' }),
+        el('div', { cls: 'btns' }, el('button', { cls: 'fill', type: 'button', textContent: 'Ask me again', onclick: () => { this.consentState = 'ask'; this.render() } })),
+      )
+      return
+    }
+    if (this.consentState === 'ask') {
       this.main.replaceChildren(
         el('div', { cls: 'label', textContent: `Next patient · ${name}` }),
         el('h1', { textContent: 'Can your doctor use Consult today?' }),
@@ -154,7 +163,7 @@ export class Phone {
 
   private consent(ok: boolean) {
     this.send({ type: 'consent', ok })
-    this.consented = ok
+    this.consentState = ok ? 'yes' : 'no'
     this.render()
   }
 
