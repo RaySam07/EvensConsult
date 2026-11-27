@@ -108,19 +108,20 @@ const http = createServer(async (req, res) => {
   res.writeHead(404).end()
 })
 
-const wss = new WebSocketServer({ server: http, path: '/ws' })
+const wss = new WebSocketServer({
+  server: http,
+  path: '/ws',
+  verifyClient: (info, cb) => {
+    if (!process.env.CONSULT_TOKEN) return cb(true)
+    const url = new URL(info.req.url ?? '/', `http://${info.req.headers.host ?? 'localhost'}`)
+    cb(url.searchParams.get('token') === process.env.CONSULT_TOKEN, 401, 'token required')
+  },
+})
 
 // One microphone at a time: the studio page wins over the glasses while its mic is on.
 let studioMicUntil = 0
 
-wss.on('connection', (ws: WebSocket, req) => {
-  if (process.env.CONSULT_TOKEN) {
-    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
-    if (url.searchParams.get('token') !== process.env.CONSULT_TOKEN) {
-      ws.close(4401, 'token required')
-      return
-    }
-  }
+wss.on('connection', (ws: WebSocket) => {
   let role: 'glasses' | 'viewer' | 'studio' = 'viewer'
   clients.add(ws)
   ws.send(JSON.stringify({ type: 'live', info: info() } satisfies ServerMsg))
