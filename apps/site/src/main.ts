@@ -1,5 +1,12 @@
 // Even Consult site. No scroll-jacking: native scroll, one calm fade per section, and the motion lives
 // on the lens (bullets writing, the note box drawing, the visit clock counting) and inside the footage.
+import '@fontsource/hanken-grotesk/200.css'
+import '@fontsource/hanken-grotesk/300.css'
+import '@fontsource/hanken-grotesk/400.css'
+import '@fontsource/noto-sans-devanagari/400.css'
+import '@fontsource/oxanium/300.css'
+import '@fontsource/oxanium/400.css'
+import '@fontsource/doto/700.css'
 import './style.css'
 import { VISIT, clock, type Line } from './visit'
 

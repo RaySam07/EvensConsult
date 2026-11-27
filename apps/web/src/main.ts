@@ -1,5 +1,11 @@
 // Consult Studio: the working dashboard. Speak to Consult in the browser, watch the G2 lens,
 // see what was heard, how it was coded, and what one tap wrote.
+import '@fontsource/hanken-grotesk/300.css'
+import '@fontsource/hanken-grotesk/400.css'
+import '@fontsource/hanken-grotesk/500.css'
+import '@fontsource/oxanium/300.css'
+import '@fontsource/oxanium/400.css'
+import '@fontsource/doto/700.css'
 import './style.css'
 import type { ClientMsg, Coded, Delivery, LensState, LiveInfo, MemoryView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
