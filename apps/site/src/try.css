@@ -604,6 +604,52 @@
   gap: 0.55rem;
 }
 
+
+.output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.preview-badge {
+  border: 1px solid rgba(255, 211, 138, 0.42);
+  border-radius: 999px;
+  color: var(--amber);
+  padding: 0.18rem 0.42rem;
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.soap-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.34rem 0.55rem;
+  margin: 0.45rem 0 0;
+}
+
+.soap-grid dt {
+  color: var(--green);
+  font-weight: 900;
+}
+
+.soap-grid dd {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.letter-meta {
+  font-size: 0.76rem;
+}
+
+.output-card ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.05rem;
+  color: var(--muted);
+}
+
 .output-card pre {
   white-space: pre-wrap;
   margin: 0.45rem 0 0;

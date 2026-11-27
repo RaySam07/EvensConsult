@@ -218,10 +218,11 @@ function renderOutputs() {
   const deliveryRows = deliveries
     .map(d => `<div class="delivery-line"><span>${esc(d.label)} · ${esc(d.apps)}</span><b>${esc(d.status)}</b></div>`)
     .join('')
-  outputsBox.innerHTML = `<div class="output-card"><b>${outputs.preview ? 'Preview · ' : ''}${esc(outputs.note.title)}</b><pre>S  ${esc(soap.s)}\nO  ${esc(soap.o)}\nA  ${esc(soap.a)}\nP  ${esc(soap.p)}</pre></div>
+  const previewBadge = outputs.preview ? '<span class="preview-badge">Preview · nothing sent</span>' : ''
+  outputsBox.innerHTML = `<div class="output-card"><div class="output-head"><b>${esc(outputs.note.title)}</b>${previewBadge}</div><dl class="soap-grid"><dt>S</dt><dd>${esc(soap.s)}</dd><dt>O</dt><dd>${esc(soap.o)}</dd><dt>A</dt><dd>${esc(soap.a)}</dd><dt>P</dt><dd>${esc(soap.p)}</dd></dl></div>
     ${outputs.followup ? `<div class="output-card"><b>Follow-up</b><p>${esc(outputs.followup.when)}</p></div>` : ''}
-    ${outputs.letter ? `<div class="output-card"><b>Letter in ${esc(outputs.letter.language)}</b><pre>${esc(outputs.letter.body)}</pre></div>` : ''}
-    ${outputs.orders.length ? `<div class="output-card"><b>Orders</b><p>${outputs.orders.map(esc).join(' · ')}</p></div>` : ''}
+    ${outputs.letter ? `<div class="output-card"><b>Letter in ${esc(outputs.letter.language)}</b><p class="letter-meta">To ${esc(outputs.letter.to)} · ${esc(outputs.letter.subject)}</p><pre>${esc(outputs.letter.body)}</pre></div>` : ''}
+    ${outputs.orders.length ? `<div class="output-card"><b>Orders</b><ul>${outputs.orders.map(order => `<li>${esc(order)}</li>`).join('')}</ul></div>` : ''}
     <div class="output-card"><b>Delivery state</b>${deliveryRows || '<p>No delivery rows yet.</p>'}</div>`
 }
 
