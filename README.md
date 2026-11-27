@@ -177,6 +177,7 @@ docs/         proof evidence, media, submission material
 | `npm run verify` | tests, build, bench and fresh-clone smoke in one chain |
 | `npm run verify:all` | `verify` plus official-simulator proof and `.ehpk` packing |
 | `npm run demo` | one-command zero-key simulator demo |
+| `npm run submission` | write `dist/EvenConsult-hackathon-submission.zip` from committed files plus the generated `.ehpk` |
 | `npm run pack` | generate the Even Hub `.ehpk` package |
 | `npm run codes` | rebuild terminology data from NLM sources |
 
