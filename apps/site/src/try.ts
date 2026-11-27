@@ -229,6 +229,7 @@ function renderOutputs() {
 function receive(msg: ServerMsg) {
   if (msg.type === 'state') {
     lensScreen = msg.state.screen
+    ;(window as unknown as { __consultState?: typeof msg.state }).__consultState = msg.state
     drawLens(msg.state)
     closeCommand.hidden = msg.state.screen !== 'close'
     if (msg.state.screen === 'brief') {

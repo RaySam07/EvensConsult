@@ -119,6 +119,16 @@ async function captureLoop() {
   captureStopped = Date.now()
 }
 
+
+async function waitFor(expression, timeoutMs, label) {
+  const started = Date.now()
+  while (Date.now() - started < timeoutMs) {
+    if (await evaluate(expression)) return
+    await sleep(150)
+  }
+  throw new Error(`Timed out waiting for ${label}`)
+}
+
 async function caption(text, ms) {
   await evaluate(`window.__consultCaption && (window.__consultCaption(${JSON.stringify(text)}), true)`)
   await sleep(ms)
@@ -157,8 +167,11 @@ try {
   await caption('The brief is already on the lens before the patient sits down.', 3400)
   await click('[data-gesture="tap"]')
   await caption('One tap starts the visit. Speech becomes short, reviewable bullets.', 6900)
-  await caption('When a medicine risk matters, one quiet Note appears — never a diagnosis.', 7200)
+  await caption('When a medicine risk matters, one quiet Note appears — never a diagnosis.', 1000)
+  await waitFor(`window.__consultState?.suggestion?.id?.startsWith('lab-inr')`, 16000, 'the warfarin/NSAID Note')
+  await sleep(350)
   await click('[data-gesture="down"]')
+  await waitFor(`window.__consultState?.screen === 'basis'`, 2500, 'the basis screen')
   await caption('Swipe down: what was heard, which record fact mattered, why, and the source.', 4300)
   await click('[data-gesture="up"]')
   await caption('The doctor stays in control: inspect it, dismiss it, or keep listening.', 2600)
