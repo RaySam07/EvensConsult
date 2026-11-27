@@ -96,7 +96,7 @@ Use this with `docs/media/even-consult-submission-cut.mp4`. The mp4 is intention
 
 **0:54-1:00** “The official-simulator proof harness drives five invented scenarios and captures what the glasses actually show.”
 
-**1:00-1:07** “The measured result is four of four expected catches, zero control false alarms, seventy-three tests passing and a fresh-clone smoke test.”
+**1:00-1:07** “The measured result is four of four expected catches, zero control false alarms, seventy-four tests passing and a fresh-clone smoke test.”
 
 **1:07-1:14** “Safety stays rules-only. Claude can draft when configured, but it never decides a safety prompt. Nothing external leaves before the doctor taps.”
 
