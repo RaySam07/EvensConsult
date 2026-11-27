@@ -8,3 +8,6 @@ dist/
 .DS_Store
 eval/out/
 .local/
+
+# simulator screenshots saved by the Even tools
+apps/glasses/glasses_*.png

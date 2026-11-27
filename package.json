@@ -1,0 +1,23 @@
+{
+  "name": "even-consult",
+  "private": true,
+  "description": "A clinical mode for Even Realities G2: the patient's words on the doctor's lens, one suggestion when it matters, one tap to close the visit.",
+  "repository": "github:RaySam07/EvensConsult",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "npm ci --prefix apps/server && npm ci --prefix apps/glasses && npm ci --prefix apps/web && npm ci --prefix apps/site",
+    "server": "npm run dev --prefix apps/server",
+    "server:replay": "node tools/env.mjs --cwd apps/server STT=off -- npx tsx src/index.ts",
+    "glasses": "npm run dev --prefix apps/glasses",
+    "simulator": "npm run simulate --prefix apps/glasses",
+    "pack": "npm run pack --prefix apps/glasses",
+    "studio": "npm run dev --prefix apps/web",
+    "site": "npm run dev --prefix apps/site",
+    "test": "npm test --prefix apps/server",
+    "bench": "node tools/env.mjs --cwd apps/server MEMORY=off -- node --import tsx scripts/bench.ts",
+    "codes": "node tools/terminology/build.mjs",
+    "build": "npm run build --prefix apps/glasses && npm run build --prefix apps/web && npm run build --prefix apps/site"
+  }
+}

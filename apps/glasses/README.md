@@ -1,56 +1,43 @@
-# asr
+# Consult · glasses app
 
-Live speech-to-text demo on G2. Mic audio → your chosen STT provider → transcript rendered on the glasses and mirrored in the companion WebView. Includes double-tap-to-exit wiring.
+The Even Hub plugin that runs on **Even G2**. It draws the lens, streams the glasses microphone while a visit is listening, and sends ring and touch gestures back to the server. It holds no clinical logic: the server owns the visit, and this app only renders `LensState`.
 
-**The STT client itself is a blank stub.** This template has zero vendor code baked in. You pick your own provider (Deepgram, AssemblyAI, Whisper, Soniox, self-hosted, etc.) and wire it up in `src/asr/stt.ts`.
+| File | What it does |
+|---|---|
+| `src/main.ts` | Connects the bridge, the server link and the phone view; maps G2 events to gestures and menu actions; the mic is on only while listening |
+| `src/lens/layout.ts` | `LensState` → the exact text containers G2 draws (576 × 288, brightness 0–4, at most 8 containers, one capturing input) |
+| `src/lens/renderer.ts` | Rebuilds a page only when its structure changes; otherwise updates text in place, so the lens never flickers |
+| `src/link.ts` | WebSocket to the server (`VITE_SERVER_URL`, default `ws://<host>:8787/ws`), reconnecting on its own |
+| `src/phone.ts` | The companion view in the Even app: live transcript and what one tap wrote |
+| `app.json` | Manifest: `g2-microphone` and `network` (whitelisted to the Consult server) |
 
-## Run
+## Run in the simulator
 
 ```bash
-cp .env.example .env.local   # paste your STT provider's API key into VITE_STT_API_KEY
 npm install
-npm run dev
+npm run dev            # http://localhost:5173
+npm run simulate       # evenhub-simulator on the dev server
 ```
 
-Then `npm run simulate` (desktop simulator) or `npx evenhub qr --url http://<your-ip>:5173` to test on real glasses.
+The simulator has an automation API (`--automation-port 9898`): `POST /api/input {"action":"click"|"double_click"|"up"|"down"}` and `GET /api/screenshot/glasses`. The lens images in [`docs/media`](../../docs/media) were captured this way.
 
-## First-run expectation
+## Run on real glasses
 
-Until you implement `src/asr/stt.ts`, the companion WebView shows a red error chip: *"STT provider not implemented — open src/asr/stt.ts and wire up your chosen STT service."* That's by design — the scaffold compiles and runs, but the STT handoff throws on startup so you know exactly where to go.
+```bash
+npx evenhub qr --url http://<your-computer-ip>:5173   # scan it in the Even app
+npm run pack                                           # builds dist/ and the .ehpk for Even Hub
+```
 
-## What's in here
+## Gestures
 
-| File | Purpose |
-|---|---|
-| `src/main.ts` | App entry. Creates the transcript container, starts the mic, routes PCM chunks to `stt.ts`, renders snapshots with a 120ms debounce, handles double-tap exit. |
-| `src/asr/stt.ts` | **Blank stub.** Provider-agnostic `SttClient` interface + `startSttStream()` function. Implement your STT provider here. |
-| `src/ui.ts` | Companion-app UI — status chip, live transcript mirror, dark theme. |
-| `index.html` | WebView host with zoom-locked viewport. |
-| `app.json` | Manifest with `g2-microphone` permission. **No `network` permission by default** — add yours when you pick a provider. |
-| `.env.example` | `VITE_STT_API_KEY=` placeholder for your provider's key. |
+| Screen | Tap | Double tap | Swipe down | Long press |
+|---|---|---|---|---|
+| Brief | Start the visit | Exit | | |
+| Listening | Suggestion handled | Exit | Why this suggestion | Pause |
+| Why | Handled | Back | | |
+| Close | Send all | Back | | |
+| Sent | Next patient | Exit | | |
 
-## Wiring your STT provider
+The ring menu adds **Strike last line**, **Pause listening** and **End visit**.
 
-1. Open `src/asr/stt.ts`. Replace the `throw` inside `startSttStream` with your provider's logic:
-   - Connect to the provider (WebSocket for streaming, HTTP for batch).
-   - Send the authentication / session-start message.
-   - On each inbound transcript message, build a `SttSnapshot { finalText, interimText, finished }` and call `onSnapshot()`.
-   - Implement `sendPcm(chunk)` to forward each mic chunk. The input is PCM s16le @ 16 kHz, mono — most providers accept this directly; resample if yours doesn't.
-   - Implement `close()` to signal end-of-stream.
-
-2. Paste your API key into `.env.local` as `VITE_STT_API_KEY=...`.
-
-3. Add a `network` permission to `app.json` with your provider's hosts:
-
-   ```json
-   { "name": "network", "desc": "Stream audio to STT.", "whitelist": ["https://api.yourprovider.com", "wss://stream.yourprovider.com"] }
-   ```
-
-   `evenhub pack` rejects an empty whitelist, which is why this entry isn't in `app.json` by default.
-
-## G2 specifics
-
-- Mic format: PCM s16le, 16 kHz, mono. Delivered via `event.audioEvent.audioPcm` as `Uint8Array`.
-- Glasses render is debounced to 120 ms — the BLE queue can't keep up with per-token writes.
-- Transcript is trimmed to the last 240 characters to fit the 576x288 text container at default font.
-- **Double-tap the temple** → `shutDownPageContainer(1)` → system exit confirmation dialog.
+Started from Even Realities' `asr` template (MIT).

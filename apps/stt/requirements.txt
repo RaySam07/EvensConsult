@@ -1,0 +1,8 @@
+# Local speech-to-text for Consult (apps/stt/worker.py). Python 3.10+.
+faster-whisper>=1.2
+numpy>=2.0
+
+# GPU (recommended): an NVIDIA card with CUDA 12. On Windows the worker borrows cuBLAS/cuDNN
+# from PyTorch's folder, so install the CUDA build of torch as well:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+# No GPU? Run with STT_DEVICE=cpu (slower), or STT=off to replay the sample visit instead.
