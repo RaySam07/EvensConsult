@@ -151,6 +151,26 @@ describe('real delivery sinks with fake fetch', () => {
     expect(calls.filter(c => c.includes('/gmail/v1/users/me/drafts/create'))).toHaveLength(3)
   })
 
+
+  it('uses SMTP email and a clinic-only METHOD:REQUEST .ics fallback when OAuth is unavailable', async () => {
+    const { unlinkSync } = await import('node:fs')
+    unlinkSync(GOOGLE_TOKEN_FILE)
+    const mail: any[] = []
+    const transport = { async sendMail(args: any) { mail.push(args); return { messageId: `smtp-${mail.length}` } } }
+    const fake = async (url: string) => {
+      if (url.includes('/pages')) return json({ id: 'page-1', url: 'https://notion.example/page-1' })
+      throw new Error(`unexpected ${url}`)
+    }
+    const smtpEnv = { ...env, GMAIL_TRANSPORT: 'smtp', SMTP_USER: 'doctor@example.com', SMTP_PASS: 'app-password' }
+    const sinks = integrationSinks(smtpEnv, fake, demoSinks, transport)
+    const results = [] as unknown[]
+    for (const sink of sinks) results.push(await sink.deliver(outputs(), patients[0]))
+    expect(results.map(r => (r as { status: string }).status)).toEqual(['sent', 'sent', 'sent', 'sent'])
+    expect(mail.map(m => m.to)).toEqual(['clinic@example.com', 'clinic@example.com', 'patient@example.com', 'nurse@example.com'])
+    expect(mail[1].attachments?.[0].content).toContain('METHOD:REQUEST')
+    expect(mail[1].attachments?.[0].content).toContain('DTSTART;TZID=Asia/Dubai:')
+  })
+
   it('keeps zero-key sinks in honest demo mode when nothing is configured', async () => {
     const { unlinkSync } = await import('node:fs')
     unlinkSync(GOOGLE_TOKEN_FILE)

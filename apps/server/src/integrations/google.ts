@@ -225,9 +225,13 @@ export function smtpConfigured(env: Env) {
   return !!(env.SMTP_USER && env.SMTP_PASS)
 }
 
-export async function smtpSend(env: Env, args: { to: string; subject: string; body: string; ics?: string }) {
+export interface SmtpTransport {
+  sendMail(args: { from?: string; to: string; subject: string; text: string; attachments?: { filename: string; content: string; contentType: string }[] }): Promise<{ messageId?: string }>
+}
+
+export async function smtpSend(env: Env, args: { to: string; subject: string; body: string; ics?: string }, transport?: SmtpTransport) {
   if (!smtpConfigured(env)) throw new Error('SMTP is not configured')
-  const transport = nodemailer.createTransport({
+  transport ??= nodemailer.createTransport({
     host: env.SMTP_HOST ?? 'smtp.gmail.com',
     port: Number(env.SMTP_PORT ?? 465),
     secure: Number(env.SMTP_PORT ?? 465) === 465,

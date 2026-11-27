@@ -5,7 +5,7 @@ import type { Sink } from '../delivery'
 import { DEMO_LAB_SENDER, demoLabsFor, type LabResult } from '../engine/labs'
 import type { Patient } from '../engine/rules-data'
 import type { VisitRecord } from '../memory-core'
-import { buildIcs, calendarConsults, calendarInsert, gmailLabs, gmailSend, googleConnected, smtpConfigured, smtpSend, type CalendarBrief } from './google'
+import { buildIcs, calendarConsults, calendarInsert, gmailLabs, gmailSend, googleConnected, smtpConfigured, smtpSend, type CalendarBrief, type SmtpTransport } from './google'
 import { createNotionVisit, notionConfigured, readNotionLastVisit } from './notion'
 import type { FetchLike } from './http'
 
@@ -86,8 +86,8 @@ function mailConfigured(env: Env) {
   return env.GMAIL_TRANSPORT === 'smtp' ? smtpConfigured(env) : googleConnected()
 }
 
-async function sendMail(fetchImpl: FetchLike, env: Env, args: { to: string; subject: string; body: string; ics?: string }) {
-  if (env.GMAIL_TRANSPORT === 'smtp' || (!googleConnected() && smtpConfigured(env))) return smtpSend(env, args)
+async function sendMail(fetchImpl: FetchLike, env: Env, args: { to: string; subject: string; body: string; ics?: string }, smtpTransport?: SmtpTransport) {
+  if (env.GMAIL_TRANSPORT === 'smtp' || (!googleConnected() && smtpConfigured(env))) return smtpSend(env, args, smtpTransport)
   return gmailSend(fetchImpl, env, args)
 }
 
@@ -96,7 +96,7 @@ function detail(parts: string[]) {
 }
 
 /** Real sinks where configured; a fully unconfigured sink remains a demo sink. */
-export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sink[]): Sink[] {
+export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sink[], smtpTransport?: SmtpTransport): Sink[] {
   const fallback = new Map(demo().map(s => [s.id, s]))
   const make = (id: Delivery['id'], run: (o: VisitOutputs, p: Patient) => Promise<{ status: 'sent' | 'drafted'; detail?: string; url?: string }>, configured: (o: VisitOutputs) => boolean): Sink => ({
     id,
@@ -111,7 +111,7 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
       const to = clinicEmail(env)
       if (!notionConfigured(env) || !mailConfigured(env) || !to) throw new Error('Note needs Notion, Gmail/SMTP and CLINIC_EMAIL')
       const page = await createNotionVisit(fetchImpl, env, o, p.name)
-      const mail = await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}` })
+      const mail = await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}` }, smtpTransport)
       return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail.mode === 'draft' ? 'Gmail draft' : 'Gmail sent', 'Notion page']), url: page.url }
     }, () => notionConfigured(env) || mailConfigured(env)),
     make('followup', async o => {
@@ -120,7 +120,7 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
       if (env.GMAIL_TRANSPORT === 'smtp' || (!googleConnected() && smtpConfigured(env))) {
         const to = clinicEmail(env)
         if (!smtpConfigured(env) || !to) throw new Error('Calendar fallback needs SMTP and CLINIC_EMAIL')
-        await sendMail(fetchImpl, env, { to, subject: f.title, body: `${f.title}\n${f.when}`, ics: buildIcs(f.title, f.when, env) })
+        await sendMail(fetchImpl, env, { to, subject: f.title, body: `${f.title}\n${f.when}`, ics: buildIcs(f.title, f.when, env) }, smtpTransport)
         return { status: 'sent', detail: 'SMTP .ics invite' }
       }
       const ev = await calendarInsert(fetchImpl, env, f.title, f.when)
@@ -129,14 +129,14 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
     make('letter', async o => {
       const l = o.letter
       if (!l) return { status: 'sent', detail: 'No letter' }
-      const mail = await sendMail(fetchImpl, env, { to: l.to, subject: l.subject, body: l.body })
+      const mail = await sendMail(fetchImpl, env, { to: l.to, subject: l.subject, body: l.body }, smtpTransport)
       return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: mail.mode === 'draft' ? 'Gmail draft' : String(mail.mode) }
     }, () => mailConfigured(env)),
     make('orders', async o => {
       const to = env.NURSE_EMAIL
       if (!to) throw new Error('NURSE_EMAIL is not configured')
       const body = o.orders.map(x => `• ${x}`).join('\n')
-      const mail = await sendMail(fetchImpl, env, { to, subject: `Orders · ${o.note.title}`, body })
+      const mail = await sendMail(fetchImpl, env, { to, subject: `Orders · ${o.note.title}`, body }, smtpTransport)
       return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: mail.mode === 'draft' ? 'Gmail draft' : String(mail.mode) }
     }, o => o.orders.length > 0 && mailConfigured(env)),
   ]
