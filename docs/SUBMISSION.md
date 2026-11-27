@@ -71,7 +71,7 @@ npm run submission:check  # audit the package, evidence, copy and secret hygiene
 
 ## Evidence
 
-- 73/73 automated tests passing.
+- 74/74 automated tests passing.
 - 4/4 expected scenario catches; zero control false alarms.
 - 16/16 planted mishearings corrected; 34/34 ordinary sentences untouched.
 - 5/5 browser/server LensState equivalence scenarios.

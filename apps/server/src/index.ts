@@ -205,6 +205,9 @@ wss.on('connection', (ws: WebSocket) => {
       case 'strike':
         session.strike()
         break
+      case 'consent':
+        session.consent(msg.ok)
+        break
       case 'speaker':
         session.setSpeaker(msg.mode)
         broadcast({ type: 'live', info: info() })

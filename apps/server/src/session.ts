@@ -103,6 +103,7 @@ export class Session {
   private provisional = new Set<string>() // drug ids seen only in a partial so far
   private lexicon = new Lexicon()
   private deliveryRun = 0
+  private consentOk?: boolean
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[] } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
@@ -137,6 +138,7 @@ export class Session {
     this.deliveries = []
     this.closeOmissions.clear()
     this.closeFollowup = undefined
+    this.consentOk = undefined
     this.closeAddedOrders.clear()
     this.activeSinks = undefined
     this.delivering = undefined
@@ -197,8 +199,17 @@ export class Session {
     return ((end - this.startedAt - this.pausedTotal) / 1000) * this.speed
   }
 
+  consent(ok: boolean) {
+    this.consentOk = ok
+    this.push()
+  }
+
   start() {
     if (this.screen !== 'brief') return
+    if (this.consentOk === false) {
+      this.push()
+      return
+    }
     this.screen = 'listen'
     this.startedAt = Date.now()
     this.speed = this.opts.speed ?? 1
@@ -663,6 +674,7 @@ export class Session {
       plans: [...this.plans],
       orders: [...this.orders],
       followup: this.followup,
+      ...(this.consentOk === true ? { notes: ['Consent given'] } : {}),
     })
     for (const a of askRules) {
       if (![...this.shown].includes(a.id)) continue
@@ -726,7 +738,7 @@ export class Session {
     const s: LensState = { screen: this.screen, status: '', clock: clock(this.elapsed()), bullets: this.bullets.slice(-3) }
     switch (this.screen) {
       case 'brief': {
-        s.status = 'Next patient'
+        s.status = this.consentOk === false ? 'Consent declined' : this.consentOk === true ? 'Consent given' : 'Next patient'
         const schedule = this.services.readSchedule?.(this.patient) ?? { slot: this.patient.slot, reason: this.patient.reason, source: 'Record' as const }
         s.clock = schedule.slot
         const last = this.lastVisitLine()
