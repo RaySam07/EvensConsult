@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { InMemoryStore } from '../src/memory-core'
 import { Session } from '../src/session'
+import type { AuditEvent } from '../src/services'
 
-function services(env: Record<string, string | undefined> = {}) {
+function services(env: Record<string, string | undefined> = {}, audit?: (event: AuditEvent) => void) {
   return {
     env,
+    ...(audit ? { audit } : {}),
     writeSttPrompt() {},
     memory: new InMemoryStore(),
     readLabs: () => [],
@@ -12,8 +14,8 @@ function services(env: Record<string, string | undefined> = {}) {
 }
 
 const sessions: Session[] = []
-function closeSession(env: Record<string, string | undefined> = {}) {
-  const s = new Session({}, services(env))
+function closeSession(env: Record<string, string | undefined> = {}, audit?: (event: AuditEvent) => void) {
+  const s = new Session({}, services(env, audit))
   sessions.push(s)
   s.start()
   s.hear('doctor', "Come back on Tuesday morning and we'll go through the results.", 63)
@@ -35,7 +37,8 @@ describe('voice edits on the close screen', () => {
       soap: { s: 'Not recorded.', o: 'Not recorded.', a: 'For the doctor to complete.', p: 'Review Tuesday morning.' },
       letterBody: 'नमस्ते, आज की मुलाकात का सारांश।',
     }) }] }), { status: 200, headers: { 'content-type': 'application/json' } }))
-    const s = closeSession({ ANTHROPIC_API_KEY: 'test-key' })
+    const audit: AuditEvent[] = []
+    const s = closeSession({ ANTHROPIC_API_KEY: 'test-key' }, event => audit.push(event))
     expect(s.outputs?.preview).toBe(true)
     expect(s.outputs?.writer).toBe('deterministic')
     for (let i = 0; i < 50 && s.outputs?.writer !== 'claude'; i++) await new Promise(resolve => setTimeout(resolve, 10))
@@ -52,6 +55,9 @@ describe('voice edits on the close screen', () => {
     expect(s.outputs?.preview).toBeUndefined()
     expect(s.outputs?.followup?.when).toBe('Wednesday morning')
     expect(s.outputs?.writer).toBe('claude')
+    expect(audit.map(e => e.type)).toEqual(expect.arrayContaining(['close-preview', 'approve', 'delivery']))
+    expect(audit.find(e => e.type === 'approve')?.writer).toBe('claude')
+    expect(audit.some(e => e.type === 'close-preview' && e.writer === 'claude')).toBe(true)
   })
 
   it('blocks a declined visit until consent is given', () => {

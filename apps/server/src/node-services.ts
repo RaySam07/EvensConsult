@@ -1,5 +1,6 @@
 // Node implementations of the session's platform services.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { repoRoot } from './engine/rules'
 import { DEMO_LAB_SENDER, demoLabsFor } from './engine/labs'
@@ -7,10 +8,43 @@ import { patients } from './engine/rules-data'
 import { nodeDemoSinks } from './delivery-node'
 import { cachedLabs, cachedLastVisit, cachedSchedule, integrationSinks } from './integrations/runtime'
 import { Memory } from './memory'
-import type { SessionServices } from './services'
+import type { AuditEvent, SessionServices } from './services'
 
 /** The prompt file the Whisper worker re-reads: this patient's medicines and the doctor's own words. */
 export const STT_PROMPT_FILE = resolve(repoRoot, '.local/stt-prompt.txt')
+
+
+export const AUDIT_FILE = resolve(repoRoot, '.local/audit.jsonl')
+const auditTails = new Map<string, string>()
+
+function auditFile(env: NodeJS.ProcessEnv) {
+  return env.CONSULT_AUDIT_FILE ?? AUDIT_FILE
+}
+
+function auditHash(previous: string, entry: Record<string, unknown>) {
+  return createHash('sha256').update(`${previous}:${JSON.stringify(entry)}`).digest('hex')
+}
+
+function writeAudit(env: NodeJS.ProcessEnv, event: AuditEvent) {
+  // MEMORY=off keeps tests and throwaway smoke runs clean unless an explicit audit file is requested.
+  if (!env.CONSULT_AUDIT_FILE && env.MEMORY === 'off') return
+  try {
+    const file = auditFile(env)
+    mkdirSync(dirname(file), { recursive: true })
+    let previous = auditTails.get(file)
+    if (!previous && existsSync(file)) {
+      const lines = readFileSync(file, 'utf8').trim().split('\n').filter(Boolean)
+      previous = lines.length ? JSON.parse(lines.at(-1)!).hash : 'genesis'
+    }
+    previous ??= 'genesis'
+    const entry = { at: new Date().toISOString(), ...event }
+    const hash = auditHash(previous, entry)
+    appendFileSync(file, `${JSON.stringify({ ...entry, previous, hash })}\n`)
+    auditTails.set(file, hash)
+  } catch {
+    // Audit failure must never interrupt care or delivery; deployment monitoring should inspect the file.
+  }
+}
 
 const memories = new Map<string, Memory>()
 
@@ -39,6 +73,7 @@ export function nodeServices(): SessionServices {
     readLastVisit: patient => cachedLastVisit(patient),
     demoSinks: nodeDemoSinks,
     sinks: () => integrationSinks(process.env, fetch, nodeDemoSinks),
+    audit: event => writeAudit(process.env, event),
     writeSttPrompt(text) {
       if (!memoryOn) return
       try {

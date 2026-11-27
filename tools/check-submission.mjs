@@ -2,6 +2,7 @@
 // Submission readiness audit. It flags stale or missing evidence; it never hides a failure.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
 
 const root = resolve(new URL('..', import.meta.url).pathname)
@@ -64,6 +65,31 @@ if (evidencePage) {
   if (evidenceTargets.length >= 10 && missingEvidence.length === 0) pass(`all ${evidenceTargets.length} evidence-page artifact links resolve`)
   else fail(`evidence-page artifact links missing: ${missingEvidence.join(', ') || 'too few links found'}`)
 }
+
+
+if (existsSync(file('docs/proof/integration-sandbox/audit.jsonl'))) {
+  const lines = readFileSync(file('docs/proof/integration-sandbox/audit.jsonl'), 'utf8').trim().split('\n').filter(Boolean)
+  let previous = 'genesis'
+  let valid = lines.length > 0
+  const entries = []
+  for (const line of lines) {
+    try {
+      const parsed = JSON.parse(line)
+      const { previous: seen, hash, ...entry } = parsed
+      const expected = createHash('sha256').update(`${previous}:${JSON.stringify(entry)}`).digest('hex')
+      if (seen !== previous || hash !== expected) valid = false
+      entries.push(entry)
+      previous = hash
+    } catch {
+      valid = false
+    }
+  }
+  if (valid && entries.some(e => e.type === 'consent') && entries.some(e => e.type === 'approve') && entries.some(e => e.type === 'delivery')) pass(`integration sandbox audit hash chain validates across ${entries.length} events`)
+  else fail('integration sandbox audit hash chain is missing, invalid or incomplete')
+  const forbiddenKeys = new Set(['transcript', 'soap', 'letterBody', 'body', 'text'])
+  if (entries.every(e => !Object.keys(e).some(k => forbiddenKeys.has(k)))) pass('integration sandbox audit contains decision metadata without transcript or clinical output content')
+  else fail('integration sandbox audit contains transcript or clinical output content')
+} else fail('integration sandbox audit artifact is missing')
 
 if (existsSync(file('docs/proof/integration-sandbox/requests.json'))) {
   const requests = JSON.parse(readFileSync(file('docs/proof/integration-sandbox/requests.json'), 'utf8'))

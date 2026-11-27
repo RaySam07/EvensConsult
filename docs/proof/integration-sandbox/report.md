@@ -1,6 +1,6 @@
 # Local integration sandbox proof
 
-Generated: 2026-11-27T23:24:24.892Z
+Generated: 2026-11-27T23:28:34.533Z
 Command: `npm run integration:sandbox` · replay speed 20x
 
 **This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
@@ -34,15 +34,19 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Brief used Notion memory | pass |
 | Claude-translated letter relabelled | pass |
 | Claude writer provenance marked | pass |
+| Audit hash chain valid | pass |
+| Audit records consent decisions | pass |
+| Audit records pre-approval Claude preview | pass |
+| Audit records approval retry and delivery outcomes | pass |
 
 ## Injected Gmail failure before retry
 
 | Output | Apps | Status | Detail |
 | --- | --- | --- | --- |
-| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:40913/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:46763/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 | Follow-up Tuesday am | Calendar | sent | Google Calendar |
-| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:40913/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
-| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:40913/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:46763/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:46763/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 
 ## Deliveries after swipe-up retry
 
@@ -63,6 +67,6 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Notion write | POST /pages | 1 |
 | Claude write assist | POST /v1/messages | 1 |
 
-Artifacts: `requests.json` records every localhost request with credentials redacted; `final-state.json` keeps the final lens state, outputs and delivery statuses.
+Artifacts: `requests.json` records every localhost request with credentials redacted; `final-state.json` keeps the final lens state, outputs and delivery statuses; `audit.jsonl` is the hash-chained local audit proof without transcript content.
 
 No failures. The sandbox harness exits nonzero if any expected read/write or consent behavior is absent.
