@@ -63,8 +63,8 @@ npm run demo
 For reproducible proof:
 
 ```bash
-npm run verify      # tests, build, bench and fresh-clone smoke
-npm run verify:all  # adds official-simulator proof, integration sandbox and .ehpk packing
+npm run verify      # tests, build, bench, integration sandbox and fresh-clone smoke
+npm run verify:all  # adds official-simulator proof and .ehpk packing
 npm run submission  # write the upload archive
 npm run submission:check  # audit the package, evidence, copy and secret hygiene
 ```
