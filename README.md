@@ -156,7 +156,7 @@ Numbers from `npm run bench` and `npm test` on this repo, plus one live run thro
 | Ordinary sentences left untouched | **34 / 34** |
 | Misheard copy of the sample visit | same lens, same notes, same plan as the clean one |
 | Suggestions in the sample visit | Check ECG at 0:15 · Note warfarin + ibuprofen at 0:40 |
-| Engine time per sentence (recalibrate + extract + rules) | **≈ 4 ms median · under 8 ms p95** |
+| Engine time per sentence (recalibrate + extract + rules) | **≈ 4 ms median · 6–10 ms p95** across runs |
 | Live voice: warfarin Note shown before the sentence ended | **1.5 s early** |
 | Automated tests | **21 passing** |
 
