@@ -28,6 +28,7 @@ function sharedMemory() {
 
 export function nodeServices(): SessionServices {
   const memoryOn = process.env.MEMORY !== 'off'
+  let realSinks: ReturnType<typeof integrationSinks> | undefined
   return {
     env: process.env,
     memory: sharedMemory(),
@@ -38,7 +39,7 @@ export function nodeServices(): SessionServices {
     readSchedule: patient => cachedSchedule(patient),
     readLastVisit: patient => cachedLastVisit(patient),
     demoSinks: nodeDemoSinks,
-    sinks: () => integrationSinks(process.env, fetch, nodeDemoSinks),
+    sinks: () => (realSinks ??= integrationSinks(process.env, fetch, nodeDemoSinks)),
     writeSttPrompt(text) {
       if (!memoryOn) return
       try {

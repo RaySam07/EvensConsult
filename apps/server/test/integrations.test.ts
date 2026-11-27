@@ -152,6 +152,28 @@ describe('real delivery sinks with fake fetch', () => {
   })
 
 
+
+  it('does not duplicate a completed Notion write when the combined note sink is retried', async () => {
+    let pageCalls = 0
+    let gmailCalls = 0
+    const fake = async (url: string) => {
+      if (url.includes('/pages')) {
+        pageCalls++
+        return json({ id: 'page-1', url: 'https://notion.example/page-1' })
+      }
+      if (url.includes('/gmail/v1')) {
+        gmailCalls++
+        return json({ error: 'temporary' }, gmailCalls <= 2 ? 500 : 200)
+      }
+      throw new Error(`unexpected ${url}`)
+    }
+    const sink = integrationSinks({ ...env, GMAIL_MODE: 'draft' }, fake, demoSinks)[0]
+    await expect(sink.deliver(outputs(), patients[0])).rejects.toThrow()
+    expect((await sink.deliver(outputs(), patients[0])).status).toBe('drafted')
+    expect(pageCalls).toBe(1)
+    expect(gmailCalls).toBe(3) // two tries inside the failed first delivery, one successful retry
+  })
+
   it('uses SMTP email and a clinic-only METHOD:REQUEST .ics fallback when OAuth is unavailable', async () => {
     const { unlinkSync } = await import('node:fs')
     unlinkSync(GOOGLE_TOKEN_FILE)

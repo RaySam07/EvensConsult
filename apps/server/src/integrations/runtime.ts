@@ -107,13 +107,19 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
   })
 
   return [
-    make('note', async (o, p) => {
-      const to = clinicEmail(env)
-      if (!notionConfigured(env) || !mailConfigured(env) || !to) throw new Error('Note needs Notion, Gmail/SMTP and CLINIC_EMAIL')
-      const page = await createNotionVisit(fetchImpl, env, o, p.name)
-      const mail = await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}` }, smtpTransport)
-      return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail.mode === 'draft' ? 'Gmail draft' : 'Gmail sent', 'Notion page']), url: page.url }
-    }, () => notionConfigured(env) || mailConfigured(env)),
+    (() => {
+      // The note is two real writes behind one lens line. Remember completed subwrites
+      // on this sink instance so a swipe-up retry never duplicates the half that worked.
+      let page: { id?: string; url?: string } | undefined
+      let mail: { id?: string; mode: string } | undefined
+      return make('note', async (o, p) => {
+        const to = clinicEmail(env)
+        if (!notionConfigured(env) || !mailConfigured(env) || !to) throw new Error('Note needs Notion, Gmail/SMTP and CLINIC_EMAIL')
+        page ??= await createNotionVisit(fetchImpl, env, o, p.name)
+        mail ??= await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}` }, smtpTransport)
+        return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail.mode === 'draft' ? 'Gmail draft' : 'Gmail sent', 'Notion page']), url: page.url }
+      }, () => notionConfigured(env) || mailConfigured(env))
+    })(),
     make('followup', async o => {
       const f = o.followup
       if (!f) return { status: 'sent', detail: 'No follow-up' }
