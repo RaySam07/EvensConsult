@@ -320,3 +320,30 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
   .feat-stage { order: -1; min-height: 380px; padding: 20px; }
   .feat { padding: 16px 14px 18px; }
 }
+
+/* ---------- rounded corners: one scale for every picture and widget ---------- */
+:root { --r: 22px; --r-m: 16px; --r-s: 12px; --r-lens: 14px; }
+.tile, .card, .feat-stage, .ring-shot, .product { border-radius: var(--r); }
+.hero { margin-top: var(--gut); }
+.tile, .card, .feat-stage, .ring-shot, .product, .doc-photo { isolation: isolate; }
+.app { border-radius: var(--r-m); }
+.event { border-radius: 4px var(--r-s) var(--r-s) 4px; }
+.feat { border-radius: var(--r-s); }
+.feat-list { border-top: 0; }
+.feat { border-bottom: 0; }
+.feat::before { content: ''; position: absolute; left: 22px; right: 22px; bottom: 0; height: 1px; background: var(--line); transition: opacity 0.3s; }
+.feat.on::before, .feat:hover::before, .feat-list li:has(+ li > .feat.on) .feat::before, .feat-list li:has(+ li > .feat:hover) .feat::before { opacity: 0; }
+.feat.on::after { left: 22px; width: calc(100% - 44px); bottom: 0; border-radius: 2px; }
+.panel { border-radius: var(--r-lens); }
+.note:not(.draw) { border-radius: 10px; }
+.btn { border-radius: 999px; }
+.plus { border-radius: 50%; }
+.toggle input { border-radius: 4px; }
+/* the drawn note: a rounded border swept on, instead of four square edges */
+@property --sweep { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.note.draw .edge { display: none; }
+.note.draw::before { content: ''; position: absolute; inset: 0; border: 1.5px solid var(--lens); border-radius: 10px; pointer-events: none; --sweep: 0deg; -webkit-mask: conic-gradient(from 0deg, #000 var(--sweep), transparent 0); mask: conic-gradient(from 0deg, #000 var(--sweep), transparent 0); }
+.note.draw.on::before { --sweep: 360deg; transition: --sweep 0.7s linear; }
+@media (max-width: 900px) {
+  :root { --r: 18px; --r-m: 14px; }
+}
