@@ -71,6 +71,8 @@ npm run submission:check  # audit the package, evidence, copy and secret hygiene
 
 ## Evidence
 
+The static site exposes `/evidence/` as a judge-facing artifact index: simulator screenshots/reports, bench output, integration-sandbox request logs and the captioned submission cut are all inspectable without running the app.
+
 - 74/74 automated tests passing.
 - 4/4 expected scenario catches; zero control false alarms.
 - 16/16 planted mishearings corrected; 34/34 ordinary sentences untouched.

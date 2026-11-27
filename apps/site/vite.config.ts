@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 
@@ -30,6 +30,12 @@ export default defineConfig({
         const dist = resolve(__dirname, 'dist')
         mkdirSync(resolve(dist, 'try'), { recursive: true })
         copyFileSync(resolve(dist, 'try.html'), resolve(dist, 'try/index.html'))
+        // Publish the same inspectable artifacts that the submission archive carries.
+        const evidence = resolve(dist, 'evidence')
+        const proof = resolve(root, 'docs/proof')
+        const bench = resolve(root, 'eval/out/bench.json')
+        if (existsSync(proof)) cpSync(proof, resolve(evidence, 'proof'), { recursive: true })
+        if (existsSync(bench)) copyFileSync(bench, resolve(evidence, 'bench.json'))
       },
     },
   ],

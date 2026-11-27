@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Even Consult evidence</title>
+  <meta name="description" content="Inspectable engineering evidence for Even Consult: tests, simulator proof, safety bench and local integration sandbox." />
+  <style>
+    :root { color-scheme: dark; --bg:#050807; --panel:#0c1210; --line:#294738; --text:#eef8f2; --mute:#a9bfb3; --lens:#6cffb7; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif; line-height:1.5; }
+    a { color:var(--lens); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    header,main { width:min(1120px,calc(100% - 32px)); margin:auto; }
+    header { padding:32px 0 20px; display:flex; justify-content:space-between; gap:20px; align-items:center; border-bottom:1px solid var(--line); }
+    header strong { font-size:20px; letter-spacing:-.02em; }
+    header nav { display:flex; gap:18px; font-size:14px; }
+    .hero { padding:58px 0 34px; }
+    .eyebrow { color:var(--lens); font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; margin:0 0 14px; }
+    h1 { font-size:clamp(38px,6vw,76px); line-height:.98; letter-spacing:-.055em; margin:0 0 20px; max-width:880px; }
+    .lede { color:var(--mute); font-size:clamp(17px,2vw,22px); max-width:830px; margin:0; }
+    .warning { margin:26px 0 0; padding:16px 18px; border:1px solid #7c5b22; background:#211806; color:#f6d99b; border-radius:16px; max-width:900px; }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:28px 0 54px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:22px; min-height:190px; }
+    .metric { font-size:52px; line-height:1; color:var(--lens); font-weight:200; letter-spacing:-.05em; }
+    .card h2, .section h2 { font-size:22px; margin:12px 0 8px; letter-spacing:-.025em; }
+    .card p, .section p, li { color:var(--mute); font-size:14.5px; }
+    .section { margin:0 0 52px; padding:26px; background:var(--panel); border:1px solid var(--line); border-radius:26px; }
+    .section h2 { margin-top:0; font-size:28px; }
+    .links { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+    .links a { border:1px solid var(--line); border-radius:999px; padding:9px 13px; font-size:13px; background:rgba(255,255,255,.025); }
+    .shots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:18px; }
+    .shots a { display:block; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#000; }
+    .shots img { display:block; width:100%; aspect-ratio:576/384; object-fit:cover; }
+    .shots span { display:block; padding:8px 10px; color:var(--mute); font-size:12px; }
+    code { color:var(--lens); background:rgba(108,255,183,.08); border-radius:5px; padding:1px 5px; }
+    footer { color:var(--mute); font-size:13px; border-top:1px solid var(--line); padding:26px 0 42px; }
+    @media (max-width:820px) { .grid,.shots { grid-template-columns:1fr; } header { align-items:flex-start; flex-direction:column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Even Consult · evidence</strong>
+    <nav><a href="/">Site</a><a href="/try">Zero-key demo</a><a href="/media/even-consult-submission-cut.mp4">Submission cut</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Inspectable proof, not demo theatre</p>
+      <h1>Open the artifacts behind the claims.</h1>
+      <p class="lede">These are engineering validation artifacts for invented patients. They show what ran in the repository: the real shared engine, the official Even Hub simulator harness, deterministic safety cases and the localhost integration sandbox.</p>
+      <div class="warning"><b>Honesty boundary:</b> the integration sandbox uses localhost fakes and is not live Google, Notion or Anthropic validation. Scripted cases are not clinical validation. Demo delivery remains labelled demo.</div>
+    </section>
+
+    <section class="grid" aria-label="Current evidence summary">
+      <article class="card"><div class="metric">74/74</div><h2>Automated tests</h2><p>The Vitest suite covers engine behavior, safety rules, memory, browser/server equivalence and integration contracts.</p></article>
+      <article class="card"><div class="metric">5/5</div><h2>Simulator scenarios</h2><p>State-driven proof captures pass in the official Even Hub simulator, with consent explicitly exercised.</p></article>
+      <article class="card"><div class="metric">19/19</div><h2>Sandbox checks</h2><p>OAuth, reads, consent, close approval, Claude rewrite provenance and four sandbox writes complete end-to-end.</p></article>
+    </section>
+
+    <section class="section">
+      <h2>Official Even Hub simulator proof</h2>
+      <p><code>npm run proof</code> drives the real simulator through five invented scenarios. The harness waits for LensState transitions, flattens simulator screenshots for legibility and reports failures rather than hiding them.</p>
+      <div class="shots">
+        <a href="/evidence/proof/menon/03-suggestion.png"><img src="/evidence/proof/menon/03-suggestion.png" alt="Even Hub simulator suggestion state" /><span>menon · interaction prompt</span></a>
+        <a href="/evidence/proof/menon/04-basis.png"><img src="/evidence/proof/menon/04-basis.png" alt="Even Hub simulator basis state" /><span>menon · proof basis</span></a>
+        <a href="/evidence/proof/menon.gif"><img src="/evidence/proof/menon/06-sent.png" alt="Even Hub simulator close state" /><span>menon · animated capture</span></a>
+      </div>
+      <div class="links"><a href="/evidence/proof/report.md">simulator report</a><a href="/evidence/proof/contact.png">scenario contact sheet</a><a href="/evidence/proof/menon.gif">animated simulator capture</a></div>
+    </section>
+
+    <section class="section">
+      <h2>Local integration sandbox</h2>
+      <p><code>npm run integration:sandbox</code> starts with Google disconnected, exercises the real localhost OAuth redirect/callback/token exchange, reads Calendar/Gmail/Notion context, requires affirmative consent, closes the visit and records the exact localhost write requests with credential-like fields redacted.</p>
+      <div class="links"><a href="/evidence/proof/integration-sandbox/report.md">sandbox report</a><a href="/evidence/proof/integration-sandbox/requests.json">redacted request log</a><a href="/evidence/proof/integration-sandbox/final-state.json">final state and outputs</a></div>
+    </section>
+
+    <section class="section">
+      <h2>Safety bench and deterministic boundaries</h2>
+      <p>The scenario bench expects four catches — warfarin plus ibuprofen, penicillin allergy, chest-pain red flag and a missing home-blood-pressure order — with zero control false alarms. Speech recalibration fixes sixteen planted mishearings while leaving thirty-four ordinary sentences untouched.</p>
+      <div class="links"><a href="/evidence/bench.json">bench output</a><a href="/media/even-consult-submission-cut.mp4">85-second captioned cut</a><a href="/try">run the zero-key engine</a></div>
+    </section>
+
+    <section class="section">
+      <h2>Reproduce locally</h2>
+      <p>Fresh clone or extracted archive: <code>npm run setup</code>, then <code>npm run verify</code>. For the deepest local validation, <code>npm run verify:all</code> adds official-simulator proof, the integration sandbox and <code>.ehpk</code> packing. <code>npm run submission:check</code> audits the final package and currently reports 34 pass, zero warnings and zero failures.</p>
+    </section>
+  </main>
+  <footer>Every patient, transcript, record and account in this evidence is invented. Live external writes require clinic-controlled credentials and remain outside the zero-key demo boundary.</footer>
+</body>
+</html>
