@@ -111,7 +111,7 @@ The orchestrator starts the replay server, glasses app and Even Hub simulator, t
 npm run proof
 ```
 
-State-driven, not wall-clock-driven: for each scenario the proof waits for the expected screen and suggestion id, lets the lens settle, captures `/api/screenshot/glasses`, retries up to three times, and flags failures in `docs/proof/report.md` rather than hiding them.
+State-driven, not wall-clock-driven: for each scenario the proof waits for the expected screen and suggestion id, lets the lens settle, captures `/api/screenshot/glasses` and flags failures in `docs/proof/report.md` rather than hiding them.
 
 ![Menon proof animation](docs/proof/menon.gif)
 
@@ -168,7 +168,7 @@ docs/         proof evidence, media, submission material
 | Command | Result |
 |---|---|
 | `npm run setup` | install all app dependencies |
-| `npm test` | 73 Vitest tests |
+| `npm test` | 74 Vitest tests |
 | `npm run typecheck --prefix apps/server` | server TypeScript check |
 | `npm run build` | builds glasses, Studio and site; includes browser-graph leak gate |
 | `npm run bench` | safety, correction and latency benchmark |
