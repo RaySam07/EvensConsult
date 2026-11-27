@@ -25,6 +25,7 @@ function git(args) {
 for (const p of [
   'README.md', 'SAFETY.md', 'docs/SUBMISSION.md', 'docs/demo-script.md', 'docs/RELEASE.md',
   'docs/proof/report.md', 'docs/proof/contact.png', 'docs/proof/menon.gif',
+  'docs/proof/integration-sandbox/report.md', 'docs/proof/integration-sandbox/requests.json', 'docs/proof/integration-sandbox/final-state.json',
   'docs/media/even-consult-submission-cut.mp4', 'docs/media/submission-poster.jpg',
   'apps/site/public/media/even-consult-submission-cut.mp4', 'apps/site/public/media/submission-poster.jpg',
   'apps/glasses/out.ehpk', 'dist/EvenConsult-hackathon-submission.zip',
@@ -35,6 +36,24 @@ const passRows = (report.match(/\| (menon|allergy|redflag|missing|control) \| pa
 if (passRows === 5) pass('simulator report has 5/5 passing scenarios')
 else fail(`simulator report has ${passRows}/5 passing scenario rows`)
 if (/\| (menon|allergy|redflag|missing|control) \| fail \|/.test(report)) fail('simulator report contains an explicit failure row')
+
+const sandboxReport = existsSync(file('docs/proof/integration-sandbox/report.md')) ? readFileSync(file('docs/proof/integration-sandbox/report.md'), 'utf8') : ''
+if (sandboxReport.includes('LOCAL SANDBOX') || sandboxReport.includes('localhost fakes')) pass('integration sandbox is explicitly labelled as local-only')
+else fail('integration sandbox report does not clearly disclose the local-only boundary')
+if (/\| [^|]+ \| FAIL \|/.test(sandboxReport)) fail('integration sandbox report contains an explicit failure')
+else pass('integration sandbox report has no failing checks')
+if (existsSync(file('docs/proof/integration-sandbox/final-state.json'))) {
+  const final = JSON.parse(readFileSync(file('docs/proof/integration-sandbox/final-state.json'), 'utf8'))
+  if ((final.deliveries ?? []).length === 4 && final.deliveries.every(d => d.status === 'sent') && final.deliveries.some(d => d.id === 'letter' && d.label === 'Letter in Hindi')) pass('integration sandbox delivered four sandbox writes and relabelled the Claude-translated letter')
+  else fail('integration sandbox final deliveries do not match the expected sandbox proof')
+}
+if (existsSync(file('docs/proof/integration-sandbox/requests.json'))) {
+  const requests = JSON.parse(readFileSync(file('docs/proof/integration-sandbox/requests.json'), 'utf8'))
+  const records = requests.records ?? []
+  const has = (service, method, part) => records.some(r => r.service === service && r.method === method && String(r.url).includes(part))
+  if (has('google', 'POST', '/gmail/v1/users/me/messages/send') && has('google', 'POST', '/calendar/v3/calendars/primary/events') && has('notion', 'POST', '/pages') && has('claude', 'POST', '/v1/messages')) pass('integration sandbox recorded Gmail, Calendar, Notion and Claude write requests')
+  else fail('integration sandbox requests are missing an expected Track 04 write')
+}
 
 if (existsSync(file('eval/out/bench.json'))) {
   const bench = JSON.parse(readFileSync(file('eval/out/bench.json'), 'utf8'))

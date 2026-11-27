@@ -37,7 +37,8 @@ export async function rewriteOutputs(outputs: VisitOutputs, env: Env, fetchImpl:
     JSON.stringify({ outputs, transcript: facts.transcript, language: facts.language }),
   ].join('\n\n')
   try {
-    const { data } = await fetchJson<{ content?: { text?: string }[] }>(fetchImpl, 'https://api.anthropic.com/v1/messages', {
+    const base = (env.ANTHROPIC_API_BASE_URL ?? 'https://api.anthropic.com').replace(/\/$/, '')
+    const { data } = await fetchJson<{ content?: { text?: string }[] }>(fetchImpl, `${base}/v1/messages`, {
       method: 'POST',
       headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model, max_tokens: 1200, temperature: 0, messages: [{ role: 'user', content: prompt }] }),

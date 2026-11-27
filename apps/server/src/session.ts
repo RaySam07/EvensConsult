@@ -581,7 +581,7 @@ export class Session {
     const items: CloseItem[] = [
       { id: 'note', label: 'Visit note', app: 'Notion + Gmail' },
       ...(this.followup ? [{ id: 'followup' as const, label: `Follow-up ${this.followup.replace(' morning', ' am').replace(' afternoon', ' pm')}`, app: 'Calendar' }] : []),
-      { id: 'letter', label: `Letter in ${letterLanguage()}`, app: 'Gmail' },
+      { id: 'letter', label: `Letter in ${this.outputs?.letter?.language ?? letterLanguage()}`, app: 'Gmail' },
       ...(this.orders.length ? [{ id: 'orders' as const, label: `${this.orders.join(', ')} order`, app: 'Gmail · nurse' }] : []),
     ]
     return items.filter(item => this.closeWanted(item.id))
@@ -607,6 +607,15 @@ export class Session {
         if (rewritten.detail === 'claude' && rewritten.outputs !== this.outputs) {
           this.outputs = rewritten.outputs
           this.emit({ type: 'outputs', outputs: this.outputs })
+          const labels = new Map(this.closeItems().map(item => [item.id, item]))
+          for (const d of this.deliveries) {
+            const item = labels.get(d.id)
+            if (item) {
+              d.label = item.label
+              d.apps = item.app
+            }
+          }
+          this.emit({ type: 'deliveries', items: this.deliveries })
         }
       }
       await this.runSinks(this.deliveries.map(d => d.id))

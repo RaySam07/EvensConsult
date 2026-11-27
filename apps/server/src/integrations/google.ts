@@ -7,6 +7,17 @@ import { parseLabEmail, type LabResult } from '../engine/labs'
 import { bearer, fetchJson, form, type FetchLike } from './http'
 
 export const GOOGLE_TOKEN_FILE = resolve(repoRoot, '.local/google.json')
+const GOOGLE_API_BASE = 'https://www.googleapis.com'
+const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token'
+const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
+
+export function googleTokenFile(env: Env = process.env) {
+  return env.GOOGLE_TOKEN_FILE ?? GOOGLE_TOKEN_FILE
+}
+
+function googleApiBase(env: Env) {
+  return (env.GOOGLE_API_BASE_URL ?? GOOGLE_API_BASE).replace(/\/$/, '')
+}
 export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly'
 
 type Env = Record<string, string | undefined>
@@ -17,7 +28,7 @@ interface GoogleTokens {
   expires_at?: number
 }
 
-export function readGoogleTokens(file = GOOGLE_TOKEN_FILE): GoogleTokens {
+export function readGoogleTokens(file = googleTokenFile()): GoogleTokens {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))
   } catch {
@@ -25,7 +36,7 @@ export function readGoogleTokens(file = GOOGLE_TOKEN_FILE): GoogleTokens {
   }
 }
 
-function writeGoogleTokens(tokens: GoogleTokens, file = GOOGLE_TOKEN_FILE) {
+function writeGoogleTokens(tokens: GoogleTokens, file = googleTokenFile()) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, JSON.stringify(tokens, null, 2))
 }
@@ -34,8 +45,9 @@ export function googleOAuthConfigured(env: Env) {
   return !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)
 }
 
-export function googleConnected() {
-  return !!readGoogleTokens().refresh_token
+export function googleConnected(env: Env = process.env) {
+  const tokens = readGoogleTokens(googleTokenFile(env))
+  return !!(tokens.refresh_token || (tokens.access_token && (tokens.expires_at ?? 0) > Date.now() + 10_000))
 }
 
 export function googleAuthUrl(env: Env, redirectUri: string, state = 'consult') {
@@ -48,11 +60,11 @@ export function googleAuthUrl(env: Env, redirectUri: string, state = 'consult') 
     prompt: 'consent',
     state,
   })
-  return `https://accounts.google.com/o/oauth2/v2/auth?${q}`
+  return `${env.GOOGLE_AUTH_URL ?? GOOGLE_AUTH_URL}?${q}`
 }
 
-async function tokenRequest(fetchImpl: FetchLike, data: Record<string, string>) {
-  return fetchJson<{ access_token?: string; refresh_token?: string; expires_in?: number }>(fetchImpl, 'https://oauth2.googleapis.com/token', {
+async function tokenRequest(fetchImpl: FetchLike, env: Env, data: Record<string, string>) {
+  return fetchJson<{ access_token?: string; refresh_token?: string; expires_in?: number }>(fetchImpl, env.GOOGLE_TOKEN_URL ?? GOOGLE_TOKEN_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: form(data),
@@ -60,7 +72,7 @@ async function tokenRequest(fetchImpl: FetchLike, data: Record<string, string>) 
 }
 
 export async function exchangeGoogleCode(fetchImpl: FetchLike, env: Env, code: string, redirectUri: string) {
-  const { data } = await tokenRequest(fetchImpl, {
+  const { data } = await tokenRequest(fetchImpl, env, {
     client_id: env.GOOGLE_CLIENT_ID ?? '',
     client_secret: env.GOOGLE_CLIENT_SECRET ?? '',
     code,
@@ -68,29 +80,30 @@ export async function exchangeGoogleCode(fetchImpl: FetchLike, env: Env, code: s
     redirect_uri: redirectUri,
   })
   if (!data.refresh_token && !data.access_token) throw new Error('Google returned no token')
-  const tokens = { ...readGoogleTokens(), refresh_token: data.refresh_token ?? readGoogleTokens().refresh_token, access_token: data.access_token, expires_at: Date.now() + (data.expires_in ?? 3500) * 1000 }
-  writeGoogleTokens(tokens)
+  const existing = readGoogleTokens(googleTokenFile(env))
+  const tokens = { ...existing, refresh_token: data.refresh_token ?? existing.refresh_token, access_token: data.access_token, expires_at: Date.now() + (data.expires_in ?? 3500) * 1000 }
+  writeGoogleTokens(tokens, googleTokenFile(env))
   return tokens
 }
 
 async function accessToken(fetchImpl: FetchLike, env: Env) {
-  const tokens = readGoogleTokens()
+  const tokens = readGoogleTokens(googleTokenFile(env))
   if (tokens.access_token && (tokens.expires_at ?? 0) > Date.now() + 60_000) return tokens.access_token
   if (!tokens.refresh_token) throw new Error('Google is not connected')
-  const { data } = await tokenRequest(fetchImpl, {
+  const { data } = await tokenRequest(fetchImpl, env, {
     client_id: env.GOOGLE_CLIENT_ID ?? '',
     client_secret: env.GOOGLE_CLIENT_SECRET ?? '',
     refresh_token: tokens.refresh_token,
     grant_type: 'refresh_token',
   })
   if (!data.access_token) throw new Error('Google refresh returned no access token')
-  writeGoogleTokens({ ...tokens, access_token: data.access_token, expires_at: Date.now() + (data.expires_in ?? 3500) * 1000 })
+  writeGoogleTokens({ ...tokens, access_token: data.access_token, expires_at: Date.now() + (data.expires_in ?? 3500) * 1000 }, googleTokenFile(env))
   return data.access_token
 }
 
 export async function googleApi<T = unknown>(fetchImpl: FetchLike, env: Env, path: string, init: RequestInit = {}) {
   const token = await accessToken(fetchImpl, env)
-  return fetchJson<T>(fetchImpl, `https://www.googleapis.com${path}`, {
+  return fetchJson<T>(fetchImpl, `${googleApiBase(env)}${path}`, {
     ...init,
     headers: { ...bearer(token), 'content-type': 'application/json', ...(init.headers ?? {}) },
   })

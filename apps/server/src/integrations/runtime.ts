@@ -35,7 +35,7 @@ function matchesPatient(eventName: string, patient: Patient) {
 /** Refresh the small read cache used by the synchronous SessionServices seam. */
 export async function refreshIntegrationReads(env: Env, patients: Patient[], fetchImpl: FetchLike) {
   cache.errors = []
-  cache.googleActive = googleConnected()
+  cache.googleActive = googleConnected(env)
   cache.notionActive = notionConfigured(env)
   if (cache.googleActive) {
     let googleFailures = 0
@@ -90,11 +90,11 @@ function clinicEmail(env: Env) {
 }
 
 function mailConfigured(env: Env) {
-  return env.GMAIL_TRANSPORT === 'smtp' ? smtpConfigured(env) : googleConnected()
+  return env.GMAIL_TRANSPORT === 'smtp' ? smtpConfigured(env) : googleConnected(env)
 }
 
 async function sendMail(fetchImpl: FetchLike, env: Env, args: { to: string; subject: string; body: string; ics?: string }, smtpTransport?: SmtpTransport) {
-  if (env.GMAIL_TRANSPORT === 'smtp' || (!googleConnected() && smtpConfigured(env))) return smtpSend(env, args, smtpTransport)
+  if (env.GMAIL_TRANSPORT === 'smtp' || (!googleConnected(env) && smtpConfigured(env))) return smtpSend(env, args, smtpTransport)
   return gmailSend(fetchImpl, env, args)
 }
 
@@ -130,7 +130,7 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
     make('followup', async o => {
       const f = o.followup
       if (!f) return { status: 'sent', detail: 'No follow-up' }
-      if (env.GMAIL_TRANSPORT === 'smtp' || (!googleConnected() && smtpConfigured(env))) {
+      if (env.GMAIL_TRANSPORT === 'smtp' || (!googleConnected(env) && smtpConfigured(env))) {
         const to = clinicEmail(env)
         if (!smtpConfigured(env) || !to) throw new Error('Calendar fallback needs SMTP and CLINIC_EMAIL')
         await sendMail(fetchImpl, env, { to, subject: f.title, body: `${f.title}\n${f.when}`, ics: buildIcs(f.title, f.when, env) }, smtpTransport)
@@ -138,7 +138,7 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
       }
       const ev = await calendarInsert(fetchImpl, env, f.title, f.when)
       return { status: 'sent', detail: 'Google Calendar', url: ev.htmlLink }
-    }, o => !!o.followup && (googleConnected() || smtpConfigured(env))),
+    }, o => !!o.followup && (googleConnected(env) || smtpConfigured(env))),
     make('letter', async o => {
       const l = o.letter
       if (!l) return { status: 'sent', detail: 'No letter' }

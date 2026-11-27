@@ -28,7 +28,8 @@ function bullet(content: string, todo = false) {
 }
 
 async function notion<T>(fetchImpl: FetchLike, env: Env, path: string, init: RequestInit = {}) {
-  return fetchJson<T>(fetchImpl, `https://api.notion.com/v1${path}`, {
+  const base = (env.NOTION_API_BASE_URL ?? 'https://api.notion.com/v1').replace(/\/$/, '')
+  return fetchJson<T>(fetchImpl, `${base}${path}`, {
     ...init,
     headers: {
       authorization: `Bearer ${env.NOTION_TOKEN}`,

@@ -1,0 +1,373 @@
+// Local integration-contract proof. Runs the real server and delivery pipeline against
+// localhost fakes for Google, Notion and Claude, then writes the exact recorded requests.
+// This proves request/response wiring without claiming live external writes.
+import { createServer } from 'node:http'
+import { spawn } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const root = resolve(new URL('..', import.meta.url).pathname)
+const outDir = resolve(root, 'docs/proof/integration-sandbox')
+const serverPort = Number(process.env.SANDBOX_SERVER_PORT ?? 8792)
+const speed = Number(process.env.SANDBOX_SPEED ?? 20)
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms))
+}
+
+function b64url(text) {
+  return Buffer.from(text, 'utf8').toString('base64url')
+}
+
+function safeJson(text) {
+  try {
+    return text ? JSON.parse(text) : undefined
+  } catch {
+    return text
+  }
+}
+
+function redactHeaders(headers) {
+  const out = {}
+  for (const [key, value] of Object.entries(headers)) {
+    out[key] = /authorization|api-key|token|secret/i.test(key) ? '<redacted>' : value
+  }
+  return out
+}
+
+async function readBody(req) {
+  const chunks = []
+  for await (const chunk of req) chunks.push(chunk)
+  return Buffer.concat(chunks).toString('utf8')
+}
+
+async function startFake(name, handler) {
+  const records = []
+  const server = createServer(async (req, res) => {
+    const text = await readBody(req)
+    const body = safeJson(text)
+    records.push({
+      service: name,
+      method: req.method,
+      url: req.url,
+      headers: redactHeaders(req.headers),
+      body,
+    })
+    try {
+      const result = await handler(req, body)
+      if (result === undefined) {
+        res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ error: `unhandled ${req.method} ${req.url}` }))
+        return
+      }
+      res.writeHead(result.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(result.body ?? {}))
+    } catch (error) {
+      res.writeHead(500, { 'content-type': 'application/json' }).end(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }))
+    }
+  })
+  await new Promise((resolveListen, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolveListen)
+  })
+  const address = server.address()
+  return {
+    name,
+    records,
+    origin: `http://127.0.0.1:${address.port}`,
+    close: () => new Promise(r => server.close(r)),
+  }
+}
+
+function json(body, status) {
+  return { body, status }
+}
+
+function labMessage() {
+  const text = 'Patient: R. Menon\nINR: 3.8\nCollected: 26 Nov 2026\nCity Laboratory'
+  return {
+    id: 'lab-1',
+    threadId: 'lab-thread',
+    payload: {
+      headers: [
+        { name: 'From', value: 'City Laboratory <results@citylab.example>' },
+        { name: 'Date', value: 'Thu, 26 Nov 2026 08:00:00 +0000' },
+      ],
+      body: { data: b64url(text) },
+    },
+  }
+}
+
+function calendarStart() {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() + 1)
+  d.setUTCHours(5, 30, 0, 0)
+  return d.toISOString()
+}
+
+async function startGoogleFake() {
+  return startFake('google', (req, body) => {
+    const url = new URL(req.url ?? '/', 'http://sandbox.local')
+    if (req.method === 'GET' && url.pathname === '/gmail/v1/users/me/messages') return json({ messages: [{ id: 'lab-1' }] })
+    if (req.method === 'GET' && url.pathname === '/gmail/v1/users/me/messages/lab-1') return json(labMessage())
+    if (req.method === 'GET' && url.pathname === '/calendar/v3/calendars/primary/events') {
+      return json({ items: [{ summary: 'Consult · R. Menon', description: 'Reason: Chest tightness', start: { dateTime: calendarStart() } }] })
+    }
+    if (req.method === 'POST' && url.pathname === '/calendar/v3/calendars/primary/events') {
+      return json({ id: 'sandbox-calendar-event', htmlLink: 'http://sandbox.local/calendar/sandbox-calendar-event' })
+    }
+    if (req.method === 'POST' && (url.pathname === '/gmail/v1/users/me/messages/send' || url.pathname === '/gmail/v1/users/me/drafts/create')) {
+      return json({ id: `sandbox-gmail-${Math.random().toString(36).slice(2, 8)}` })
+    }
+  })
+}
+
+async function startNotionFake() {
+  return startFake('notion', req => {
+    const url = new URL(req.url ?? '/', 'http://sandbox.local')
+    if (req.method === 'POST' && url.pathname === '/databases/database-id/query') {
+      return json({ results: [{ id: 'page-1', created_time: '2026-11-12T09:00:00Z', properties: { Date: { date: { start: '2026-11-12' } } } }] })
+    }
+    if (req.method === 'GET' && url.pathname === '/blocks/page-1/children') {
+      return json({ results: [
+        { type: 'heading_2', heading_2: { rich_text: [{ plain_text: 'Objective' }] } },
+        { type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ plain_text: 'BP 152/94' }] } },
+        { type: 'heading_2', heading_2: { rich_text: [{ plain_text: 'Plan' }] } },
+        { type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ plain_text: 'start amlodipine 5mg' }] } },
+      ] })
+    }
+    if (req.method === 'POST' && url.pathname === '/pages') {
+      return json({ id: 'sandbox-notion-page', url: 'http://sandbox.local/notion/sandbox-notion-page' })
+    }
+  })
+}
+
+async function startClaudeFake() {
+  return startFake('claude', req => {
+    const url = new URL(req.url ?? '/', 'http://sandbox.local')
+    if (req.method === 'POST' && url.pathname === '/v1/messages') {
+      return json({ content: [{ text: JSON.stringify({
+        soap: {
+          s: 'Chest tightness for three days; worse on stairs; eases with rest; took ibuprofen this week.',
+          o: 'BP 138/86.',
+          a: 'For the treating doctor to assess.',
+          p: 'Stop ibuprofen; use paracetamol if needed; ECG today; review Tuesday morning.',
+        },
+        letterBody: 'नमस्ते श्री मेनन,\nआज की मुलाकात का सारांश:\n• आइबुप्रोफेन न लें।\n• दर्द के लिए पैरासिटामोल लें।\n• आज ईसीजी होगा।\n• अगली मुलाकात: मंगलवार सुबह।',
+      }) }] })
+    }
+  })
+}
+
+async function waitHttp(url, timeoutMs = 15000) {
+  const start = Date.now()
+  let last = ''
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url)
+      if (res.ok) return res
+      last = `HTTP ${res.status}`
+    } catch (error) {
+      last = error instanceof Error ? error.message : String(error)
+    }
+    await sleep(200)
+  }
+  throw new Error(`timed out waiting for ${url}: ${last}`)
+}
+
+async function waitFor(label, fn, timeoutMs = 15000) {
+  const start = Date.now()
+  let last
+  while (Date.now() - start < timeoutMs) {
+    last = await fn()
+    if (last) return last
+    await sleep(150)
+  }
+  throw new Error(`timed out waiting for ${label}`)
+}
+
+function startServer(env) {
+  const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
+    cwd: resolve(root, 'apps/server'),
+    env: { ...process.env, ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let output = ''
+  child.stdout.on('data', d => (output += d))
+  child.stderr.on('data', d => (output += d))
+  return { child, output: () => output }
+}
+
+function decodeGmailRecords(records) {
+  for (const rec of records) {
+    const body = rec.body
+    const raw = typeof body?.raw === 'string' ? body.raw : typeof body?.message?.raw === 'string' ? body.message.raw : undefined
+    if (raw) {
+      rec.decodedMime = Buffer.from(raw, 'base64url').toString('utf8')
+      if (body.raw) body.raw = `<${raw.length} base64url chars; decoded below>`
+      if (body.message?.raw) body.message.raw = `<${raw.length} base64url chars; decoded below>`
+    }
+  }
+}
+
+function count(records, service, method, part) {
+  return records.filter(r => r.service === service && r.method === method && String(r.url).includes(part)).length
+}
+
+async function main() {
+  rmSync(outDir, { recursive: true, force: true })
+  mkdirSync(outDir, { recursive: true })
+  const scratch = mkdtempSync(join(tmpdir(), 'consult-integration-sandbox-'))
+  const tokenFile = join(scratch, 'google.json')
+  writeFileSync(tokenFile, JSON.stringify({ access_token: 'sandbox-access', refresh_token: 'sandbox-refresh', expires_at: Date.now() + 3_600_000 }))
+
+  const google = await startGoogleFake()
+  const notion = await startNotionFake()
+  const claude = await startClaudeFake()
+  const env = {
+    PORT: String(serverPort),
+    STT: 'off',
+    REPLAY: '',
+    MEMORY: 'off',
+    GOOGLE_CLIENT_ID: 'sandbox-client',
+    GOOGLE_CLIENT_SECRET: 'sandbox-secret',
+    GOOGLE_TOKEN_FILE: tokenFile,
+    GOOGLE_API_BASE_URL: google.origin,
+    NOTION_TOKEN: 'sandbox-notion',
+    NOTION_DATABASE_ID: 'database-id',
+    NOTION_API_BASE_URL: notion.origin,
+    ANTHROPIC_API_KEY: 'sandbox-claude',
+    ANTHROPIC_API_BASE_URL: claude.origin,
+    CLINIC_EMAIL: 'clinic@example.com',
+    NURSE_EMAIL: 'nurse@example.com',
+    PATIENT_EMAIL_OVERRIDE: 'patient.demo@example.com',
+    LAB_SENDER: 'results@citylab.example',
+    GMAIL_MODE: 'send',
+  }
+  const server = startServer(env)
+  const failures = []
+  let finalState
+  let deliveries = []
+  let outputs
+  let integrations
+  let initialBrief
+  try {
+    await waitHttp(`http://127.0.0.1:${serverPort}/health`)
+    const ws = new WebSocket(`ws://127.0.0.1:${serverPort}/ws`)
+    await new Promise((resolveOpen, reject) => {
+      ws.addEventListener('open', resolveOpen, { once: true })
+      ws.addEventListener('error', reject, { once: true })
+    })
+    const send = msg => ws.send(JSON.stringify(msg))
+    const state = async () => (await (await fetch(`http://127.0.0.1:${serverPort}/state`)).json()).state
+    send({ type: 'hello', role: 'viewer' })
+    initialBrief = await waitFor('initial brief', async () => {
+      const s = await state()
+      return s.screen === 'brief' ? s : undefined
+    })
+
+    send({ type: 'menu', action: 'start' })
+    await sleep(350)
+    const blocked = await state()
+    if (blocked.screen !== 'brief' || blocked.consent !== 'needed') failures.push(`start without consent was not blocked: ${blocked.screen}/${blocked.consent ?? 'no-consent-field'}`)
+    send({ type: 'consent', ok: false })
+    send({ type: 'menu', action: 'start' })
+    await sleep(350)
+    const declined = await state()
+    if (declined.screen !== 'brief' || declined.consent !== 'declined') failures.push(`declined consent did not stay on brief: ${declined.screen}/${declined.consent ?? 'no-consent-field'}`)
+
+    send({ type: 'consent', ok: true })
+    send({ type: 'menu', action: 'start' })
+    await waitFor('listening after consent', async () => (await state()).screen === 'listen')
+    send({ type: 'replay', visit: 'menon', speed })
+    await waitFor('close screen', async () => (await state()).screen === 'close', 20000)
+    outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs`)).json()
+    if (!outputs?.preview) failures.push('close outputs were not marked preview before doctor approval')
+    send({ type: 'gesture', gesture: 'tap' })
+    await waitFor('all deliveries complete', async () => {
+      const ds = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
+      return ds.length && ds.every(d => d.status !== 'pending') ? ds : undefined
+    }, 20000)
+    deliveries = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
+    finalState = (await (await fetch(`http://127.0.0.1:${serverPort}/state`)).json()).state
+    integrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).json()
+    outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs`)).json()
+    ws.close()
+  } catch (error) {
+    failures.push(error instanceof Error ? error.message : String(error))
+  } finally {
+    server.child.kill('SIGTERM')
+    await Promise.all([google.close(), notion.close(), claude.close()])
+    rmSync(scratch, { recursive: true, force: true })
+  }
+
+  const records = [...google.records, ...notion.records, ...claude.records]
+  decodeGmailRecords(records)
+  const expectations = [
+    ['Calendar read', count(records, 'google', 'GET', '/calendar/v3/calendars/primary/events?') > 0],
+    ['Gmail lab read', count(records, 'google', 'GET', '/gmail/v1/users/me/messages/lab-1') > 0],
+    ['Notion history read', count(records, 'notion', 'POST', '/databases/database-id/query') > 0],
+    ['Claude rewrite', count(records, 'claude', 'POST', '/v1/messages') === 1],
+    ['Notion page write', count(records, 'notion', 'POST', '/pages') === 1],
+    ['Calendar write', count(records, 'google', 'POST', '/calendar/v3/calendars/primary/events') === 1],
+    ['Three Gmail writes', count(records, 'google', 'POST', '/gmail/v1/users/me/messages/send') === 3],
+    ['Google marked connected', integrations?.google === 'connected'],
+    ['Notion marked connected', integrations?.notion === 'connected'],
+    ['All four deliveries sent', deliveries.length === 4 && deliveries.every(d => d.status === 'sent')],
+    ['Brief used Calendar', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('Calendar')],
+    ['Brief used Gmail lab', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('INR 3.8')],
+    ['Brief used Notion memory', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('Notion')],
+    ['Claude-translated letter relabelled', outputs?.letter?.language === 'Hindi' && deliveries.some(d => d.id === 'letter' && d.label === 'Letter in Hindi')],
+  ]
+  for (const [label, ok] of expectations) if (!ok) failures.push(`missing expectation: ${label}`)
+
+  const requestSummary = [
+    ['Google read', 'GET /calendar events + GET /gmail messages', count(records, 'google', 'GET', '/calendar/v3') + count(records, 'google', 'GET', '/gmail/v1')],
+    ['Google write', 'POST /calendar events + POST /gmail send', count(records, 'google', 'POST', '/calendar/v3') + count(records, 'google', 'POST', '/gmail/v1')],
+    ['Notion read', 'POST /databases/query + GET /blocks children', count(records, 'notion', 'POST', '/databases') + count(records, 'notion', 'GET', '/blocks')],
+    ['Notion write', 'POST /pages', count(records, 'notion', 'POST', '/pages')],
+    ['Claude write assist', 'POST /v1/messages', count(records, 'claude', 'POST', '/v1/messages')],
+  ]
+
+  writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, initialBrief }, null, 2))
+  const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
+  const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
+  const requestRows = requestSummary.map(([service, shape, n]) => `| ${service} | ${shape} | ${n} |`)
+  const report = `# Local integration sandbox proof
+
+Generated: ${new Date().toISOString()}
+Command: \`npm run integration:sandbox\` · replay speed ${speed}x
+
+**This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
+
+## End-to-end result
+
+| Check | Result |
+| --- | --- |
+${checkRows.join('\n')}
+
+## Deliveries after the doctor tap
+
+| Output | Apps | Status | Detail |
+| --- | --- | --- | --- |
+${deliveryRows.join('\n')}
+
+## Recorded request volume
+
+| Service | Shape | Count |
+| --- | --- | ---: |
+${requestRows.join('\n')}
+
+Artifacts: \`requests.json\` records every localhost request with credentials redacted; \`final-state.json\` keeps the final lens state, outputs and delivery statuses.
+
+${failures.length ? `## Failures\n\n${failures.map(x => `- ${x}`).join('\n')}\n` : 'No failures. The sandbox harness exits nonzero if any expected read/write or consent behavior is absent.'}
+`
+  writeFileSync(join(outDir, 'report.md'), report)
+  console.log(report)
+  if (failures.length) {
+    console.error(`integration sandbox failed:\n${failures.map(x => `- ${x}`).join('\n')}\nserver output:\n${server.output().slice(-3000)}`)
+    process.exitCode = 1
+  } else console.log(`integration sandbox artifacts written to ${outDir}`)
+}
+
+await main()
