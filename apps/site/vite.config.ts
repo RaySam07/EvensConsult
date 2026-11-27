@@ -36,6 +36,8 @@ export default defineConfig({
         const bench = resolve(root, 'eval/out/bench.json')
         if (existsSync(proof)) cpSync(proof, resolve(evidence, 'proof'), { recursive: true })
         if (existsSync(bench)) copyFileSync(bench, resolve(evidence, 'bench.json'))
+        const liveRunbook = resolve(root, 'docs/LIVE-VALIDATION.md')
+        if (existsSync(liveRunbook)) copyFileSync(liveRunbook, resolve(evidence, 'LIVE-VALIDATION.md'))
       },
     },
   ],

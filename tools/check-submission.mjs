@@ -72,6 +72,7 @@ if (evidencePage) {
     let local = target.split('#')[0].split('?')[0]
     if (local.startsWith('/evidence/proof/')) local = `docs/proof/${local.slice('/evidence/proof/'.length)}`
     else if (local === '/evidence/bench.json') local = 'eval/out/bench.json'
+    else if (local === '/evidence/LIVE-VALIDATION.md') local = 'docs/LIVE-VALIDATION.md'
     else if (local.startsWith('/media/')) local = `apps/site/public/media/${local.slice('/media/'.length)}`
     else return false
     return !existsSync(file(local))
