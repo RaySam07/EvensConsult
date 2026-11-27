@@ -1,4 +1,5 @@
 import './env'
+import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { ClientMsg, LiveInfo, ServerMsg } from '../../../packages/protocol/index'
@@ -73,6 +74,8 @@ function localRequest(req: import('node:http').IncomingMessage) {
   return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1'
 }
 
+let pendingOAuthState: string | undefined
+
 const http = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
   const origin = req.headers.origin
@@ -117,13 +120,20 @@ const http = createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env; demo mode works without them.')
       return
     }
-    res.writeHead(302, { location: googleAuthUrl(process.env, oauthRedirectUri(process.env)) }).end()
+    pendingOAuthState = randomUUID()
+    res.writeHead(302, { location: googleAuthUrl(process.env, oauthRedirectUri(process.env), pendingOAuthState) }).end()
     return
   }
   if (url.pathname === '/oauth/callback') {
+    if (!localRequest(req)) {
+      res.writeHead(403, { 'content-type': 'text/plain' }).end('OAuth callback is only available on localhost')
+      return
+    }
     try {
       const code = url.searchParams.get('code')
       if (!code) throw new Error('missing code')
+      if (!pendingOAuthState || url.searchParams.get('state') !== pendingOAuthState) throw new Error('invalid OAuth state')
+      pendingOAuthState = undefined
       await exchangeGoogleCode(fetch, process.env, code, oauthRedirectUri(process.env))
       await refreshIntegrationReads(process.env, patients, fetch)
       res.writeHead(200, { 'content-type': 'text/plain' }).end('Google connected. You can close this tab.')

@@ -77,6 +77,7 @@ export class Session {
   private closeOmissions = new Set<CloseItem['id']>()
   private closeFollowup?: string
   private closeAddedOrders = new Set<string>()
+  private activeSinks: Sink[] | undefined
   outputs?: VisitOutputs
   deliveries: Delivery[] = []
   delivering?: Promise<void>
@@ -137,6 +138,7 @@ export class Session {
     this.closeOmissions.clear()
     this.closeFollowup = undefined
     this.closeAddedOrders.clear()
+    this.activeSinks = undefined
     this.delivering = undefined
     this.deliveryRun++
     this.replayName = undefined
@@ -571,6 +573,7 @@ export class Session {
     this.emit({ type: 'outputs', outputs: this.outputs })
     this.remember()
     this.clearTimers()
+    this.activeSinks = this.opts.sinks ?? this.services.sinks?.() ?? this.services.demoSinks?.() ?? demoSinks()
     this.deliveries = this.closeItems().map(item => ({ id: item.id, label: item.label, apps: item.app, status: 'pending' as const }))
     this.screen = 'sent'
     this.emit({ type: 'deliveries', items: this.deliveries })
@@ -595,7 +598,7 @@ export class Session {
     const run = ++this.deliveryRun
     const outputs = this.outputs
     if (!outputs) return
-    const sinks = (this.opts.sinks ?? this.services.sinks?.() ?? this.services.demoSinks?.() ?? demoSinks()).filter(sink => ids.includes(sink.id) && this.deliveries.some(d => d.id === sink.id))
+    const sinks = (this.activeSinks ?? []).filter(sink => ids.includes(sink.id) && this.deliveries.some(d => d.id === sink.id))
     await Promise.allSettled(
       sinks.map(async sink => {
         let next: Omit<Delivery, 'id' | 'label' | 'apps'>

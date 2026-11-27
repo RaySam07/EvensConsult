@@ -55,12 +55,12 @@ These are reproducible repository checks, not marketing estimates:
 
 | Check | Current result |
 |---|---:|
-| Vitest suite | **69/69 passing** across 6 files |
+| Vitest suite | **72/72 passing** across 6 files |
 | Safety scenario bench | **4/4 expected catches**, **0** control false alarms |
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
 | Scripted misheard visits | **7/7 corrected to the same lens** |
-| Engine cost per sentence | **2.90 ms median · 6.04 ms p95** in the latest local run |
+| Engine cost per sentence | **2.74 ms median · 6.44 ms p95** in the latest local run |
 | Simulator proof | **5/5 scenarios pass**, with screenshots committed under `docs/proof/` |
 | Browser/server equivalence | **5/5 scenarios identical** through the shared `LensState` sequence |
 
@@ -160,7 +160,7 @@ docs/         proof evidence, media, submission material
 | Command | Result |
 |---|---|
 | `npm run setup` | install all app dependencies |
-| `npm test` | 69 Vitest tests |
+| `npm test` | 72 Vitest tests |
 | `npm run typecheck --prefix apps/server` | server TypeScript check |
 | `npm run build` | builds glasses, Studio and site; includes browser-graph leak gate |
 | `npm run bench` | safety, correction and latency benchmark |

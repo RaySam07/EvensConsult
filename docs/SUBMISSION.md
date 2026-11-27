@@ -69,7 +69,7 @@ npm run proof
 
 ## Evidence
 
-- 69/69 automated tests passing.
+- 72/72 automated tests passing.
 - 4/4 expected scenario catches; zero control false alarms.
 - 16/16 planted mishearings corrected; 34/34 ordinary sentences untouched.
 - 5/5 browser/server LensState equivalence scenarios.

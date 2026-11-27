@@ -4,9 +4,10 @@ import type { ClientMsg, ServerMsg } from '../../../packages/protocol/index'
 
 export function serverUrl() {
   const fromEnv = import.meta.env.VITE_SERVER_URL as string | undefined
-  if (fromEnv) return fromEnv
-  const host = location.hostname || 'localhost'
-  return `ws://${host}:8787/ws`
+  const base = fromEnv ?? `ws://${location.hostname || 'localhost'}:8787/ws`
+  const token = import.meta.env.VITE_CONSULT_TOKEN as string | undefined
+  if (!token) return base
+  return `${base}${base.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
 }
 
 export class Link {

@@ -48,7 +48,7 @@ This posture is suitable for a hackathon prototype only. Production use would re
 
 Current reproducible validation:
 
-- 69/69 automated tests passing;
+- 72/72 automated tests passing;
 - 4/4 expected safety catches in the bench;
 - zero false alarms in the control scenario;
 - 16/16 planted mishearings corrected;

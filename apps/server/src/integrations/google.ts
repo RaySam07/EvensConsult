@@ -7,7 +7,7 @@ import { parseLabEmail, type LabResult } from '../engine/labs'
 import { bearer, fetchJson, form, type FetchLike } from './http'
 
 export const GOOGLE_TOKEN_FILE = resolve(repoRoot, '.local/google.json')
-export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly'
+export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly'
 
 type Env = Record<string, string | undefined>
 
@@ -186,24 +186,44 @@ export async function calendarConsults(fetchImpl: FetchLike, env: Env, now = new
   })
 }
 
+function zonedDate(now: Date, tz: string) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now)
+  const get = (type: string) => parts.find(p => p.type === type)?.value ?? ''
+  const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+  return { y: Number(get('year')), m: Number(get('month')), d: Number(get('day')), day: days.indexOf(get('weekday').toLowerCase()) }
+}
+
+function addDays(y: number, m: number, d: number, n: number) {
+  const date = new Date(Date.UTC(y, m - 1, d + n))
+  return { y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate() }
+}
+
 export function resolveFollowup(when: string, now = new Date(), tz = 'Asia/Dubai') {
   const lower = when.toLowerCase()
   const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-  const date = new Date(now)
-  date.setSeconds(0, 0)
-  if (lower.includes('tomorrow')) date.setDate(date.getDate() + 1)
+  const base = zonedDate(now, tz)
+  let offset = 0
+  if (lower.includes('tomorrow')) offset = 1
+  else if (lower.includes('next week')) offset = 7
   else {
-    const day = days.findIndex(d => lower.includes(d))
-    if (day >= 0) {
-      const delta = (day - date.getDay() + 7) % 7 || 7
-      date.setDate(date.getDate() + delta)
+    const inN = lower.match(/\bin\s+(\d+|one|two|three|four|five|six|seven)\s+(days?|weeks?)\b/)
+    if (inN) {
+      const numbers: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 }
+      const n = Number(inN[1]) || numbers[inN[1]] || 0
+      offset = n * (inN[2].startsWith('week') ? 7 : 1)
+    } else {
+      const day = days.findIndex(d => lower.includes(d))
+      if (day >= 0) offset = (day - base.day + 7) % 7 || 7
     }
   }
+  const target = addDays(base.y, base.m, base.d, offset)
   const hour = lower.includes('afternoon') ? 14 : lower.includes('evening') ? 18 : 9
   const pad = (n: number) => String(n).padStart(2, '0')
-  const local = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(hour)}:00:00`
-  const end = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(hour + 1)}:00:00`
-  return { start: { dateTime: local, timeZone: tz }, end: { dateTime: end, timeZone: tz } }
+  const date = `${target.y}-${pad(target.m)}-${pad(target.d)}`
+  return {
+    start: { dateTime: `${date}T${pad(hour)}:00:00`, timeZone: tz },
+    end: { dateTime: `${date}T${pad(hour + 1)}:00:00`, timeZone: tz },
+  }
 }
 
 export async function calendarInsert(fetchImpl: FetchLike, env: Env, title: string, when: string) {
