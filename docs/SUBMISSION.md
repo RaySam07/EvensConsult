@@ -1,0 +1,114 @@
+# DoraHacks submission draft
+
+## Project name
+
+Even Consult — the consultation, closed before the next patient sits down.
+
+## One-line description
+
+A privacy-first clinical copilot for Even Realities G2 that keeps the doctor facing the patient, shows only reviewable safety-relevant prompts, and closes the visit into Claude-assisted text, Gmail, Google Calendar and Notion after one doctor-controlled tap.
+
+## Problem
+
+Clinicians lose eye contact and time to documentation. Typing during a consultation makes care feel transactional; typing after it creates backlog, omissions and delayed follow-up. Existing ambient-scribe tools often behave like black boxes: they generate long notes, hide provenance, and make it hard to tell what was actually sent.
+
+The result is a trust problem as much as a workflow problem. A doctor cannot safely delegate documentation to a system that cannot explain why it interrupted, what it heard, or whether an external write really happened.
+
+## Who it is for
+
+The first users are busy primary-care and outpatient clinicians using lightweight wearable displays. The patient benefits because the doctor stays present; the clinic benefits because notes, follow-up, patient instructions and nurse orders are prepared before the next consultation begins.
+
+## What we built
+
+Even Consult is an Even Hub application plus a local consultation server:
+
+1. G2 captures the consultation audio and shows only the minimum useful lens state.
+2. Local speech recognition produces running and final transcript segments.
+3. Deterministic recalibration corrects medicine names using the doctor's own correction history and the patient's medication context.
+4. A deterministic extractor turns sentences into clinical facts: symptoms, negations, medicines, allergies, orders, measurements, follow-up and plan.
+5. Reviewable rules produce at most one Note, Check or Ask prompt. Swipe-down shows exactly what was heard, which record fact mattered, why it matters and the source.
+6. The doctor controls the visit with taps, double taps, swipes and the ring. Transcript corrections rebuild the visit state and teach future corrections.
+7. At close, the doctor can still make short gated voice edits such as “move follow-up to Wednesday”, “no letter” or “add CBC”.
+8. After the doctor taps, Consult writes the visit note to Notion and Gmail, the follow-up to Google Calendar, the patient letter to Gmail and the nurse order to Gmail. Unconfigured sinks remain explicitly marked as demo output.
+
+The zero-key demo always works with invented patients. The same engine and lens layout also run directly in the browser at `/try`, so judges can test the interaction without installing anything.
+
+## Why it fits Track 04
+
+- **Claude:** optional writer for the deterministic SOAP note and patient-letter language, constrained to extracted facts and schema-checked output.
+- **Gmail:** sender-locked lab-result reads; visit-note copy, patient letter and nurse order writes; SMTP fallback with `.ics` follow-up invite when OAuth is unavailable.
+- **Google Calendar:** read the next matching consultation for the brief and write the follow-up event.
+- **Notion:** read previous-visit memory and write the structured visit page.
+
+The important point is not the number of API calls. It is the loop: read context before the visit, assist quietly during it, and write only after clinician confirmation.
+
+## Demo instructions
+
+1. Open the site `/try` page and choose **Menon INR + ibuprofen**.
+2. Start the visit and wait for the warfarin/NSAID Note.
+3. Swipe down to inspect the basis.
+4. Correct a transcript line, then watch the correction appear in memory.
+5. End the visit, use a close-screen voice edit, and tap once to send.
+6. Confirm that demo deliveries are honestly labelled as demo.
+
+For the full simulator run:
+
+```bash
+npm run setup
+npm run demo
+```
+
+For reproducible proof:
+
+```bash
+npm test
+npm run build
+npm run bench
+npm run proof
+```
+
+## Evidence
+
+- 69/69 automated tests passing.
+- 4/4 expected scenario catches; zero control false alarms.
+- 16/16 planted mishearings corrected; 34/34 ordinary sentences untouched.
+- 5/5 browser/server LensState equivalence scenarios.
+- 5/5 official-simulator proof scenarios passing, with screenshots in `docs/proof/`.
+- `npm run proof` is state-driven and reports failures rather than hiding them.
+
+These results validate the engineering harness. They are not clinical validation.
+
+## Honesty and safety
+
+Consult does not diagnose or prescribe. Safety prompts come only from deterministic rules. Claude is not in the decision path. Nothing external is sent until the doctor taps. Delivery status is computed as `sent`, `drafted`, `demo` or `failed`; partial failure remains visible and retryable. Every repository patient and transcript is invented.
+
+## What is novel
+
+The combination is the product: wearable-first interaction, one-at-a-time explainable prompts, doctor-taught speech correction, close-screen voice edits, and a delivery model that is honest down to the lens pixels. The browser demo is not a mockup: it runs the same session engine and layout code as the glasses build.
+
+## Business path
+
+The initial wedge is a clinician-controlled documentation copilot for small outpatient clinics. The first paid deployment would be a supervised pilot with local speech processing, clinic-controlled storage, audit logging and a narrow formulary/rule pack. Expansion comes from specialty-specific checklists, additional terminology packs and validated integration partners. Clinical governance and regulatory review are required before real patient use.
+
+## What existed before the hackathon
+
+The project builds on the official Even Hub SDK, CLI, simulator and MIT ASR template; faster-whisper; TypeScript/Node/Vite/ws/tsx/Vitest/nodemailer/NumPy; and public NLM terminology data. Product engine, scenario corpus, lens layout, browser demo, proof harness, integrations and submission materials were built during the hackathon window.
+
+## Five Even Hub SDK feature requests
+
+1. A supported background-audio lifecycle so a consultation can continue when the phone screen locks or the user briefly leaves the Even app.
+2. A first-party WebView OAuth/connect flow for approved clinic services, with a clear callback contract.
+3. Deterministic simulator input and screenshot APIs documented as stable SDK surfaces, including gesture timing and screen identifiers.
+4. Layered lens containers or z-priority control so urgent notes can be visually separated from ordinary transcript lines without full redraw tricks.
+5. A native text-input simulation path for tests and demos, letting automation reproduce short spoken commands without relying on a browser-only workaround.
+
+## How did you hear about this hackathon?
+
+Through the hackathon announcement shared with our team community.
+
+## Repository disclosure / known limits
+
+- Zero-key demo, simulator proof, tests, bench and browser demo are reproducible now.
+- Real Google/Notion/Anthropic paths are implemented and fake-fetch tested, but live external-account validation requires credentials that are not committed to the repository.
+- The one-command orchestrator and proof harness have been exercised on the Linux development VM. Other desktop platforms should work through the same Node processes but are not claimed as tested.
+- No real patient data should ever be used with this prototype.

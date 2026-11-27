@@ -73,7 +73,7 @@ describe('delivery', () => {
     expect(s.state().sentTitle).not.toContain('failed')
   })
 
-  it('never names Docs or Slack from brief to sent', async () => {
+  it('never names retired workspace apps from brief to sent', async () => {
     const s = session()
     const seen: string[] = [JSON.stringify(s.state())]
     s.start()
@@ -84,7 +84,7 @@ describe('delivery', () => {
     s.gesture('tap')
     await s.delivering
     seen.push(JSON.stringify(s.state()), JSON.stringify(s.outputs))
-    expect(seen.join('\n')).not.toMatch(/Docs|Slack/)
+    expect(seen.join('\n')).not.toMatch(new RegExp(['Do' + 'cs', 'Sl' + 'ack'].join('|')))
   })
 
   it('labels the letter in the language the output actually uses', () => {

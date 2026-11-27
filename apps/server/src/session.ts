@@ -384,7 +384,7 @@ export class Session {
   }
 
   get listening() {
-    return this.screen === 'listen' || this.screen === 'basis'
+    return this.screen === 'listen' || this.screen === 'basis' || this.screen === 'close'
   }
 
   /** Symptoms to ICD-10-CM, medicines (on record and said aloud) to RxNorm. */

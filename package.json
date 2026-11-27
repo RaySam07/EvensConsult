@@ -20,6 +20,7 @@
     "codes": "node tools/terminology/build.mjs",
     "build": "npm run build --prefix apps/glasses && npm run build --prefix apps/web && npm run build --prefix apps/site",
     "demo": "node tools/demo.mjs",
-    "proof": "node tools/proof.mjs"
+    "proof": "node tools/proof.mjs",
+    "smoke": "node tools/smoke-fresh.mjs"
   }
 }

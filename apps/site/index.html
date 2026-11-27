@@ -81,7 +81,7 @@
 
       <!-- Every trick, one lens: Even's feature list with the display beside it. -->
       <section class="features" id="features" aria-labelledby="feat-h">
-        <h2 id="feat-h" class="head reveal">Every trick, on one lens.<br><span>Live, compressed, sent in one tap.</span></h2>
+        <h2 id="feat-h" class="head reveal">Every trick, on one lens.<br><span>Live, compressed, closed in one tap.</span></h2>
         <div class="feat-grid">
           <ul class="feat-list" role="list">
             <li><button class="feat on" type="button" data-feat="live" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg><b>Live symptoms</b><span>What the patient says becomes three short lines on the lens, newest brightest. Nothing to type.</span></button></li>
@@ -89,7 +89,7 @@
             <li><button class="feat" type="button" data-feat="ask" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 16.6v.4"/></svg><b>Asks what is missing</b><span>When a key question goes unasked, one quiet prompt. Asked already, it never appears.</span></button></li>
             <li><button class="feat" type="button" data-feat="fix" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h7M4 17h9"/><path d="m14 15 2.5 2.5L21 12"/></svg><b>Hears it right</b><span>Misheard medicines are fixed by sound before anyone sees them. Correct a line once and Consult remembers.</span></button></li>
             <li><button class="feat" type="button" data-feat="memory" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/></svg><b>Remembers the patient</b><span>Last visit in the brief, today's reading next to the last one. Every closed visit is kept on the clinic's machine.</span></button></li>
-            <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><b>One tap sends it all</b><span>Note to Notion and Gmail, follow-up to Calendar, the patient's letter in their language, the order to the nurse.</span></button></li>
+            <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><b>One tap closes it all</b><span>Note to Notion and Gmail, follow-up to Calendar, patient letter and nurse order — with honest delivery status.</span></button></li>
           </ul>
           <div class="feat-stage" aria-live="polite">
             <div class="panel feat-panel" id="featHud"></div>
@@ -158,7 +158,7 @@
         <figure class="ring-shot reveal"><img src="https://cdn.sanity.io/images/wfyhg2qw/production/782a00bdf39adb349874ee282ff67a82034fb38b-1800x2800.png?w=900&auto=format" alt="Even R1 ring" loading="lazy" /></figure>
         <div class="tl reveal">
           <h2 id="onetap-h">One tap.<br><span>Every record.</span></h2>
-          <p class="lede">A tap on the R1 ring at the end of the visit. Before the next patient sits down, the note is in Notion and Gmail, the follow-up is in Calendar, the patient has their letter, and the nurse has the order.</p>
+          <p class="lede">A tap on the R1 ring at the end of the visit. In real mode the note goes to Notion and Gmail, the follow-up to Calendar, the patient letter and nurse order through Gmail. In the zero-key demo the same path writes a local outbox and the lens honestly says demo.</p>
         </div>
         <div class="apps">
           <article class="app reveal">
@@ -177,7 +177,7 @@
           <article class="app reveal">
             <span class="k">Gmail · to the patient</span>
             <div class="hi" lang="hi"><span>नमस्ते श्री मेनन,</span><span>आज की मुलाकात का सारांश:</span><span>• आइबुप्रोफेन न लें।</span><span>• दर्द के लिए पैरासिटामोल लें।</span><span>• आज ईसीजी होगा।</span><span>• अगली मुलाकात: मंगलवार, सुबह 10:30</span></div>
-            <span class="codes">In Hindi, the language chosen at consent</span>
+            <span class="codes">Example translation when Claude is configured; the zero-key demo is labelled English</span>
           </article>
           <article class="app reveal">
             <span class="k">Gmail · nurse</span>
@@ -194,7 +194,7 @@
         <div class="grid">
           <div class="spec reveal"><b>0</b><h3>Cameras</h3><p>Nothing is filmed. The reason a clinic can say yes.</p></div>
           <div class="spec reveal"><b>0 s</b><h3>Audio kept</h3><p>Speech becomes text on the clinic's own machine, then the sound is gone.</p></div>
-          <div class="spec reveal"><b>0.8 s</b><h3>Words to lens</h3><p>From the end of a sentence to the lens, measured on one laptop GPU with Whisper large-v3-turbo.</p></div>
+          <div class="spec reveal"><b>2.9 ms</b><h3>Rules engine</h3><p>Median local time per sentence for recalibration, extraction and rules in the current bench; speech latency is measured separately.</p></div>
           <div class="spec reveal"><b>3</b><h3>Lines on the lens</h3><p>Newest brightest, and at most one suggestion: Ask, Check or Note.</p></div>
           <div class="spec reveal"><b>1</b><h3>Tap to close</h3><p>On the R1 ring, gloves on. Note, follow-up, letter, order.</p></div>
           <div class="spec reveal"><b>2</b><h3>Medical vocabularies</h3><p>RxNorm for medicines, ICD-10-CM for findings, from the U.S. National Library of Medicine.</p></div>
@@ -209,7 +209,7 @@
           <div class="prow"><span>Visit closed</span><span>01:08</span></div>
           <span class="big">Ready in one tap</span>
           <span class="bl o1">Note for Notion + Gmail</span>
-          <span class="bl o1">Letter in Hindi</span>
+          <span class="bl o1">Letter in English</span>
           <span class="bl o2">Tap: send all</span>
         </div>
         <div class="hero-copy">
