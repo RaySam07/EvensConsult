@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the silent captioned submission cut from proof artifacts and the captioned /try capture.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -101,4 +101,8 @@ if (r.status !== 0) throw new Error(`ffmpeg failed:\n${r.stderr?.slice(-2000)}`)
 const poster = join(root, 'docs/media/submission-poster.jpg')
 const p = spawnSync('ffmpeg', ['-ss', '1', '-i', output, '-frames:v', '1', '-q:v', '4', '-y', poster], { cwd: root, encoding: 'utf8' })
 if (p.status !== 0) throw new Error(`poster ffmpeg failed:\n${p.stderr?.slice(-1000)}`)
+const siteMedia = join(root, 'apps/site/public/media')
+mkdirSync(siteMedia, { recursive: true })
+copyFileSync(output, join(siteMedia, 'even-consult-submission-cut.mp4'))
+copyFileSync(poster, join(siteMedia, 'submission-poster.jpg'))
 console.log(`${output}\n${poster}`)
