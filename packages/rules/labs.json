@@ -1,0 +1,16 @@
+{
+  "_about": "Lab-result safety rules. These are reference cues with sources; the clinician decides. Wired into the engine in the scenario-suite story.",
+  "labRules": [
+    {
+      "id": "lab-inr-nsaid",
+      "lab": "INR",
+      "above": 3.0,
+      "recordClass": "anticoagulant",
+      "spokenClass": "nsaid",
+      "risk": "INR above 3.0 while anticoagulated",
+      "say": "bleeding risk",
+      "source": "Warfarin label, INR monitoring",
+      "resolve": ["stop", "paracetamol", "instead", "avoid"]
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { resolve } from 'node:path'
 import { repoRoot } from './engine/rules'
-import { STT_PROMPT_FILE } from './session'
+import { STT_PROMPT_FILE } from './node-services'
 
 export interface SttEvents {
   ready(info: { model: string; device: string }): void

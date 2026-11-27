@@ -4,7 +4,7 @@
 //   2. sounds-like: words that sound like a medicine on the list ("ibu profane" → "ibuprofen"),
 //      with the patient's own medicines favoured
 // Every change is reported, so the transcript can show what was heard and what it became.
-import { drugs } from './rules'
+import { drugs } from './rules-data'
 
 export interface Fix {
   from: string
