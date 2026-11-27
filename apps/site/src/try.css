@@ -109,6 +109,8 @@
   grid-template-columns: minmax(620px, 1.45fr) minmax(290px, 0.8fr) minmax(300px, 0.85fr);
   gap: 1rem;
   padding: 1rem clamp(1rem, 2vw, 2rem) 2rem;
+  width: 100%;
+  box-sizing: border-box;
   max-width: 1560px;
   margin: 0 auto;
 }
@@ -686,7 +688,7 @@
   color: var(--amber);
 }
 
-@media (max-width: 1220px) {
+@media (max-width: 1320px) {
   .try-shell {
     grid-template-columns: 1fr 1fr;
   }
