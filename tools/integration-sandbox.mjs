@@ -261,6 +261,7 @@ async function main() {
     PATIENT_EMAIL_OVERRIDE: 'patient.demo@example.com',
     LAB_SENDER: 'results@citylab.example',
     GMAIL_MODE: 'send',
+    CONSULT_TOKEN: 'sandbox-token',
   }
   const server = startServer(env)
   const failures = []
@@ -273,9 +274,18 @@ async function main() {
   let oauthRedirect
   let preTapWriteCounts
   let failedDeliveries = []
+  let unauthenticatedStateStatus
+  let unauthenticatedWsRejected = false
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
-    preConnectIntegrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).json()
+    unauthenticatedStateStatus = (await fetch(`http://127.0.0.1:${serverPort}/state`)).status
+    unauthenticatedWsRejected = await new Promise(resolveReject => {
+      const bad = new WebSocket(`ws://127.0.0.1:${serverPort}/ws`)
+      const timer = setTimeout(() => { bad.terminate?.(); resolveReject(false) }, 2500)
+      bad.addEventListener('open', () => { clearTimeout(timer); bad.close(); resolveReject(false) }, { once: true })
+      bad.addEventListener('error', () => { clearTimeout(timer); resolveReject(true) }, { once: true })
+    })
+    preConnectIntegrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations?token=sandbox-token`)).json()
     const connect = await fetch(`http://127.0.0.1:${serverPort}/connect`, { redirect: 'manual' })
     const location = connect.headers.get('location')
     if (connect.status !== 302 || !location) failures.push(`OAuth connect did not redirect: HTTP ${connect.status}`)
@@ -292,13 +302,13 @@ async function main() {
       const callback = await fetch(`http://127.0.0.1:${serverPort}/oauth/callback?code=sandbox-code&state=${encodeURIComponent(redirect.searchParams.get('state') ?? '')}`)
       if (!callback.ok) failures.push(`OAuth callback failed: HTTP ${callback.status} ${await callback.text()}`)
     }
-    const ws = new WebSocket(`ws://127.0.0.1:${serverPort}/ws`)
+    const ws = new WebSocket(`ws://127.0.0.1:${serverPort}/ws?token=sandbox-token`)
     await new Promise((resolveOpen, reject) => {
       ws.addEventListener('open', resolveOpen, { once: true })
       ws.addEventListener('error', reject, { once: true })
     })
     const send = msg => ws.send(JSON.stringify(msg))
-    const state = async () => (await (await fetch(`http://127.0.0.1:${serverPort}/state`)).json()).state
+    const state = async () => (await (await fetch(`http://127.0.0.1:${serverPort}/state?token=sandbox-token`)).json()).state
     send({ type: 'hello', role: 'viewer' })
     initialBrief = await waitFor('initial brief', async () => {
       const s = await state()
@@ -321,10 +331,10 @@ async function main() {
     send({ type: 'replay', visit: 'menon', speed })
     await waitFor('close screen', async () => (await state()).screen === 'close', 20000)
     await waitFor('Claude-rewritten close preview', async () => {
-      const o = await (await fetch(`http://127.0.0.1:${serverPort}/outputs`)).json()
+      const o = await (await fetch(`http://127.0.0.1:${serverPort}/outputs?token=sandbox-token`)).json()
       return o?.writer === 'claude' ? o : undefined
     }, 10000)
-    outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs`)).json()
+    outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs?token=sandbox-token`)).json()
     if (!outputs?.preview) failures.push('close outputs were not marked preview before doctor approval')
     preTapWriteCounts = {
       gmail: count(google.records, 'google', 'POST', '/gmail/v1/users/me/messages/send') + count(google.records, 'google', 'POST', '/gmail/v1/users/me/drafts/create'),
@@ -334,20 +344,20 @@ async function main() {
     google.setFailSends(true)
     send({ type: 'gesture', gesture: 'tap' })
     await waitFor('initial deliveries complete', async () => {
-      const ds = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
+      const ds = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries?token=sandbox-token`)).json()
       return ds.length && ds.every(d => d.status !== 'pending') ? ds : undefined
     }, 20000)
-    failedDeliveries = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
+    failedDeliveries = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries?token=sandbox-token`)).json()
     google.setFailSends(false)
     send({ type: 'gesture', gesture: 'up' })
     await waitFor('retried deliveries complete', async () => {
-      const ds = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
+      const ds = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries?token=sandbox-token`)).json()
       return ds.length && ds.every(d => d.status !== 'pending') ? ds : undefined
     }, 20000)
-    deliveries = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries`)).json()
-    finalState = (await (await fetch(`http://127.0.0.1:${serverPort}/state`)).json()).state
-    integrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).json()
-    outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs`)).json()
+    deliveries = await (await fetch(`http://127.0.0.1:${serverPort}/deliveries?token=sandbox-token`)).json()
+    finalState = (await (await fetch(`http://127.0.0.1:${serverPort}/state?token=sandbox-token`)).json()).state
+    integrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations?token=sandbox-token`)).json()
+    outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs?token=sandbox-token`)).json()
     ws.close()
   } catch (error) {
     failures.push(error instanceof Error ? error.message : String(error))
@@ -360,6 +370,8 @@ async function main() {
   const records = [...google.records, ...notion.records, ...claude.records]
   decodeGmailRecords(records)
   const expectations = [
+    ['Token gate rejects unauthenticated state', unauthenticatedStateStatus === 401],
+    ['Token gate rejects unauthenticated websocket', unauthenticatedWsRejected === true],
     ['Google demo before OAuth', preConnectIntegrations?.google === 'demo'],
     ['OAuth redirect issued', oauthRedirect?.path === '/oauth2/v4/auth' && oauthRedirect.statePresent === true],
     ['OAuth redirect targets local callback', oauthRedirect?.redirectUri === `http://localhost:${serverPort}/oauth/callback`],
@@ -395,7 +407,7 @@ async function main() {
   ]
 
   writeFileSync(join(outDir, 'requests.json'), JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.', records }, null, 2))
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedWsRejected, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const failedRows = failedDeliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
