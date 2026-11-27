@@ -1,6 +1,6 @@
 # Local integration sandbox proof
 
-Generated: 2026-11-27T23:28:34.533Z
+Generated: 2026-11-27T23:30:25.790Z
 Command: `npm run integration:sandbox` · replay speed 20x
 
 **This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
@@ -14,7 +14,8 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Google demo before OAuth | pass |
 | OAuth redirect issued | pass |
 | OAuth redirect targets local callback | pass |
-| OAuth token exchange | pass |
+| OAuth authorization-code exchange | pass |
+| OAuth refresh-token exchange | pass |
 | Calendar read | pass |
 | Gmail lab read | pass |
 | Notion history read | pass |
@@ -43,10 +44,10 @@ Command: `npm run integration:sandbox` · replay speed 20x
 
 | Output | Apps | Status | Detail |
 | --- | --- | --- | --- |
-| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:46763/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:34395/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 | Follow-up Tuesday am | Calendar | sent | Google Calendar |
-| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:46763/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
-| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:46763/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:34395/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:34395/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 
 ## Deliveries after swipe-up retry
 

@@ -78,14 +78,25 @@ describe('integration request shapes', () => {
     expect(resolveFollowup('In two weeks', edge, 'Asia/Dubai').start.dateTime).toBe('2026-12-12T09:00:00')
   })
 
-  it('posts a Calendar event with the resolved start and timezone', async () => {
+  it('posts a Calendar event with the resolved start and timezone while deduplicating concurrent refreshes', async () => {
+    writeFileSync(GOOGLE_TOKEN_FILE, JSON.stringify({ access_token: 'expired-access', refresh_token: 'fake-refresh', expires_at: Date.now() - 1000 }))
     const calls: { url: string; body?: unknown }[] = []
+    let tokenCalls = 0
     const fake = async (url: string, init?: RequestInit) => {
+      if (url.includes('oauth2.googleapis.com/token')) {
+        tokenCalls++
+        await new Promise(resolve => setTimeout(resolve, 20))
+        return json({ access_token: 'renewed-access', expires_in: 3600 })
+      }
       calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
       return json({ id: 'event-1', htmlLink: 'https://calendar.example/event-1' })
     }
-    const ev = await calendarInsert(fake, env, 'Follow-up · R. Menon', 'Tuesday morning')
+    const [ev] = await Promise.all([
+      calendarInsert(fake, env, 'Follow-up · R. Menon', 'Tuesday morning'),
+      calendarInsert(fake, env, 'Follow-up · R. Menon', 'Tuesday morning'),
+    ])
     expect(ev.id).toBe('event-1')
+    expect(tokenCalls).toBe(1)
     expect(calls[0].url).toContain('/calendar/v3/calendars/primary/events')
     expect(calls[0].body).toMatchObject({ summary: 'Follow-up · R. Menon', start: { timeZone: 'Asia/Dubai' } })
   })

@@ -122,7 +122,10 @@ async function startGoogleFake() {
   let failSends = false
   const fake = await startFake('google', (req, body) => {
     const url = new URL(req.url ?? '/', 'http://sandbox.local')
-    if (req.method === 'POST' && url.pathname === '/oauth2/v4/token') return json({ access_token: 'sandbox-access', refresh_token: 'sandbox-refresh', expires_in: 3600 })
+    if (req.method === 'POST' && url.pathname === '/oauth2/v4/token') {
+      const refreshing = typeof body === 'string' && body.includes('grant_type=refresh_token')
+      return json({ access_token: refreshing ? 'sandbox-refreshed-access' : 'sandbox-access', refresh_token: 'sandbox-refresh', expires_in: 3600 })
+    }
     if (req.method === 'GET' && url.pathname === '/gmail/v1/users/me/messages') return json({ messages: [{ id: 'lab-1' }] })
     if (req.method === 'GET' && url.pathname === '/gmail/v1/users/me/messages/lab-1') return json(labMessage())
     if (req.method === 'GET' && url.pathname === '/calendar/v3/calendars/primary/events') {
@@ -326,6 +329,9 @@ async function main() {
       const callback = await fetch(`http://127.0.0.1:${serverPort}/oauth/callback?code=sandbox-code&state=${encodeURIComponent(redirect.searchParams.get('state') ?? '')}`)
       if (!callback.ok) failures.push(`OAuth callback failed: HTTP ${callback.status} ${await callback.text()}`)
     }
+    // Force the first contextual read through the refresh-token path rather than the just-issued access token.
+    const issued = JSON.parse(readFileSync(tokenFile, 'utf8'))
+    writeFileSync(tokenFile, JSON.stringify({ ...issued, expires_at: Date.now() - 1000 }, null, 2))
     const ws = new WebSocket(`ws://127.0.0.1:${serverPort}/ws?token=sandbox-token`)
     await new Promise((resolveOpen, reject) => {
       ws.addEventListener('open', resolveOpen, { once: true })
@@ -406,7 +412,8 @@ async function main() {
     ['Google demo before OAuth', preConnectIntegrations?.google === 'demo'],
     ['OAuth redirect issued', oauthRedirect?.path === '/oauth2/v4/auth' && oauthRedirect.statePresent === true],
     ['OAuth redirect targets local callback', oauthRedirect?.redirectUri === `http://localhost:${serverPort}/oauth/callback`],
-    ['OAuth token exchange', count(records, 'google', 'POST', '/oauth2/v4/token') === 1],
+    ['OAuth authorization-code exchange', records.filter(r => r.service === 'google' && r.method === 'POST' && String(r.url).includes('/oauth2/v4/token') && String(r.body).includes('grant_type=authorization_code')).length === 1],
+    ['OAuth refresh-token exchange', records.filter(r => r.service === 'google' && r.method === 'POST' && String(r.url).includes('/oauth2/v4/token') && String(r.body).includes('grant_type=refresh_token')).length === 1],
     ['Calendar read', count(records, 'google', 'GET', '/calendar/v3/calendars/primary/events?') > 0],
     ['Gmail lab read', count(records, 'google', 'GET', '/gmail/v1/users/me/messages/lab-1') > 0],
     ['Notion history read', count(records, 'notion', 'POST', '/databases/database-id/query') > 0],
