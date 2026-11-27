@@ -89,6 +89,10 @@ The record checks what is typed. **Consult catches what is said**, and it does i
 
 ## See it run
 
+**Zero-install browser demo:** open **`/try`** on the site. It runs the same `Session` engine and `layout.ts` lens geometry in the browser, with five scripted invented visits, gesture buttons, transcript correction and memory. No server, keys or install.
+
+<img src="docs/media/try.png" alt="The zero-install browser demo: scenario picker, G2 lens canvas, editable transcript, memory and close outputs" width="100%">
+
 Real captures from the **Even Hub simulator**, driven through its automation API while the sample visit plays (`apps/glasses`, 576 × 288, as drawn on G2):
 
 <img src="docs/media/lens-flow.png" alt="Eight lens screens: brief, listening, check, note, why this note, memory, close, sent" width="100%">

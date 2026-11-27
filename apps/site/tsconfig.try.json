@@ -1,0 +1,32 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "types": [
+      "vite/client"
+    ],
+    "paths": {
+      "#platform-services": [
+        "../server/src/platform-services.browser.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/try.ts",
+    "../server/src/session.ts",
+    "../server/src/services.ts",
+    "../server/src/memory-core.ts",
+    "../server/src/platform-services.browser.ts",
+    "../server/src/engine/**/*.ts",
+    "../server/src/outputs.ts",
+    "../server/src/delivery.ts",
+    "../server/src/integrations/writer.ts",
+    "../server/src/integrations/http.ts",
+    "../glasses/src/lens/layout.ts",
+    "../../packages/protocol/index.ts"
+  ],
+  "exclude": [
+    "../server/src/engine/rules.ts"
+  ]
+}

@@ -24,7 +24,7 @@
         <a href="#onetap">One tap</a>
         <a href="#built">Built for clinics</a>
       </nav>
-      <a class="btn line small nav-cta" data-studio href="http://localhost:5174">Try the studio</a>
+      <a class="btn line small nav-cta" href="/try">Try in browser</a>
       <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="links"><span></span><span></span></button>
     </header>
 
@@ -49,7 +49,7 @@
         <div class="hero-copy">
           <h1>Look at the patient.<br><span>Not the screen.</span></h1>
           <p>Even Consult puts what the patient says on the doctor's lens, catches what's missed, and closes the visit in one tap.</p>
-          <div class="ctas"><a class="btn solid" href="#listen">Hear a visit</a><a class="btn line" href="#how">How it works</a></div>
+          <div class="ctas"><a class="btn solid" href="/try">Try in browser</a><a class="btn line" href="#listen">Hear a visit</a><a class="btn line" href="#how">How it works</a></div>
         </div>
       </section>
 
@@ -89,7 +89,7 @@
             <li><button class="feat" type="button" data-feat="ask" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 16.6v.4"/></svg><b>Asks what is missing</b><span>When a key question goes unasked, one quiet prompt. Asked already, it never appears.</span></button></li>
             <li><button class="feat" type="button" data-feat="fix" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h7M4 17h9"/><path d="m14 15 2.5 2.5L21 12"/></svg><b>Hears it right</b><span>Misheard medicines are fixed by sound before anyone sees them. Correct a line once and Consult remembers.</span></button></li>
             <li><button class="feat" type="button" data-feat="memory" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/></svg><b>Remembers the patient</b><span>Last visit in the brief, today's reading next to the last one. Every closed visit is kept on the clinic's machine.</span></button></li>
-            <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><b>One tap sends it all</b><span>Note to Docs, follow-up to Calendar, the patient's letter in their language, the order to the nurse.</span></button></li>
+            <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><b>One tap sends it all</b><span>Note to Notion and Gmail, follow-up to Calendar, the patient's letter in their language, the order to the nurse.</span></button></li>
           </ul>
           <div class="feat-stage" aria-live="polite">
             <div class="panel feat-panel" id="featHud"></div>
@@ -157,12 +157,12 @@
       <section class="tile light onetap" id="onetap" aria-labelledby="onetap-h">
         <figure class="ring-shot reveal"><img src="https://cdn.sanity.io/images/wfyhg2qw/production/782a00bdf39adb349874ee282ff67a82034fb38b-1800x2800.png?w=900&auto=format" alt="Even R1 ring" loading="lazy" /></figure>
         <div class="tl reveal">
-          <h2 id="onetap-h">One tap.<br><span>Four apps.</span></h2>
-          <p class="lede">A tap on the R1 ring at the end of the visit. Before the next patient sits down, the note is in Docs, the follow-up is in Calendar, the patient has their letter, and the nurse has the order.</p>
+          <h2 id="onetap-h">One tap.<br><span>Every record.</span></h2>
+          <p class="lede">A tap on the R1 ring at the end of the visit. Before the next patient sits down, the note is in Notion and Gmail, the follow-up is in Calendar, the patient has their letter, and the nurse has the order.</p>
         </div>
         <div class="apps">
           <article class="app reveal">
-            <span class="k">Google Docs · visit note</span>
+            <span class="k">Notion + Gmail · visit note</span>
             <h4>Visit · R. Menon · 27 Nov</h4>
             <p><b>S</b> Chest tightness, 3 days; worse on stairs; eases with rest; took ibuprofen this week.</p>
             <p><b>O</b> BP 138/86.</p>
@@ -180,7 +180,7 @@
             <span class="codes">In Hindi, the language chosen at consent</span>
           </article>
           <article class="app reveal">
-            <span class="k">Slack · #nurse-station</span>
+            <span class="k">Gmail · nurse</span>
             <h4>ECG for R. Menon, room 3, before 10:15.</h4>
             <p>Seen by Sara · 09:53</p>
           </article>
@@ -207,15 +207,15 @@
         <div class="shade"></div>
         <div class="panel solo closing-lens" aria-hidden="true">
           <div class="prow"><span>Visit closed</span><span>01:08</span></div>
-          <span class="big">4 of 4 sent</span>
-          <span class="bl o1">Note saved to Docs</span>
-          <span class="bl o1">Letter sent in Hindi</span>
-          <span class="bl o2">Tap: next patient</span>
+          <span class="big">Ready in one tap</span>
+          <span class="bl o1">Note for Notion + Gmail</span>
+          <span class="bl o1">Letter in Hindi</span>
+          <span class="bl o2">Tap: send all</span>
         </div>
         <div class="hero-copy">
           <h2 id="clinics-h">Every visit closed<br><span>before the next patient sits down.</span></h2>
           <p>For private clinics first. Consent on every visit, nothing diagnosed, and the doctor confirms every word before it leaves the room.</p>
-          <div class="ctas"><a class="btn solid" href="mailto:pilot@example.com">Run a pilot</a><a class="btn line" data-studio href="http://localhost:5174">Try the studio</a></div>
+          <div class="ctas"><a class="btn solid" href="/try">Try in browser</a><a class="btn line" href="mailto:pilot@example.com">Run a pilot</a></div>
         </div>
       </section>
     </main>
@@ -224,7 +224,7 @@
       <div class="cols">
         <div><b>Consult for Even G2</b><span>A clinical mode for Even G2. Look at the patient, not the screen.</span></div>
         <div><h5>Product</h5><a href="#how">How it works</a><a href="#listen">Hear a visit</a><a href="#safety">Safety</a><a href="#onetap">One tap</a></div>
-        <div><h5>Clinics</h5><a href="mailto:pilot@example.com">Run a pilot</a><a data-studio href="http://localhost:5174">Try the studio</a></div>
+        <div><h5>Clinics</h5><a href="/try">Try in browser</a><a href="mailto:pilot@example.com">Run a pilot</a></div>
         <div><h5>Sources</h5><span>Codes: NLM RxNorm, ICD-10-CM</span><span>Product imagery: Even Realities</span></div>
       </div>
       <p class="fine">A concept for Even G2, built for the Heads Up hackathon. Not an official Even Realities product. Not for clinical use. Patients shown are invented. Product imagery belongs to Even Realities and is used here only to present this concept.</p>

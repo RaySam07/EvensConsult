@@ -110,6 +110,8 @@ export interface MemoryView {
   patient: string
   visits: { date: string; line: string }[]
   learned: { heard: string; correct: string; count: number }[]
+  terms?: string[]
+  habits?: Record<string, { shown: number; dismissed: number; acted: number }>
 }
 
 export interface VisitOutputs {

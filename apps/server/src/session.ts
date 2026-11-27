@@ -16,7 +16,7 @@ import { shortDate } from './memory-core'
 import { buildOutputs, letterLanguage } from './outputs'
 import { demoSinks, type Sink } from './delivery'
 import { rewriteOutputs } from './integrations/writer'
-import { defaultServices } from './platform-services'
+import { defaultServices } from '#platform-services'
 import type { SessionServices } from './services'
 
 const DOCTOR_LINE =
@@ -623,6 +623,8 @@ export class Session {
         .reverse()
         .map(v => ({ date: shortDate(v.date), line: [v.reason, ...v.obs, ...v.plans].filter(Boolean).join(' · ') })),
       learned: this.services.memory.doctor.corrections.slice(-12).reverse(),
+      terms: this.services.memory.doctor.terms.slice(-20).reverse(),
+      habits: { ...this.services.memory.doctor.habits },
     }
   }
 

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Try the real Even Consult engine and lens layout in your browser. No server, no keys, invented patients." />
+    <title>Try Even Consult in your browser</title>
+  </head>
+  <body class="try-body">
+    <header class="try-top">
+      <a class="try-back" href="/">← Consult</a>
+      <div>
+        <p class="try-kicker">Zero-install browser demo</p>
+        <h1>The real engine. The real lens layout. In your browser.</h1>
+      </div>
+      <div class="try-badges" aria-label="Demo guarantees">
+        <span>No server</span><span>No keys</span><span>Invented patients</span>
+      </div>
+    </header>
+
+    <main class="try-shell">
+      <section class="try-stage" aria-labelledby="stage-title">
+        <div class="try-explain">
+          <h2 id="stage-title">Drive a visit like the doctor would.</h2>
+          <p>This is the same <code>Session</code> and <code>layout.ts</code> the G2 build uses, rendered here to a 576×288 canvas. The real glasses build is identical; only the transport changes.</p>
+        </div>
+
+        <div class="scenario-bar" aria-label="Choose a scripted visit">
+          <span>Scenario</span>
+          <div id="scenarios" class="scenario-list"></div>
+        </div>
+
+        <div class="speed-row">
+          <span>Speed</span>
+          <label><input type="radio" name="speed" value="1" checked /> 1×</label>
+          <label><input type="radio" name="speed" value="3" /> 3×</label>
+          <button id="restart" class="ghost-button" type="button">Restart</button>
+        </div>
+
+        <div class="lens-frame">
+          <canvas id="lens" width="576" height="288" aria-label="Even G2 lens simulation"></canvas>
+          <div class="lens-glare" aria-hidden="true"></div>
+        </div>
+        <div id="menu" class="lens-menu" aria-label="Context menu"></div>
+
+        <div class="gestures" aria-label="Glasses gestures">
+          <button type="button" data-gesture="tap"><b>Tap</b><span>start · handle · send</span></button>
+          <button type="button" data-gesture="double"><b>Double tap</b><span>back</span></button>
+          <button type="button" data-gesture="down"><b>Swipe ↓</b><span>why this</span></button>
+          <button type="button" data-gesture="up"><b>Swipe ↑</b><span>back · retry</span></button>
+          <button type="button" data-gesture="long"><b>Long press</b><span>pause</span></button>
+        </div>
+
+        <p class="try-note">Nothing leaves this page. “Sent” lines are the honest zero-key demo state: <b>Demo · nothing sent</b>.</p>
+      </section>
+
+      <aside class="try-panel transcript-panel" aria-labelledby="transcript-title">
+        <div class="panel-head">
+          <div><p class="eyebrow">Transcript</p><h2 id="transcript-title">Click a line to correct it.</h2></div>
+          <span id="transcript-count" class="count-pill">0 lines</span>
+        </div>
+        <p class="panel-help">Corrections rebuild the whole visit in place. A corrected medicine is learned for the next scenario.</p>
+        <div id="transcript" class="transcript empty"><p>Start the visit on the lens. Nothing from the script appears before you tap.</p></div>
+        <form id="edit-form" class="edit-form" hidden>
+          <input type="hidden" id="edit-index" />
+          <label>Line <textarea id="edit-text" rows="3" required></textarea></label>
+          <label>Speaker
+            <select id="edit-speaker"><option value="patient">Patient</option><option value="doctor">Doctor</option></select>
+          </label>
+          <div><button type="submit">Rebuild visit</button><button type="button" id="edit-cancel" class="ghost-button">Cancel</button></div>
+        </form>
+      </aside>
+
+      <aside class="try-panel memory-panel" aria-labelledby="memory-title">
+        <div class="panel-head"><div><p class="eyebrow">Memory</p><h2 id="memory-title">What Consult keeps.</h2></div></div>
+        <div id="memory" class="memory-list"></div>
+        <div class="habits-block"><h3>Doctor terms and habits</h3><div id="habits"></div></div>
+        <div class="outputs-block"><h3>Close outputs</h3><div id="outputs" class="outputs empty">Close a visit to see the note, follow-up, letter and orders.</div></div>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/try.ts"></script>
+  </body>
+</html>
