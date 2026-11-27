@@ -7,7 +7,7 @@
 //                  the doctor's fixes and habits are kept between visits
 //   instant        a safety note can fire from the live partial, before the sentence ends
 import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
-import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, type Speaker } from './engine/extract'
+import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, parseFollowup, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
 import type { LabResult } from './engine/labs'
 import { askRules, drugById, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
@@ -74,6 +74,9 @@ export class Session {
   orders: string[] = []
   obs: string[] = []
   followup?: string
+  private closeOmissions = new Set<CloseItem['id']>()
+  private closeFollowup?: string
+  private closeAddedOrders = new Set<string>()
   outputs?: VisitOutputs
   deliveries: Delivery[] = []
   delivering?: Promise<void>
@@ -131,6 +134,9 @@ export class Session {
     this.utterances = []
     this.outputs = undefined
     this.deliveries = []
+    this.closeOmissions.clear()
+    this.closeFollowup = undefined
+    this.closeAddedOrders.clear()
     this.delivering = undefined
     this.deliveryRun++
     this.replayName = undefined
@@ -178,6 +184,8 @@ export class Session {
       doctor: [],
       askDelay,
     }
+    if (this.closeFollowup) this.followup = this.closeFollowup
+    for (const order of this.closeAddedOrders) if (!this.orders.includes(order)) this.orders.push(order)
   }
 
   /** Seconds of visit time, scaled for replays so the clock matches the script. */
@@ -224,6 +232,10 @@ export class Session {
   hear(speaker: Speaker, text: string, at = this.elapsed()) {
     if (this.screen === 'paused' || this.screen === 'sent' || this.screen === 'brief') return
     const r = recalibrate(text, { lexicon: this.lexicon, learned: this.services.memory.doctor.corrections, record: this.recordNames() })
+    if (this.screen === 'close' && this.closeCommand(r.text)) {
+      this.push()
+      return
+    }
     const u: Utterance = { id: this.utterances.length, speaker, text: r.text, at, ...(r.fixes.length ? { heard: text, fixes: r.fixes } : {}) }
     this.utterances.push(u)
     this.emit({ type: 'utterance', utterance: u })
@@ -482,19 +494,76 @@ export class Session {
 
   private toClose() {
     if (this.screen === 'sent' || this.screen === 'close' || this.screen === 'brief') return
+    for (const t of this.timers) clearTimeout(t)
+    this.timers = []
     if (this.screen === 'paused') this.resume()
     this.returnTo = 'listen'
     this.screen = 'close'
     this.push()
   }
 
+  /** Whether a close-screen output is still wanted after a voice edit. */
+  closeWanted(id: CloseItem['id']) {
+    return !this.closeOmissions.has(id)
+  }
+
+  /**
+   * Voice edits allowed on the close screen. The command gate is deliberately narrow:
+   * only sentences beginning with move/change/no/skip/add/cancel are treated as commands,
+   * and command sentences never become transcript facts or lens bullets.
+   */
+  private closeCommand(text: string) {
+    const lower = text.trim().toLowerCase()
+    if (!/^(move|change|no|skip|add|cancel)\b/.test(lower)) return false
+
+    if (/^(move|change)\b/.test(lower) && /follow/.test(lower)) {
+      const when = parseFollowup(lower.replace(/^(move|change)( the)? follow[- ]?up( to)?/, ''))
+      if (when) {
+        this.followup = when
+        this.closeFollowup = when
+        this.closeOmissions.delete('followup')
+      }
+      return true
+    }
+
+    if (/^(no|skip|cancel)\b/.test(lower)) {
+      if (/letter|patient/.test(lower)) this.closeOmissions.add('letter')
+      if (/follow/.test(lower)) this.closeOmissions.add('followup')
+      if (/order|ecg|cbc|blood|x-?ray/.test(lower)) this.closeOmissions.add('orders')
+      if (/note/.test(lower)) this.closeOmissions.add('note')
+      return true
+    }
+
+    if (/^add\b/.test(lower)) {
+      const order = /\b(cbc|complete blood count)\b/.test(lower)
+        ? 'CBC'
+        : /\becg\b|\belectrocardiogram\b/.test(lower)
+          ? 'ECG'
+          : /\b(blood tests?|bloods|blood count|fbc)\b/.test(lower)
+            ? 'Blood tests'
+            : /\bx-?ray\b/.test(lower)
+              ? 'X-ray'
+              : undefined
+      if (order) {
+        this.closeAddedOrders.add(order)
+        if (!this.orders.includes(order)) this.orders.push(order)
+        this.closeOmissions.delete('orders')
+      }
+      if (/letter/.test(lower)) this.closeOmissions.delete('letter')
+      if (/follow/.test(lower)) this.closeOmissions.delete('followup')
+      return true
+    }
+    return true
+  }
+
   private closeItems(): CloseItem[] {
-    return [
+    const items: CloseItem[] = [
       { id: 'note', label: 'Visit note', app: 'Notion + Gmail' },
       ...(this.followup ? [{ id: 'followup' as const, label: `Follow-up ${this.followup.replace(' morning', ' am').replace(' afternoon', ' pm')}`, app: 'Calendar' }] : []),
       { id: 'letter', label: `Letter in ${letterLanguage()}`, app: 'Gmail' },
       ...(this.orders.length ? [{ id: 'orders' as const, label: `${this.orders.join(', ')} order`, app: 'Gmail · nurse' }] : []),
     ]
+    return items.filter(item => this.closeWanted(item.id))
   }
 
   private send() {
@@ -562,6 +631,7 @@ export class Session {
 
   private sentTitle() {
     const ds = this.deliveries
+    if (!ds.length) return 'Nothing selected'
     if (ds.some(d => d.status === 'pending')) return 'Sending…'
     const demo = ds.filter(d => d.status === 'demo').length
     if (ds.length && demo === ds.length) return 'Demo · nothing sent'

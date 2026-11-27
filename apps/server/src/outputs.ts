@@ -41,8 +41,8 @@ export function buildOutputs(s: Session): VisitOutputs {
       },
       codes: s.coded.map(c => `${c.system} ${c.code} · ${c.name}`),
     },
-    followup: s.followup ? { title: `Follow-up · ${p.name}`, when: s.followup } : undefined,
-    letter: { language: letterLanguage(), to: p.email, subject: "Summary of today's visit", body: letterLines.join('\n') },
-    orders: s.orders.map(o => `${o} for ${p.name}`),
+    followup: s.followup && s.closeWanted('followup') ? { title: `Follow-up · ${p.name}`, when: s.followup } : undefined,
+    letter: s.closeWanted('letter') ? { language: letterLanguage(), to: p.email, subject: "Summary of today's visit", body: letterLines.join('\n') } : undefined,
+    orders: s.closeWanted('orders') ? s.orders.map(o => `${o} for ${p.name}`) : [],
   }
 }

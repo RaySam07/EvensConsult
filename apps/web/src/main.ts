@@ -172,7 +172,7 @@ function hud(s: LensState): string {
     case 'close':
       return `${head}<div class="t labels" style="top:17%;opacity:1">${(s.close ?? []).map(c => '▶ ' + esc(c.label)).join('\n')}</div>
         <div class="t values" style="left:62%;top:17%;opacity:.6">${(s.close ?? []).map(c => esc(c.app)).join('\n')}</div>
-        <div class="t box" style="top:79%"><span class="x" style="font-size:3.4cqw;opacity:.85">Tap: send all · Double tap: back</span></div>`
+        <div class="t box" style="top:79%"><span class="x" style="font-size:3.4cqw;opacity:.85">Tap: send all · Double: back · say edits</span></div>`
     case 'sent': {
       const failed = s.sentTitle?.includes('failed')
       return `${head}<div class="t big">${esc(s.sentTitle ?? 'Sending…')}</div>
