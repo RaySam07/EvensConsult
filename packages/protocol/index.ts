@@ -52,6 +52,8 @@ export interface LensState {
   status: string
   clock: string
   brief?: BriefView
+  /** Present on the brief screen when live mode requires a decision before listening. */
+  consent?: 'needed' | 'given' | 'declined'
   bullets: Bullet[] // oldest first; the lens shows the last three
   suggestion?: Suggestion
   close?: CloseItem[]

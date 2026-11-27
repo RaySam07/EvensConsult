@@ -739,6 +739,7 @@ export class Session {
     switch (this.screen) {
       case 'brief': {
         s.status = this.consentOk === false ? 'Consent declined' : this.consentOk === true ? 'Consent given' : this.opts.requireConsent ? 'Consent needed' : 'Next patient'
+        s.consent = this.consentOk === false ? 'declined' : this.consentOk === true ? 'given' : this.opts.requireConsent ? 'needed' : undefined
         const schedule = this.services.readSchedule?.(this.patient) ?? { slot: this.patient.slot, reason: this.patient.reason, source: 'Record' as const }
         s.clock = schedule.slot
         const last = this.lastVisitLine()
