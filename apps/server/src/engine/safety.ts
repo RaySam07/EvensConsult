@@ -1,7 +1,7 @@
 // Decides which suggestion may appear. Fixed, reviewable rules only:
 // the model never decides safety. Priority: Note > Check > Ask.
 import type { Basis, Verb } from '../../../../packages/protocol/index'
-import { allergyRules, askRules, pairs, redflags, type Drug } from './rules'
+import { allergyRules, askRules, pairs, redflags, type Drug } from './rules-data'
 import { SYMPTOM_TAGS, short } from './extract'
 
 export interface Mention {

@@ -1,7 +1,7 @@
 // Rule-based extraction: what was said → symptom tags, medicines, bullets, plans.
 // Deterministic and offline. Claude can replace or enrich it, but the safety
 // engine only ever trusts these structured facts, never free model text.
-import { drugs, type Drug } from './rules'
+import { drugs, type Drug } from './rules-data'
 
 export type Speaker = 'doctor' | 'patient'
 
