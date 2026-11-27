@@ -80,6 +80,11 @@ async function screenshot(file) {
   const res = await fetch(`http://127.0.0.1:${automationPort}/api/screenshot/glasses`)
   if (!res.ok) throw new Error(`screenshot failed ${res.status}`)
   writeFileSync(file, Buffer.from(await res.arrayBuffer()))
+  // The simulator framebuffer stores black pixels as transparent green. Flatten immediately so
+  // screenshots and GIFs remain legible in browsers, image viewers and ffmpeg.
+  const cmd = process.platform === 'win32' ? 'magick' : 'convert'
+  const flat = spawnSync(cmd, [file, '-background', 'black', '-alpha', 'remove', '-alpha', 'off', file], { encoding: 'utf8' })
+  if (flat.status !== 0) throw new Error(`could not flatten simulator screenshot: ${flat.stderr || flat.error?.message || 'missing ImageMagick'}`)
 }
 
 function connectWs() {
@@ -188,6 +193,9 @@ async function main() {
       await ws.waitState(s => s.screen === 'brief' && s.clock, 'brief')
       await take('brief', '01-brief.png')
 
+      // Live mode correctly refuses to start until the patient agrees. The proof patient is invented,
+      // but still exercises the same affirmative-consent gate a clinic uses.
+      ws.send({ type: 'consent', ok: true })
       await input('click')
       await ws.waitState(s => s.screen === 'listen', 'listening after simulator click')
       await take('listening', '02-listening.png')
