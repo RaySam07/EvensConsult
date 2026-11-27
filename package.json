@@ -26,6 +26,7 @@
     "verify:all": "npm run verify && npm run proof && npm run pack",
     "video": "node tools/capture-try-video.mjs",
     "submission": "node tools/package-submission.mjs",
-    "video:submission": "node tools/build-submission-video.mjs"
+    "video:submission": "node tools/build-submission-video.mjs",
+    "submission:check": "node tools/check-submission.mjs"
   }
 }

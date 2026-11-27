@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+// Submission readiness audit. It flags stale or missing evidence; it never hides a failure.
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { join, resolve } from 'node:path'
+
+const root = resolve(new URL('..', import.meta.url).pathname)
+const failures = []
+const warnings = []
+const passes = []
+const pass = s => passes.push(s)
+const warn = s => warnings.push(s)
+const fail = s => failures.push(s)
+const file = p => join(root, p)
+
+function checkFile(path, label = path) {
+  if (!existsSync(file(path)) || statSync(file(path)).size === 0) fail(`${label} is missing or empty`)
+  else pass(`${label} exists`)
+}
+
+function git(args) {
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+}
+
+for (const p of [
+  'README.md', 'SAFETY.md', 'docs/SUBMISSION.md', 'docs/demo-script.md', 'docs/RELEASE.md',
+  'docs/proof/report.md', 'docs/proof/contact.png', 'docs/proof/menon.gif',
+  'docs/media/even-consult-submission-cut.mp4', 'docs/media/submission-poster.jpg',
+  'apps/site/public/media/even-consult-submission-cut.mp4', 'apps/site/public/media/submission-poster.jpg',
+  'apps/glasses/out.ehpk', 'dist/EvenConsult-hackathon-submission.zip',
+]) checkFile(p)
+
+const report = existsSync(file('docs/proof/report.md')) ? readFileSync(file('docs/proof/report.md'), 'utf8') : ''
+const passRows = (report.match(/\| (menon|allergy|redflag|missing|control) \| pass \|/g) ?? []).length
+if (passRows === 5) pass('simulator report has 5/5 passing scenarios')
+else fail(`simulator report has ${passRows}/5 passing scenario rows`)
+if (/\| (menon|allergy|redflag|missing|control) \| fail \|/.test(report)) fail('simulator report contains an explicit failure row')
+
+if (existsSync(file('eval/out/bench.json'))) {
+  const bench = JSON.parse(readFileSync(file('eval/out/bench.json'), 'utf8'))
+  const r = bench.recalibration
+  const s = bench.summary
+  if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 34 && r?.clean === 34 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 34/34')
+  else fail('bench correction evidence does not match 16/16 fixed and 34/34 untouched')
+  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7') pass('bench safety evidence matches 4/4, zero false alarms and 5/5 equivalence')
+  else fail('bench safety summary does not match the published evidence')
+  if ((bench.engineMs?.p95 ?? Infinity) < 20) pass(`engine p95 is ${bench.engineMs.p95} ms`)
+  else fail('engine p95 is missing or unexpectedly high')
+} else fail('eval/out/bench.json is missing; run npm run bench')
+
+const ffprobe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file('docs/media/even-consult-submission-cut.mp4')], { encoding: 'utf8' })
+if (ffprobe.status === 0) {
+  const duration = Number(ffprobe.stdout.trim())
+  if (duration > 70 && duration <= 180) pass(`submission video is ${duration.toFixed(1)} seconds`)
+  else fail(`submission video duration is ${duration.toFixed(1)} seconds, outside the 70-180 second target`)
+} else warn('ffprobe unavailable; video duration was not checked')
+
+const zipPath = file('dist/EvenConsult-hackathon-submission.zip')
+if (existsSync(zipPath)) {
+  const listing = spawnSync('unzip', ['-Z1', zipPath], { encoding: 'utf8' })
+  if (listing.status !== 0) fail('submission zip cannot be listed')
+  else {
+    const names = listing.stdout.split('\n')
+    for (const needed of ['SUBMISSION_MANIFEST.txt', 'apps/glasses/out.ehpk', 'docs/media/even-consult-submission-cut.mp4', 'apps/site/public/media/even-consult-submission-cut.mp4']) {
+      if (names.some(n => n.endsWith(needed))) pass(`archive contains ${needed}`)
+      else fail(`archive is missing ${needed}`)
+    }
+    if (names.some(n => /(?:^|\/)(?:\.git|node_modules|\.env(?!\.example)|\.local)(?:\/|$)/.test(n))) fail('archive contains forbidden state or dependency paths')
+    else pass('archive exclusion guard is clean')
+  }
+  const manifest = spawnSync('unzip', ['-p', zipPath, 'SUBMISSION_MANIFEST.txt'], { encoding: 'utf8' })
+  const zipCommit = manifest.stdout.match(/^commit: ([0-9a-f]{40})$/m)?.[1]
+  const head = git(['rev-parse', 'HEAD'])
+  if (zipCommit === head) pass('submission archive was built from current HEAD')
+  else warn(`submission archive commit ${zipCommit ?? 'unknown'} does not match HEAD ${head}; rerun npm run submission before upload`)
+}
+
+const tracked = git(['ls-files']).split('\n').filter(Boolean)
+const copyFiles = tracked.filter(p => !p.startsWith('.omx/') && !p.startsWith('node_modules/') && !p.endsWith('package-lock.json'))
+const forbidden = []
+for (const p of copyFiles) {
+  if (!existsSync(file(p))) continue
+  const text = readFileSync(file(p), 'utf8')
+  if (/google docs|slack/i.test(text)) forbidden.push(p)
+}
+if (forbidden.length) fail(`non-Track-04 app copy appears in: ${forbidden.join(', ')}`)
+else pass('product and submission copy stay inside Claude/Gmail/Calendar/Notion')
+
+const secretPatterns = [/sk-ant-api03-[A-Za-z0-9_-]{20,}/, /AIza[0-9A-Za-z_-]{35}/, /ya29\.[0-9A-Za-z_-]{20,}/, /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, /xox[baprs]-[0-9A-Za-z-]{20,}/]
+const leaked = []
+for (const p of tracked) {
+  if (!existsSync(file(p)) || statSync(file(p)).size > 2_000_000) continue
+  const text = readFileSync(file(p), 'utf8')
+  if (secretPatterns.some(rx => rx.test(text))) leaked.push(p)
+}
+if (tracked.some(p => p === '.env' || p.startsWith('.local/'))) leaked.push('.env/.local tracked')
+if (leaked.length) fail(`possible secrets or forbidden state tracked: ${leaked.join(', ')}`)
+else pass('no high-confidence secrets, .env or .local state are tracked')
+
+console.log('Submission readiness audit')
+for (const s of passes) console.log(`  pass  ${s}`)
+for (const s of warnings) console.log(`  warn  ${s}`)
+for (const s of failures) console.log(`  FAIL  ${s}`)
+console.log(`${passes.length} pass · ${warnings.length} warning · ${failures.length} failure`)
+if (failures.length) process.exit(1)

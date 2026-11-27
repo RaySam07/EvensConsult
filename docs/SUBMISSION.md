@@ -65,6 +65,8 @@ For reproducible proof:
 ```bash
 npm run verify      # tests, build, bench and fresh-clone smoke
 npm run verify:all  # adds official-simulator proof and .ehpk packing
+npm run submission  # write the upload archive
+npm run submission:check  # audit the package, evidence, copy and secret hygiene
 ```
 
 ## Evidence
@@ -109,7 +111,7 @@ Through the hackathon announcement shared with our team community.
 ## Repository disclosure / known limits
 
 - Zero-key demo, simulator proof, tests, bench and browser demo are reproducible now.
-- `npm run submission` writes `dist/EvenConsult-hackathon-submission.zip`, a clean source archive from committed files plus the generated `.ehpk`.
+- `npm run submission` writes `dist/EvenConsult-hackathon-submission.zip`, a clean source archive from committed files plus the generated `.ehpk`; `npm run submission:check` audits the archive, proof artifacts, video duration, Track-04 copy boundaries and high-confidence secret patterns.
 - Real Google/Notion/Anthropic paths are implemented and fake-fetch tested, but live external-account validation requires credentials that are not committed to the repository.
 - The one-command orchestrator and proof harness have been exercised on the Linux development VM. Other desktop platforms should work through the same Node processes but are not claimed as tested.
 - No real patient data should ever be used with this prototype.
