@@ -118,6 +118,18 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
 .hero-copy h1, .closing h2 { font-size: clamp(34px, 3.4vw, 54px); line-height: 1.04; letter-spacing: -0.038em; }
 .hero-copy p { margin: 14px 0 22px; max-width: 460px; font-size: 16px; opacity: 0.85; }
 
+.hero img.bg.patient { left: 12%; width: 88%; object-position: 50% 30%; filter: brightness(0.86) saturate(0.92) contrast(1.04); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24%); mask-image: linear-gradient(90deg, transparent 0%, #000 24%); }
+.hero { background: #12100e; }
+.hero .shade { background: linear-gradient(90deg, rgba(10, 9, 8, 0.55) 0%, rgba(10, 9, 8, 0.15) 45%, rgba(10, 9, 8, 0) 70%), linear-gradient(180deg, rgba(10, 9, 8, 0.25) 0%, rgba(10, 9, 8, 0) 28%, rgba(10, 9, 8, 0) 55%, rgba(10, 9, 8, 0.7) 100%); }
+
+/* ---------- the doctor's side: a quiet presence behind his own lens ---------- */
+.docside { height: clamp(620px, 86vh, 860px); background: #0e1011; }
+.doc-photo { position: absolute; left: 0; top: 0; bottom: 0; width: 64%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 98%); mask-image: linear-gradient(90deg, #000 40%, transparent 98%); }
+.doc-photo img { position: absolute; left: 0; top: 0; width: 100%; height: 142%; object-fit: cover; object-position: 40% 0%; opacity: 0.62; filter: grayscale(0.45) brightness(0.85) contrast(1.08); }
+.doc-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 16, 17, 0) 45%, rgba(14, 16, 17, 0.95) 100%); }
+.doc-hud { position: absolute; z-index: 2; left: 43%; top: 12%; width: min(520px, 40%); display: block; }
+.doc-copy { position: absolute; z-index: 2; right: var(--pad); bottom: 32px; width: min(520px, 44%); }
+
 /* ---------- 2 · statement ---------- */
 .statement { margin: 0 var(--gut); padding: clamp(80px, 11vw, 150px) var(--pad); }
 .statement .big { max-width: 1080px; margin: 0; font-family: var(--sans); font-size: clamp(26px, 2.7vw, 42px); line-height: 1.2; letter-spacing: -0.028em; color: #a4a4a0; }
@@ -231,8 +243,15 @@ video.bg, img.bg { position: absolute; inset: 0; width: 100%; height: 100%; obje
   .links a { padding: 12px 0; font-size: 18px; border-bottom: 1px solid #f0f0ee; }
   .hero { height: calc(100svh - 96px); min-height: 640px; }
   .hero-hud { left: var(--pad); right: var(--pad); top: 22px; transform: none; width: auto; display: block; }
+  .hero img.bg.patient { left: 0; width: 100%; top: 120px; height: calc(100% - 120px); object-position: 58% 20%; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%); mask-image: linear-gradient(180deg, transparent 0%, #000 22%); }
+  .hud.hero-hud .panel { min-height: 0; }
+  .docside { height: auto; min-height: 840px; }
+  .doc-photo { width: 100%; height: 62%; bottom: auto; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+  .doc-photo img { height: 125%; object-position: 42% 0%; }
+  .doc-hud { left: auto; right: var(--pad); top: 40%; width: min(300px, 78%); }
+  .doc-copy { left: var(--pad); right: var(--pad); width: auto; bottom: 28px; }
   .hero-hud .dial, .hero-hud .dots { display: none; }
-  .hero-hud .panel { min-height: 0; }
+  .hud.hero-hud .panel { min-height: 0; }
   .cards { height: auto; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
   .card, .card.open { flex: 0 0 86%; height: 560px; scroll-snap-align: start; }
   .card .panel.mini, .card .cbody { opacity: 1; transform: none; }

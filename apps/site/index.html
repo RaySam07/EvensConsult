@@ -31,7 +31,7 @@
     <main id="main">
       <!-- Hero: a patient mid-sentence, the doctor's lens over the room. -->
       <section class="tile hero dark" id="top" aria-label="Even Consult">
-        <img class="bg" src="https://cdn.sanity.io/images/wfyhg2qw/production/c56aa8dbf4755dbb47ef73013d2434823b7f7cfd-2000x2000.jpg?w=2400&q=85&auto=format" alt="A man wearing Even G2, listening" style="object-position:50% 32%" fetchpriority="high" />
+        <img class="bg patient" src="/photos/hero-patient.jpg" alt="Mr Menon, the patient, speaking across the desk" fetchpriority="high" />
         <div class="shade"></div>
         <div class="hud hero-hud" id="heroHud" aria-hidden="true">
           <div class="dial">
@@ -58,6 +58,25 @@
         <p class="eyebrow">Why</p>
         <p class="big"><b>The screen is the third person in the room.</b> Doctors type while patients talk, and the detail that matters is said while nobody is looking up. Consult writes it on the lens, so the doctor's eyes never leave the patient.</p>
         <p class="src"><b>2 hours</b> of desk and screen work for every hour with patients · Annals of Internal Medicine, 2016</p>
+      </section>
+
+      <!-- The doctor's side: ordinary glasses, a private lens. -->
+      <section class="tile dark docside" id="doctor" aria-labelledby="doc-h">
+        <div class="doc-photo" aria-hidden="true"><img src="/photos/doctor-g2.webp" alt="" loading="lazy" /></div>
+        <div class="hud doc-hud" id="docHud" aria-hidden="true">
+          <div class="panel">
+            <div class="prow"><span>● Listening · R. Menon</span><span>00:40</span></div>
+            <span class="bl o2">Chest tightness · 3 days</span>
+            <span class="bl o1">Worse on stairs</span>
+            <span class="bl">Took ibuprofen this week</span>
+            <div class="note on"><div class="nrow"><span>▲ Note</span><span>bleeding risk</span></div><div class="ntext">On warfarin · avoid NSAIDs</div></div>
+          </div>
+        </div>
+        <div class="doc-copy reveal">
+          <p class="eyebrow">The doctor's side</p>
+          <h2 id="doc-h">Ordinary glasses.<br><span>Only the doctor sees the lens.</span></h2>
+          <p class="lede">Even G2 looks like the glasses a doctor already wears. The patient sees someone looking at them. The doctor sees three quiet lines and, when it matters, one note.</p>
+        </div>
       </section>
 
       <!-- Three powers: Even's expanding cards. -->
