@@ -18,7 +18,7 @@ Track 04 · AI Assistants & Work · **Claude, Gmail, Google Calendar and Notion*
 4. For the full glasses loop, run `npm run setup && npm run demo`. One command starts the replay server, glasses app and official simulator.
 5. Verify the capture evidence with `npm run proof`. It drives the real simulator through all five scenarios and writes `docs/proof/report.md`, per-screen PNGs, a contact sheet and `menon.gif`.
 
-If you cannot run anything, watch the 45-second captioned zero-key walkthrough at `docs/media/even-consult-try-demo.mp4`.
+If you cannot run anything, watch the 85-second captioned submission cut at `docs/media/even-consult-submission-cut.mp4`. It opens with the product promise, shows the zero-key browser loop, then ends on the measured proof, safety model and honest integration status.
 
 **The one-sentence product:** Consult listens locally, turns the consultation into reviewable facts, shows at most one clinically useful prompt at a time, and closes the visit into real Track 04 apps only after the doctor's tap.
 
@@ -72,11 +72,11 @@ These are reproducible repository checks, not marketing estimates:
 
 ## Demo paths
 
-### Captioned video draft
+### Captioned submission video
 
-[![Captioned zero-key browser demo](docs/media/try-demo-poster.jpg)](docs/media/even-consult-try-demo.mp4)
+[![Captioned Even Consult submission cut](docs/media/submission-poster.jpg)](docs/media/even-consult-submission-cut.mp4)
 
-`docs/media/even-consult-try-demo.mp4` is a 45-second silent captioned walkthrough of the real `/try` engine: brief, bullets, basis, exact close preview, voice edit and honest demo delivery. Regenerate it with `npm run video` when Chrome/Chromium and ffmpeg are available. It is a draft demo asset, not a claim of live external integrations. The matching 45-second voiceover draft is in `docs/demo-script.md`.
+`docs/media/even-consult-submission-cut.mp4` is an 85-second silent captioned cut: product promise, the real `/try` engine loop, simulator evidence, measured checks, safety model and honest integration status. Rebuild it with `npm run video:submission` after `npm run video` and `npm run proof` have generated their source assets. It does not claim live external writes. The raw 45-second browser-only walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with its optional voiceover draft in `docs/demo-script.md`.
 
 ### Zero-install browser demo
 
@@ -177,6 +177,8 @@ docs/         proof evidence, media, submission material
 | `npm run verify` | tests, build, bench and fresh-clone smoke in one chain |
 | `npm run verify:all` | `verify` plus official-simulator proof and `.ehpk` packing |
 | `npm run demo` | one-command zero-key simulator demo |
+| `npm run video` | capture the 45-second browser walkthrough |
+| `npm run video:submission` | assemble the 85-second captioned submission cut |
 | `npm run submission` | write `dist/EvenConsult-hackathon-submission.zip` from committed files plus the generated `.ehpk` |
 | `npm run pack` | generate the Even Hub `.ehpk` package |
 | `npm run codes` | rebuild terminology data from NLM sources |
