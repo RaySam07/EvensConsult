@@ -31,7 +31,7 @@ The doctor can inspect why the prompt appeared. Handled prompts do not repeatedl
 
 ## Human oversight
 
-Nothing is sent before the doctor taps. On the close screen the exact deterministic outputs are previewed before anything is sent. The doctor can still edit the close list with short gated phrases such as “move follow-up to Wednesday”, “no letter” and “add CBC”. These commands do not become transcript facts, and the preview is regenerated immediately for confirmation.
+Nothing is sent before the doctor taps. On the close screen the exact deterministic outputs are previewed before anything is sent. When Claude is configured, any accepted rewrite is fact-guarded, schema-checked and provenance-marked as `writer: "claude"` before delivery; invalid output falls back to the deterministic wording. The doctor can still edit the close list with short gated phrases such as “move follow-up to Wednesday”, “no letter” and “add CBC”. These commands do not become transcript facts, and the preview is regenerated immediately for confirmation.
 
 ## Data protection posture for this prototype
 

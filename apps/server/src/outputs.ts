@@ -31,6 +31,7 @@ export function buildOutputs(s: Session): VisitOutputs {
   ]
 
   return {
+    writer: 'deterministic',
     note: {
       title: `Visit · ${p.name} · ${today}`,
       soap: {

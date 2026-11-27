@@ -44,7 +44,7 @@ if (/\| [^|]+ \| FAIL \|/.test(sandboxReport)) fail('integration sandbox report 
 else pass('integration sandbox report has no failing checks')
 if (existsSync(file('docs/proof/integration-sandbox/final-state.json'))) {
   const final = JSON.parse(readFileSync(file('docs/proof/integration-sandbox/final-state.json'), 'utf8'))
-  if ((final.deliveries ?? []).length === 4 && final.deliveries.every(d => d.status === 'sent') && final.deliveries.some(d => d.id === 'letter' && d.label === 'Letter in Hindi')) pass('integration sandbox delivered four sandbox writes and relabelled the Claude-translated letter')
+  if ((final.deliveries ?? []).length === 4 && final.deliveries.every(d => d.status === 'sent') && final.deliveries.some(d => d.id === 'letter' && d.label === 'Letter in Hindi') && final.outputs?.writer === 'claude') pass('integration sandbox delivered four sandbox writes, relabelled the Claude-translated letter and marked writer provenance')
   else fail('integration sandbox final deliveries do not match the expected sandbox proof')
 }
 if (existsSync(file('docs/proof/integration-sandbox/requests.json'))) {

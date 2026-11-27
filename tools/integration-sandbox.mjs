@@ -317,6 +317,7 @@ async function main() {
     ['Brief used Gmail lab', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('INR 3.8')],
     ['Brief used Notion memory', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('Notion')],
     ['Claude-translated letter relabelled', outputs?.letter?.language === 'Hindi' && deliveries.some(d => d.id === 'letter' && d.label === 'Letter in Hindi')],
+    ['Claude writer provenance marked', outputs?.writer === 'claude'],
   ]
   for (const [label, ok] of expectations) if (!ok) failures.push(`missing expectation: ${label}`)
 

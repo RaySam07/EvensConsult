@@ -1,6 +1,6 @@
 # Local integration sandbox proof
 
-Generated: 2026-11-27T22:58:46.200Z
+Generated: 2026-11-27T23:00:43.592Z
 Command: `npm run integration:sandbox` · replay speed 20x
 
 **This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
@@ -23,6 +23,7 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Brief used Gmail lab | pass |
 | Brief used Notion memory | pass |
 | Claude-translated letter relabelled | pass |
+| Claude writer provenance marked | pass |
 
 ## Deliveries after the doctor tap
 
