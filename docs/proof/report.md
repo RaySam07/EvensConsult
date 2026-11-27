@@ -1,6 +1,6 @@
 # Simulator proof report
 
-Generated: 2026-11-27T21:49:34.794Z
+Generated: 2026-11-27T22:45:06.667Z
 Command: `npm run proof` · replay speed 5x · state-driven screenshots after a 300 ms settle
 
 | Scenario | Result | Expected | Shown | Time | Evidence |

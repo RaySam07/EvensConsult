@@ -7,10 +7,10 @@ import { spawnSync } from 'node:child_process'
 
 const root = resolve(new URL('..', import.meta.url).pathname)
 const tryVideo = join(root, 'docs/media/even-consult-try-demo.mp4')
-const contact = join(root, 'docs/proof/contact.png')
+const simulatorGif = join(root, 'docs/proof/menon.gif')
 const output = join(root, 'docs/media/even-consult-submission-cut.mp4')
 if (!existsSync(tryVideo)) throw new Error('Missing docs/media/even-consult-try-demo.mp4; run npm run video first')
-if (!existsSync(contact)) throw new Error('Missing docs/proof/contact.png; run npm run proof first')
+if (!existsSync(simulatorGif)) throw new Error('Missing docs/proof/menon.gif; run npm run proof first')
 mkdirSync(join(root, 'docs/media'), { recursive: true })
 const work = mkdtempSync(join(tmpdir(), 'consult-submission-video-'))
 
@@ -82,14 +82,14 @@ function imageInput(file, seconds) {
 imageInput(join(work, 'title.svg'), 4)
 imageInput(join(work, 'problem.svg'), 5)
 args.push('-i', tryVideo)
-imageInput(contact, 6)
+args.push('-stream_loop', '1', '-i', simulatorGif)
 imageInput(join(work, 'metrics.svg'), 7)
 imageInput(join(work, 'safety.svg'), 7)
 imageInput(join(work, 'honesty.svg'), 6)
 imageInput(join(work, 'end.svg'), 5)
 
 const normalize = i => `[${i}:v]scale=1364:850,fps=30,format=yuv420p,setsar=1[v${i}]`
-const contactFilter = `[3:v]scale=1120:700:force_original_aspect_ratio=decrease,pad=1364:760:(ow-iw)/2:(oh-ih)/2:color=0x050807,pad=1364:850:0:0:color=0x050807,fps=30,format=yuv420p,setsar=1,drawtext=fontfile=${font}:text='5/5 official-simulator scenarios pass':fontcolor=0x6cffb7:fontsize=34:x=(w-text_w)/2:y=790[v3]`
+const contactFilter = `[3:v]trim=duration=6,setpts=PTS-STARTPTS,scale=1050:525:force_original_aspect_ratio=decrease,pad=1364:740:(ow-iw)/2:((oh-ih)/2)-8:color=0x050807,pad=1364:850:0:0:color=0x050807,fps=30,format=yuv420p,setsar=1,drawtext=fontfile=${font}:text='REAL EVEN HUB SIMULATOR':fontcolor=0x6cffb7:fontsize=25:x=(w-text_w)/2:y=42,drawtext=fontfile=${font}:text='5/5 scenarios pass · state-driven capture · not a mockup':fontcolor=0x6cffb7:fontsize=30:x=(w-text_w)/2:y=792[v3]`
 const filter = [
   normalize(0), normalize(1), normalize(2), contactFilter, normalize(4), normalize(5), normalize(6), normalize(7),
   '[v0][v1][v2][v3][v4][v5][v6][v7]concat=n=8:v=1:a=0[out]',
