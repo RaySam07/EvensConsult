@@ -28,6 +28,7 @@
     "submission": "node tools/package-submission.mjs",
     "video:submission": "node tools/build-submission-video.mjs",
     "submission:check": "node tools/check-submission.mjs",
-    "integration:sandbox": "node tools/integration-sandbox.mjs"
+    "integration:sandbox": "node tools/integration-sandbox.mjs && node tools/smtp-fallback-sandbox.mjs",
+    "integration:sandbox:smtp": "node tools/smtp-fallback-sandbox.mjs"
   }
 }

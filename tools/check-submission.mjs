@@ -27,6 +27,7 @@ for (const p of [
   'README.md', 'SAFETY.md', 'docs/SUBMISSION.md', 'docs/demo-script.md', 'docs/RELEASE.md',
   'docs/proof/report.md', 'docs/proof/contact.png', 'docs/proof/menon.gif',
   'docs/proof/integration-sandbox/report.md', 'docs/proof/integration-sandbox/requests.json', 'docs/proof/integration-sandbox/final-state.json',
+  'docs/proof/smtp-fallback-sandbox/report.md', 'docs/proof/smtp-fallback-sandbox/messages.json', 'docs/proof/smtp-fallback-sandbox/final-state.json',
   'docs/media/even-consult-submission-cut.mp4', 'docs/media/submission-poster.jpg',
   'apps/site/public/media/even-consult-submission-cut.mp4', 'apps/site/public/media/submission-poster.jpg',
   'apps/glasses/out.ehpk', 'dist/EvenConsult-hackathon-submission.zip',
@@ -48,6 +49,19 @@ if (existsSync(file('docs/proof/integration-sandbox/final-state.json'))) {
   if ((final.deliveries ?? []).length === 4 && final.deliveries.every(d => d.status === 'sent') && final.deliveries.some(d => d.id === 'letter' && d.label === 'Letter in Hindi') && final.outputs?.writer === 'claude') pass('integration sandbox delivered four sandbox writes, relabelled the Claude-translated letter and marked writer provenance')
   else fail('integration sandbox final deliveries do not match the expected sandbox proof')
 }
+
+const smtpReport = existsSync(file('docs/proof/smtp-fallback-sandbox/report.md')) ? readFileSync(file('docs/proof/smtp-fallback-sandbox/report.md'), 'utf8') : ''
+if (smtpReport.includes('localhost SMTP') && smtpReport.includes('not live validation')) pass('SMTP fallback sandbox is explicitly labelled as local-only')
+else fail('SMTP fallback sandbox does not clearly disclose the local-only boundary')
+const smtpPasses = (smtpReport.match(/^\| [^|]+ \| pass \|$/gm) ?? []).length
+if (smtpPasses === 12 && !/\| [^|]+ \| FAIL \|/.test(smtpReport)) pass('SMTP fallback sandbox has 12/12 passing checks')
+else fail(`SMTP fallback sandbox has ${smtpPasses}/12 passing checks or an explicit failure`)
+if (existsSync(file('docs/proof/smtp-fallback-sandbox/final-state.json'))) {
+  const final = JSON.parse(readFileSync(file('docs/proof/smtp-fallback-sandbox/final-state.json'), 'utf8'))
+  if ((final.deliveries ?? []).length === 4 && final.deliveries.every(d => d.status === 'sent') && final.integrations?.google === 'demo' && final.deliveries.some(d => String(d.detail).includes('SMTP .ics invite'))) pass('SMTP fallback delivered four sandbox writes with Google honestly demo')
+  else fail('SMTP fallback final deliveries do not match the expected sandbox proof')
+}
+
 const evidencePage = existsSync(file('apps/site/public/evidence/index.html')) ? readFileSync(file('apps/site/public/evidence/index.html'), 'utf8') : ''
 if (evidencePage) {
   const sandboxPasses = (sandboxReport.match(/^\| [^|]+ \| pass \|$/gm) ?? []).length

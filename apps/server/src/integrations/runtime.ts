@@ -124,7 +124,7 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
         if (!notionConfigured(env) || !mailConfigured(env) || !to) throw new Error('Note needs Notion, Gmail/SMTP and CLINIC_EMAIL')
         page ??= await createNotionVisit(fetchImpl, env, o, p.name)
         mail ??= await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}` }, smtpTransport)
-        return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail.mode === 'draft' ? 'Gmail draft' : 'Gmail sent', 'Notion page']), url: page.url }
+        return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail.mode === 'draft' ? 'Gmail draft' : mail.mode === 'smtp' ? 'SMTP sent' : 'Gmail sent', 'Notion page']), url: page.url }
       }, () => !!(notionConfigured(env) && mailConfigured(env) && clinicEmail(env)))
     })(),
     make('followup', async o => {
