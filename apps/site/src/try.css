@@ -285,6 +285,14 @@
   accent-color: var(--green);
 }
 
+.guided-status {
+  color: var(--green);
+  font-size: 0.86rem;
+  line-height: 1.35;
+  margin: 0.45rem 0 0;
+  min-height: 1.16em;
+}
+
 .ghost-button {
   color: var(--green);
 }
