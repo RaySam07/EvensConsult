@@ -141,13 +141,21 @@ describe('fake-fetch real reads', () => {
 
   it('reads Calendar, Gmail INR and Notion history into the integration cache', async () => {
     const calendarCalls = { count: 0 }
-    const fetcher = readFetch(calendarCalls)
+    const baseFetcher = readFetch(calendarCalls)
+    const seen: string[] = []
+    const fetcher = async (url: string) => {
+      seen.push(url)
+      return baseFetcher(url)
+    }
     const [cache] = await Promise.all([
       refreshIntegrationReads(env, [patients[0]], fetcher),
       refreshIntegrationReads(env, [patients[0]], fetcher),
     ])
     expect(calendarCalls.count).toBe(1)
     expect(cache.errors).toEqual([])
+    const gmailQuery = decodeURIComponent(seen.find(url => url.includes('/gmail/v1/users/me/messages?')) ?? '').replace(/\+/g, ' ')
+    expect(gmailQuery).toContain('newer_than:7d')
+    expect(gmailQuery).toContain('INR "R. Menon"')
     expect(cache.calendar[0]).toMatchObject({ patientName: 'R. Menon', slot: '09:30', reason: 'Chest tightness', source: 'Calendar' })
     expect(cache.labs.menon).toEqual([{ name: 'INR', value: 3.8, date: '2026-11-26', source: 'Gmail lab email 26 Nov' }])
     expect(cache.visits.menon).toMatchObject({ date: '2026-11-12', obs: ['BP 152/94'], plans: ['start amlodipine 5mg'] })
