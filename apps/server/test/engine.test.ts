@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { Extractor } from '../src/engine/extract'
+import { Extractor, parseFollowup } from '../src/engine/extract'
 import { candidates, isResolved } from '../src/engine/safety'
 import { drugById } from '../src/engine/rules-data'
 import { loadVisit } from '../src/engine/rules'
@@ -946,4 +946,33 @@ describe('codes', () => {
     s.hear('patient', 'It gets worse when I climb the stairs, and I feel dizzy.', 5)
     expect(s.coded.find(c => c.code === 'R42')?.text).toBe('Dizzy spells')
   })
+})
+
+describe('spoken clock times', () => {
+  // Speech-to-text usually emits words ("ten thirty") or split digits ("10 30 am"),
+  // not colons — a voice-first product must understand all three exactly.
+  const cases: Array<[string, string | undefined]> = [
+    ['to wednesday at ten thirty', 'Wednesday 10:30 am'],
+    ['to wednesday at half past ten', 'Wednesday 10:30 am'],
+    ['to friday at quarter past two', 'Friday 2:15 pm'],
+    ['to friday at quarter to eleven', 'Friday 10:45 am'],
+    ['to thursday at ten to three', 'Thursday 2:50 pm'],
+    ['to tuesday at nine fifteen', 'Tuesday 9:15 am'],
+    ['to monday at ten oh five', 'Monday 10:05 am'],
+    ['to tuesday at two forty five', 'Tuesday 2:45 pm'],
+    ['to monday at noon', 'Monday 12:00 pm'],
+    ['at 10 30 am on wednesday', 'Wednesday 10:30 am'],
+    ['to wednesday at 10:30 am', 'Wednesday 10:30 am'],
+    ['to wednesday at 10am', 'Wednesday 10:00 am'],
+    ['to wednesday', 'Wednesday'],
+    ['tomorrow', 'Tomorrow'],
+    ['next week', 'Next week'],
+    ['in three days', 'In 3 days'],
+    ['in ten days', 'In 10 days'],
+  ]
+  for (const [input, want] of cases) {
+    it(`parses "${input}"`, () => {
+      expect(parseFollowup(input)).toBe(want)
+    })
+  }
 })

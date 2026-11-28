@@ -460,6 +460,40 @@ function followupCancellation(lower: string): number | undefined {
   return match.index ?? 0
 }
 
+// Spoken clock time: speech-to-text usually emits words ("ten thirty") or split
+// digits ("10 30 am"), not colons — a voice-first product must understand all three.
+const SMALL_HOURS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+}
+const MINUTE_WORDS: Record<string, number> = {
+  oh: 0, five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+  'oh one': 1, 'oh two': 2, 'oh three': 3, 'oh four': 4, 'oh five': 5, 'oh six': 6, 'oh seven': 7, 'oh eight': 8, 'oh nine': 9,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  'twenty one': 21, 'twenty two': 22, 'twenty three': 23, 'twenty four': 24, 'twenty five': 25, 'twenty six': 26, 'twenty seven': 27, 'twenty eight': 28, 'twenty nine': 29,
+  'thirty one': 31, 'thirty two': 32, 'thirty three': 33, 'thirty four': 34, 'thirty five': 35, 'thirty six': 36, 'thirty seven': 37, 'thirty eight': 38, 'thirty nine': 39,
+  'forty one': 41, 'forty two': 42, 'forty three': 43, 'forty four': 44, 'forty five': 45, 'forty six': 46, 'forty seven': 47, 'forty eight': 48, 'forty nine': 49,
+  'fifty one': 51, 'fifty two': 52, 'fifty three': 53, 'fifty four': 54, 'fifty five': 55, 'fifty six': 56, 'fifty seven': 57, 'fifty eight': 58, 'fifty nine': 59,
+  quarter: 15, half: 30,
+}
+const MINUTE_ALT = Object.keys(MINUTE_WORDS).sort((a, b) => b.length - a.length).join('|')
+const HOUR_ALT = Object.keys(SMALL_HOURS).join('|')
+
+function clinicHour(hour: number, meridiem: string | undefined): string | undefined {
+  if (meridiem) {
+    if (hour < 1 || hour > 12) return undefined
+    return meridiem
+  }
+  // Clinic speech normally means the daytime hour; the close preview shows the exact result before approval.
+  if (hour >= 1 && hour <= 7) return 'pm'
+  if (hour >= 8 && hour <= 11) return 'am'
+  if (hour === 12) return 'pm'
+  return undefined
+}
+
+function pad2(n: number): string {
+  return n < 10 ? '0' + n : String(n)
+}
+
 function exactTime(lower: string): string | undefined {
   const meridiem = lower.match(/\b(?:at\s+)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm)\b/)
   if (meridiem) {
@@ -468,13 +502,47 @@ function exactTime(lower: string): string | undefined {
   }
   const twentyFour = lower.match(/\bat\s+([01]?\d|2[0-3]):([0-5]\d)\b/)
   if (twentyFour) return `${Number(twentyFour[1])}:${twentyFour[2]}`
+  // "10 30 am" — STT often splits digits without a colon; must run before the bare-hour rule.
+  const splitDigits = lower.match(/\bat\s+(\d{1,2})\s+([0-5]\d)\s*(am|pm)\b/)
+  if (splitDigits) {
+    const hour = Number(splitDigits[1])
+    if (hour >= 1 && hour <= 12) return `${hour}:${splitDigits[2]} ${splitDigits[3]}`
+  }
+  if (/\b(?:at\s+)?(?:noon|midday|mid-day)\b/.test(lower)) return '12:00 pm'
+  if (/\b(?:at\s+)?midnight\b/.test(lower)) return '12:00 am'
+  // "half past ten", "quarter past two", "twenty five to three", "ten past nine"
+  const pastTo = lower.match(new RegExp(`\\b(${MINUTE_ALT})\\s+(past|after|to)\\s+(${HOUR_ALT}|\\d{1,2})\\b\\s*(am|pm)?`))
+  if (pastTo) {
+    let minute = MINUTE_WORDS[pastTo[1]]
+    let hour = SMALL_HOURS[pastTo[3]] ?? Number(pastTo[3])
+    if (pastTo[2] === 'to') {
+      // "quarter to eleven" = 10:45, "ten to nine" = 8:50
+      minute = 60 - minute
+      hour = hour === 1 ? 12 : hour - 1
+    }
+    const half = clinicHour(hour, pastTo[4])
+    if (half !== undefined) return `${hour}:${pad2(minute)} ${half}`
+  }
+  // "at ten thirty", "at nine fifteen", "at ten oh five"
+  const spelled = lower.match(new RegExp(`\\bat\\s+(${HOUR_ALT})\\s+(${MINUTE_ALT})\\b\\s*(am|pm)?`))
+  if (spelled && spelled[2] !== 'quarter' && spelled[2] !== 'half') {
+    const hour = SMALL_HOURS[spelled[1]]
+    const minute = MINUTE_WORDS[spelled[2]]
+    const half = clinicHour(hour, spelled[3])
+    if (half !== undefined && minute !== undefined) return `${hour}:${pad2(minute)} ${half}`
+  }
+  // "at ten", "at two" — bare spelled hour, anchored by "at"
+  const bareSpelled = lower.match(new RegExp(`\\bat\\s+(${HOUR_ALT})\\b\\s*(am|pm)?`))
+  if (bareSpelled) {
+    const hour = SMALL_HOURS[bareSpelled[1]]
+    const half = clinicHour(hour, bareSpelled[2])
+    if (half !== undefined) return `${hour}:00 ${half}`
+  }
   const bareHour = lower.match(/\bat\s+(\d{1,2})\b/)
   if (bareHour) {
     const hour = Number(bareHour[1])
-    // Clinic speech normally means the daytime hour; the close preview shows the exact result before approval.
-    if (hour >= 1 && hour <= 7) return `${hour}:00 pm`
-    if (hour >= 8 && hour <= 11) return `${hour}:00 am`
-    if (hour === 12) return '12:00 pm'
+    const half = clinicHour(hour, undefined)
+    if (half !== undefined) return `${hour}:00 ${half}`
   }
 }
 

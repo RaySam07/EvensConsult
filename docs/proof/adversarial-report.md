@@ -1,6 +1,6 @@
 # Adversarial clinical-language evidence
 
-Generated: 2026-11-28T08:42:59.404Z
+Generated: 2026-11-28T09:05:09.390Z
 Bench evidence date: 2026-11-28T08:42:59.009Z
 Command: `npm run bench` · report command: `npm run evidence:adversarial`
 
