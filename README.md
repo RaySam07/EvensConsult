@@ -138,7 +138,7 @@ Run `npm run preflight` before live validation; it checks configuration complete
 
 ### Network and access boundary
 
-The server binds to `127.0.0.1` by default. Clinical state, outputs, deliveries, integration status and the websocket require `CONSULT_TOKEN` when it is set; OAuth connect/callback are localhost-only. Local token, memory, prompt and audit files are owner-only (`0600`). Set `HOST=0.0.0.0` only for an explicit LAN/glasses deployment; the server refuses that mode unless a strong `CONSULT_TOKEN` is set.
+The server binds to `127.0.0.1` by default. Clinical state, outputs, deliveries, integration status, audit entries and the websocket require `CONSULT_TOKEN` when it is set; OAuth connect/callback are localhost-only. Local token, memory, prompt and audit files are owner-only (`0600`). Set `HOST=0.0.0.0` only for an explicit LAN/glasses deployment; the server refuses that mode unless a strong `CONSULT_TOKEN` is set.
 
 ### Local integration sandbox
 
@@ -146,7 +146,7 @@ The server binds to `127.0.0.1` by default. Clinical state, outputs, deliveries,
 npm run integration:sandbox
 ```
 
-This runs the real server, localhost binding plus token gate rejection, Google OAuth connect/callback/authorization-token exchange, forced refresh-token use, consent gate, scripted visit, close approval and delivery pipeline against localhost fakes for Google, Notion and Claude. It writes `docs/proof/integration-sandbox/report.md`, `requests.json`, `final-state.json` and a hash-chained `audit.jsonl` with credentials redacted and no transcript content. It is **not live validation** and no external service is contacted; it proves the exact end-to-end request wiring that real credentials will use, including an injected Gmail partial failure, swipe-up recovery and proof that the Notion note page is not duplicated on retry, plus consent/approval/retry/delivery audit-chain validation. The same command then runs `tools/smtp-fallback-sandbox.mjs`: with OAuth absent, the real server completes the visit through a localhost SMTP server, including the clinic-only METHOD:REQUEST `.ics` fallback.
+This runs the real server, localhost binding plus token gate rejection, Google OAuth connect/callback/authorization-token exchange, forced refresh-token use, consent gate, scripted visit, close approval and delivery pipeline against localhost fakes for Google, Notion and Claude. It writes `docs/proof/integration-sandbox/report.md`, `requests.json`, `final-state.json` and a hash-chained `audit.jsonl` with credentials redacted and no transcript content. It is **not live validation** and no external service is contacted; it proves the exact end-to-end request wiring that real credentials will use, including an injected Gmail partial failure, swipe-up recovery and proof that the Notion note page is not duplicated on retry, plus consent/approval/retry/delivery audit-chain validation and token-gated `/audit` API proof. The same command then runs `tools/smtp-fallback-sandbox.mjs`: with OAuth absent, the real server completes the visit through a localhost SMTP server, including the clinic-only METHOD:REQUEST `.ics` fallback.
 
 ## Safety and privacy boundaries
 

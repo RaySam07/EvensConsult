@@ -302,14 +302,17 @@ async function main() {
   let failedDeliveries = []
   let unauthenticatedStateStatus
   let unauthenticatedIntegrationsStatus
+  let unauthenticatedAuditStatus
   let unauthenticatedWsRejected = false
   let auditText = ''
   let tokenFileMode
   let auditFileMode
+  let auditApiEntries = []
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
     unauthenticatedStateStatus = (await fetch(`http://127.0.0.1:${serverPort}/state`)).status
     unauthenticatedIntegrationsStatus = (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).status
+    unauthenticatedAuditStatus = (await fetch(`http://127.0.0.1:${serverPort}/audit`)).status
     unauthenticatedWsRejected = await new Promise(resolveReject => {
       const bad = new WebSocket(`ws://127.0.0.1:${serverPort}/ws`)
       const timer = setTimeout(() => { bad.terminate?.(); resolveReject(false) }, 2500)
@@ -392,6 +395,7 @@ async function main() {
     finalState = (await (await fetch(`http://127.0.0.1:${serverPort}/state?token=sandbox-token`)).json()).state
     integrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations?token=sandbox-token`)).json()
     outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs?token=sandbox-token`)).json()
+    auditApiEntries = (await (await fetch(`http://127.0.0.1:${serverPort}/audit?token=sandbox-token`)).json()).entries ?? []
     ws.close()
   } catch (error) {
     failures.push(error instanceof Error ? error.message : String(error))
@@ -416,6 +420,8 @@ async function main() {
     ['Token gate rejects unauthenticated state', unauthenticatedStateStatus === 401],
     ['Token gate rejects unauthenticated websocket', unauthenticatedWsRejected === true],
     ['Token gate rejects unauthenticated integrations', unauthenticatedIntegrationsStatus === 401],
+    ['Token gate rejects unauthenticated audit API', unauthenticatedAuditStatus === 401],
+    ['Authorized audit API returns hash-chained events', auditApiEntries.length >= 10 && auditApiEntries.some(e => e.type === 'approve') && auditApiEntries.every(e => e.previous && e.hash)],
     ['Google token file is owner-only', tokenFileMode === '600'],
     ['Audit log file is owner-only', auditFileMode === '600'],
     ['Google demo before OAuth', preConnectIntegrations?.google === 'demo'],
@@ -474,7 +480,7 @@ ${auditRows}
 Raw artifact: \`audit.jsonl\`.
 `)
 
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedIntegrationsStatus, unauthenticatedWsRejected, tokenFileMode, auditFileMode, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedIntegrationsStatus, unauthenticatedAuditStatus, unauthenticatedWsRejected, tokenFileMode, auditFileMode, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const failedRows = failedDeliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)
