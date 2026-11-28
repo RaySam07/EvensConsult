@@ -129,6 +129,12 @@ describe('safety rules', () => {
     spoken.hear('patient', 'I am allergic to penicillin.', 5)
     spoken.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(spoken.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    const denied = visit()
+    denied.reset('nasser')
+    denied.start()
+    denied.hear('patient', 'I am not allergic to penicillin.', 5)
+    denied.hear('doctor', "I'll prescribe amoxicillin.", 10)
+    expect(denied.state().suggestion?.verb).not.toBe('Note')
   })
 
   it('stays quiet for a safe painkiller on warfarin', () => {
