@@ -97,6 +97,8 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'direct allergy question is not a patient allergy', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Are you allergic to penicillin?' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
   { label: 'bare yes answer to direct allergy question warns', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Are you allergic to penicillin?' }, { speaker: 'patient', text: 'Yes.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
   { label: 'bare no answer to direct allergy question does not warn', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Are you allergic to penicillin?' }, { speaker: 'patient', text: 'No.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
+  { label: 'recorded allergy denial prompts reconciliation', steps: [{ speaker: 'patient', text: 'I am not allergic to penicillin.' }], note: false, verb: 'Ask', expectedText: 'Confirm penicillin allergy' },
+  { label: 'clinician allergy confirmation resolves reconciliation', steps: [{ speaker: 'patient', text: 'I am not allergic to penicillin.' }, { speaker: 'doctor', text: 'Are you allergic to penicillin?' }, { speaker: 'doctor', text: 'She is not allergic to penicillin.' }], note: false },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 

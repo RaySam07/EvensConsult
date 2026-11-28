@@ -183,6 +183,20 @@ describe('safety rules', () => {
     retracted.hear('patient', 'Sorry, I am not allergic to penicillin.', 6)
     retracted.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(retracted.state().suggestion?.verb).not.toBe('Note')
+    const recordDenial = visit()
+    recordDenial.hear('patient', 'I am not allergic to penicillin.', 5)
+    expect(recordDenial.state().suggestion?.id).toBe('allergy-reconcile:penicillin')
+    expect(recordDenial.state().suggestion?.text).toBe('Confirm penicillin allergy')
+    expect(recordDenial.bullets.map(b => b.text)).toContain('No penicillin allergy')
+    recordDenial.hear('doctor', 'Are you allergic to penicillin?', 6)
+    expect(recordDenial.state().suggestion?.id).toBe('allergy-reconcile:penicillin')
+    recordDenial.hear('doctor', 'She is not allergic to penicillin.', 8)
+    expect(recordDenial.state().suggestion?.id).not.toBe('allergy-reconcile:penicillin')
+    const recordAffirmation = visit()
+    recordAffirmation.hear('patient', 'I am not allergic to penicillin.', 5)
+    recordAffirmation.hear('patient', 'Sorry, I mean I am allergic to penicillin.', 7)
+    expect(recordAffirmation.state().suggestion?.id).not.toBe('allergy-reconcile:penicillin')
+    expect(recordAffirmation.bullets.map(b => b.text)).not.toContain('No penicillin allergy')
     const alias = visit()
     alias.reset('nasser')
     alias.start()
@@ -285,6 +299,7 @@ describe('recalibration', () => {
       now: 10,
       record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
       spokenAllergies: new Map(),
+      deniedAllergies: new Map(),
       noncurrentDrugs: new Map(),
       spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 4 }]]),
       tags: new Map([['black_stool', { quote: 'My stools have turned black.', at: 8 }]]),
@@ -307,6 +322,7 @@ describe('recalibration', () => {
       now: 10,
       record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },
       spokenAllergies: new Map(),
+      deniedAllergies: new Map(),
       noncurrentDrugs: new Map(),
       spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 5 }]]),
       tags: new Map(),
@@ -319,6 +335,7 @@ describe('recalibration', () => {
       now: 10,
       record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
       spokenAllergies: new Map(),
+      deniedAllergies: new Map(),
       noncurrentDrugs: new Map(),
       spokenDrugs: new Map([
         ['oxycodone', { drug: oxycodone, quote: 'I take oxycodone.', at: 3 }],
@@ -335,6 +352,10 @@ describe('recalibration', () => {
     expect(isResolved(resolutionBase, [{ quote: 'Do an ECG today.', at: 3 }])).toBe(true)
     expect(isResolved(resolutionBase, [{ quote: 'The pain is nonstop.', at: 3 }])).toBe(false)
     expect(isResolved(resolutionBase, [{ quote: 'So, we will stop it?', at: 3 }])).toBe(false)
+    const reconcileBase = { ...resolutionBase, resolve: ['is allergic'], resolveNegative: ['not allergic'] }
+    expect(isResolved(reconcileBase, [{ quote: 'She is not allergic.', at: 3 }])).toBe(true)
+    expect(isResolved(reconcileBase, [{ quote: "I don't know if she is allergic.", at: 3 }])).toBe(false)
+    expect(isResolved(reconcileBase, [{ quote: 'Is she allergic?', at: 3 }])).toBe(false)
     expect(new Extractor().run('I take erythromycin.', 'patient').drugs[0]?.id).toBe('erythromycin')
     expect(new Extractor().run('I use a triptan.', 'patient').drugs[0]?.id).toBe('triptan')
   })

@@ -21,6 +21,7 @@ export interface VisitFacts {
   spokenDrugs: Map<string, Mention & { drug: Drug }>
   noncurrentDrugs: Map<string, Mention & { drug: Drug }>
   spokenAllergies: Map<string, Mention>
+  deniedAllergies: Map<string, Mention>
   tags: Map<string, Mention>
   prescribingAt?: number
   doctor: Mention[]
@@ -36,6 +37,8 @@ export interface Candidate {
   priority: number
   createdAt: number
   resolve: string[]
+  /** Resolution phrases that are affirmative because they contain a clinical negation, such as "not allergic". */
+  resolveNegative?: string[]
 }
 
 const PRIORITY: Record<Verb, number> = { Note: 3, Check: 2, Ask: 1 }
@@ -146,7 +149,28 @@ export function candidates(f: VisitFacts): Candidate[] {
       },
       priority: PRIORITY.Ask + 0.2,
       createdAt: mention.at,
-      resolve: ['stop', 'stopped', 'no longer', 'continue', 'restart', 'still taking'],
+      resolve: ['stop', 'stopped', 'continue', 'restart', 'still taking'],
+      resolveNegative: ['no longer', 'not taking'],
+    })
+  }
+
+  for (const [allergy, mention] of f.deniedAllergies) {
+    if (!f.record.allergies.includes(allergy)) continue
+    out.push({
+      id: `allergy-reconcile:${allergy}`,
+      verb: 'Ask',
+      text: `Confirm ${allergy} allergy`,
+      basis: {
+        heard: quote(mention.quote),
+        at: clock(mention.at),
+        record: `Allergy: ${allergy}`,
+        risk: 'Record and patient statement differ',
+        source: 'Allergy reconciliation',
+      },
+      priority: PRIORITY.Ask + 0.3,
+      createdAt: mention.at,
+      resolve: ['is allergic', 'still allergic', 'allergy confirmed'],
+      resolveNegative: ['not allergic', 'no allergy'],
     })
   }
 
@@ -211,7 +235,7 @@ export function candidates(f: VisitFacts): Candidate[] {
   return out
 }
 
-function affirmativeResolution(quoteText: string, keyword: string): boolean {
+function resolutionPolarity(quoteText: string, keyword: string): 'affirmative' | 'negative' | 'question' | undefined {
   const lower = quoteText.toLowerCase()
   const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const re = new RegExp(`\\b${escaped}\\b`, 'g')
@@ -222,14 +246,23 @@ function affirmativeResolution(quoteText: string, keyword: string): boolean {
     if (end >= 0 && after[end] === '?') continue
     const clause = before.split(/[.!?;]|\bbut\b/).pop() ?? before
     const questionLead = /^\s*(?:should|shall|can|could|would|did|does|have|has|is|are)\b|^\s*do\s+(?:we|you|they|i)\b/.test(clause)
-    const negated = /\b(?:won't|will not|don't|do not|didn't|did not|not|never|no need|without)\b/.test(clause)
-    if (!questionLead && !negated) return true
+    if (questionLead) continue
+    const keywordNegated = /^(?:won't|will not|don't|do not|didn't|did not|not|never|no need|no longer|no|without)\b/.test(keyword)
+    const negated = keywordNegated || /\b(?:won't|will not|don't|do not|didn't|did not|not|never|no need|without|no)\b/.test(clause)
+    return negated ? 'negative' : 'affirmative'
   }
-  return false
+}
+
+function affirmativeResolution(quoteText: string, keyword: string): boolean {
+  return resolutionPolarity(quoteText, keyword) === 'affirmative'
+}
+
+function negativeResolution(quoteText: string, keyword: string): boolean {
+  return resolutionPolarity(quoteText, keyword) === 'negative'
 }
 
 export function isResolved(c: Candidate, doctor: Mention[]): boolean {
-  return doctor.some(d => d.at >= c.createdAt && c.resolve.some(k => affirmativeResolution(d.quote, k)))
+  return doctor.some(d => d.at >= c.createdAt && (c.resolve.some(k => affirmativeResolution(d.quote, k)) || (c.resolveNegative ?? []).some(k => negativeResolution(d.quote, k))))
 }
 
 /** Keep what's on screen unless something more important arrives. */
