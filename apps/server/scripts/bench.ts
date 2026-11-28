@@ -147,6 +147,10 @@ function adversarialLanguage() {
     const plans = new Extractor().run(c.text, 'doctor').plans
     results.push({ label: `plan: ${c.text}`, pass: JSON.stringify(plans) === JSON.stringify(c.plans), actual: plans })
   }
+  for (const [text, bullet] of [['I had chest pain yesterday.', 'Chest pain · yesterday'], ['I had chest pain last night.', 'Chest pain · last night'], ['I had a headache two days ago.', 'Headache · 2 days ago']]) {
+    const timed = new Extractor().run(text, 'patient')
+    results.push({ label: `symptom time context is preserved: ${text}`, pass: timed.bullets.includes(bullet), actual: timed.bullets })
+  }
   for (const text of ['The chest pain is gone now.', 'My chest pain went away.', 'The chest pain is not there anymore.', 'I used to get chest pain.']) {
     const gone = new Extractor().run(text, 'patient')
     results.push({ label: `resolved symptom is negated: ${text}`, pass: !gone.tags.includes('chest_pain') && gone.negated.includes('chest_pain'), actual: { tags: gone.tags, negated: gone.negated } })

@@ -67,6 +67,8 @@ describe('extractor', () => {
       expect(gone.negated, text).toContain('chest_pain')
     }
     expect(new Extractor().run("My chest pain hasn't gone.", 'patient').tags).toContain('chest_pain')
+    expect(new Extractor().run('I had chest pain yesterday.', 'patient').bullets).toEqual(['Chest pain · yesterday'])
+    expect(new Extractor().run('I had a headache two days ago.', 'patient').bullets).toEqual(['Headache · 2 days ago'])
   })
 
   it('pulls plans, orders, blood pressure and follow-up from the doctor', () => {

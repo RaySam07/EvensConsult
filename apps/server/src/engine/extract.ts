@@ -91,6 +91,16 @@ export function short(s: string, max = 34) {
   return s.length <= max ? s : s.slice(0, max - 1).trimEnd() + '…'
 }
 
+function timeContext(text: string): string | undefined {
+  const ago = text.match(/\b(\w+)\s+(days?|weeks?|months?|hours?)\s+ago\b/)
+  if (ago) {
+    const n = NUMBERS[ago[1]] ?? ago[1]
+    const unit = ago[2].replace(/s$/, '')
+    if (/^\d+$/.test(n)) return `${n} ${unit}${n === '1' ? '' : 's'} ago`
+  }
+  return text.match(/\b(yesterday|last night|last week|this morning|this afternoon|this evening|today|tonight)\b/)?.[1]
+}
+
 function duration(text: string): string | undefined {
   const m = text.match(/\b(?:for|since|past|last)\s+(?:about\s+|around\s+|almost\s+|nearly\s+)?(?:a\s+)?(\w+)\s+(day|days|week|weeks|month|months|hour|hours)\b/)
   if (!m) return
@@ -432,7 +442,7 @@ export class Extractor {
     if (tags.includes('chest_pain')) {
       const word = clause.match(/\b(tightness|tight|pain|pressure|heaviness|discomfort|ache)\b/)?.[1] ?? 'pain'
       const w = word === 'tight' ? 'tightness' : word
-      const d = duration(clause)
+      const d = duration(clause) ?? timeContext(clause)
       b.push(short(`Chest ${w}${d ? ' · ' + d : ''}`))
     }
     if (tags.includes('exertional')) {
@@ -448,7 +458,7 @@ export class Extractor {
       if (t === 'headache' && tags.includes('sudden_severe')) continue
       const label = LABEL[t]
       if (!label) continue
-      const d = duration(clause)
+      const d = duration(clause) ?? timeContext(clause)
       b.push(short(d ? `${label} · ${d}` : label))
     }
     return b
