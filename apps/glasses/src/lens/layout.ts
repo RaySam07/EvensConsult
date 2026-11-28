@@ -48,6 +48,12 @@ function bullets(s: LensState, dim = false): TextSpec[] {
   return [0, 1, 2].map(i => t(3 + i, `bullet${i + 1}`, 16, 52 + i * 40, 544, 40, shown[i] ? fit(shown[i].text, 36) : '', colors[i] ?? 1))
 }
 
+/** Lens-only wording for a close row. The session's CloseItem.label stays exactly as sent. */
+function closeLabel(s: LensState, item: NonNullable<LensState['close']>[number]) {
+  if (item.id === 'note' && s.assessment) return 'Visit note + assessment'
+  return item.label
+}
+
 export function layout(s: LensState): PageSpec {
   switch (s.screen) {
     case 'brief': {
@@ -119,7 +125,7 @@ export function layout(s: LensState): PageSpec {
         key: 'close',
         texts: [
           ...header(s),
-          t(3, 'items', 16, 50, 334, 170, items.map(i => `▶ ${fit(i.label, 24)}`).join('\n'), 4),
+          t(3, 'items', 16, 50, 334, 170, items.map(i => `▶ ${fit(closeLabel(s, i), 24)}`).join('\n'), 4),
           t(4, 'apps', 354, 50, 206, 170, items.map(i => i.app).join('\n'), 2),
           t(5, 'box', 12, 230, 552, 48, 'Tap: send all · Double: back · say edits', 3, { border: { width: 1, color: 9, radius: 6 }, capture: true }),
         ],

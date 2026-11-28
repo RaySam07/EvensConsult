@@ -54,8 +54,22 @@ function moveCommandWhen(lower: string) {
   return parseFollowup(lower.replace(/^(move|change)(?: the)?(?: follow[- ]?up| appointment| visit| it)?(?: to)?/, ''))
 }
 
+const ASSESSMENT_COMMAND = /^\s*(?:assessment|impression)\b\s*(?:[:,]|is\b)?\s*([\s\S]*)$/i
+
+/**
+ * "Assessment: exertional chest tightness, to investigate" on the close screen. Returns the doctor's
+ * words as said, only normalised: control characters stripped, whitespace collapsed, capped at 300.
+ */
+function dictatedAssessment(text: string) {
+  const rest = text.match(ASSESSMENT_COMMAND)?.[1]
+  if (rest === undefined) return undefined
+  const clean = rest.replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300).trim()
+  return /[\p{L}\p{N}]/u.test(clean) ? clean : undefined
+}
+
 /** Exact close-edit shapes. Live one-microphone attribution can treat these imperatives as doctor speech. */
 function looksLikeCloseCommand(text: string) {
+  if (dictatedAssessment(text) !== undefined) return true
   const lower = text.trim().toLowerCase()
   if (!/^(move|change|no|skip|add|cancel)\b/.test(lower)) return false
   if (moveCommandWhen(lower)) return true
@@ -126,6 +140,8 @@ export class Session {
   followup?: string
   private closeOmissions = new Set<CloseItem['id']>()
   private closeFollowup?: string
+  /** The doctor's dictated assessment from the close screen, word for word; the note's A field. */
+  closeAssessment?: string
   private closeAddedOrders = new Set<string>()
   private activeSinks: Sink[] | undefined
   outputs?: VisitOutputs
@@ -195,6 +211,7 @@ export class Session {
     this.deliveries = []
     this.closeOmissions.clear()
     this.closeFollowup = undefined
+    this.closeAssessment = undefined
     this.consentOk = undefined
     this.consentRecord = undefined
     this.closeAddedOrders.clear()
@@ -727,6 +744,12 @@ export class Session {
    * and command sentences never become transcript facts or lens bullets.
    */
   private closeCommand(text: string) {
+    const assessment = dictatedAssessment(text)
+    if (assessment !== undefined) {
+      this.closeAssessment = assessment
+      this.audit({ type: 'voice-edit', detail: 'assessment' })
+      return true
+    }
     const lower = text.trim().toLowerCase()
     if (!/^(move|change|no|skip|add|cancel)\b/.test(lower)) return false
 
@@ -951,6 +974,7 @@ export class Session {
       case 'close': {
         s.status = 'Close visit?'
         s.close = this.closeItems()
+        if (this.closeAssessment) s.assessment = true
         break
       }
       case 'sent':

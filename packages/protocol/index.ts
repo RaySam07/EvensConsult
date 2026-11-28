@@ -59,6 +59,8 @@ export interface LensState {
   close?: CloseItem[]
   sent?: string[]
   sentTitle?: string
+  /** Close screen only: the doctor dictated an assessment, so the note row reads "Visit note + assessment". */
+  assessment?: boolean
 }
 
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'long' | 'long_release'
