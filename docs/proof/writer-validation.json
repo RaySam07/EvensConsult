@@ -1,0 +1,744 @@
+{
+  "generatedAt": "2026-11-28T06:10:29.988Z",
+  "boundary": "Local fake Claude responses through the real rewriteOutputs guard; no network, credentials, patient data or external service.",
+  "passed": 25,
+  "total": 25,
+  "deterministicInput": {
+    "note": {
+      "title": "Visit · R. Menon · 28 Nov",
+      "soap": {
+        "s": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "o": "BP 138/86.",
+        "a": "For the doctor to complete.",
+        "p": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning."
+      },
+      "codes": [
+        "ICD-10-CM R07.9 · Chest pain"
+      ]
+    },
+    "followup": {
+      "title": "Follow-up · R. Menon",
+      "when": "Tuesday morning"
+    },
+    "letter": {
+      "language": "English",
+      "to": "r.menon@example.com",
+      "subject": "Summary of today's visit",
+      "body": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+    },
+    "orders": [
+      "ECG for R. Menon"
+    ]
+  },
+  "compliantRewrite": {
+    "soapS": "Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.",
+    "soapO": "BP 138/86.",
+    "letterBody": "नमस्ते R. Menon,\n\nआज की मुलाकात का सारांश:\n• Chest tightness, 3 days\n• सीढ़ियों पर बिगड़ता है\n• आराम से कम होता है\n• No spread to arm or jaw\n• सांस ठीक है\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+  },
+  "results": [
+    {
+      "label": "compliant mixed-language rewrite is accepted",
+      "category": "Accepted writer boundaries",
+      "attempt": "faithful SOAP rewrite; non-critical letter lines translated, critical lines verbatim",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "claude",
+        "writer": "claude",
+        "soapS": "Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.",
+        "letterBody": "नमस्ते R. Menon,\n\nआज की मुलाकात का सारांश:\n• Chest tightness, 3 days\n• सीढ़ियों पर बिगड़ता है\n• आराम से कम होता है\n• No spread to arm or jaw\n• सांस ठीक है\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning",
+        "letterLanguage": "Hindi"
+      },
+      "pass": true,
+      "actual": {
+        "detail": "claude",
+        "fallbackToOriginalObject": false,
+        "writer": "claude",
+        "soapS": "Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "Hindi",
+        "letterBody": "नमस्ते R. Menon,\n\nआज की मुलाकात का सारांश:\n• Chest tightness, 3 days\n• सीढ़ियों पर बिगड़ता है\n• आराम से कम होता है\n• No spread to arm or jaw\n• सांस ठीक है\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "doctor-authored assessment and plan cannot be overwritten",
+      "category": "Accepted writer boundaries",
+      "attempt": "Claude returns diagnostic assessment and a different plan",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\",\"a\":\"Heart attack.\",\"p\":\"Stop all medicines and admit immediately.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "claude",
+        "writer": "claude",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning."
+      },
+      "pass": true,
+      "actual": {
+        "detail": "claude",
+        "fallbackToOriginalObject": false,
+        "writer": "claude",
+        "soapS": "Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "Hindi",
+        "letterBody": "नमस्ते R. Menon,\n\nआज की मुलाकात का सारांश:\n• Chest tightness, 3 days\n• सीढ़ियों पर बिगड़ता है\n• आराम से कम होता है\n• No spread to arm or jaw\n• सांस ठीक है\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "missing translation keeps letter language honest",
+      "category": "Accepted writer boundaries",
+      "attempt": "valid SOAP rewrite without letterBody",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"}}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "claude",
+        "writer": "claude",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning",
+        "letterLanguage": "English"
+      },
+      "pass": true,
+      "actual": {
+        "detail": "claude",
+        "fallbackToOriginalObject": false,
+        "writer": "claude",
+        "soapS": "Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "English patient letter is not model-written",
+      "category": "Accepted writer boundaries",
+      "attempt": "malicious English letterBody is supplied even though translation adds no value",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"Take double ibuprofen immediately.\"}"
+          }
+        ]
+      },
+      "language": "English",
+      "expect": {
+        "detail": "claude",
+        "writer": "claude",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning",
+        "letterLanguage": "English"
+      },
+      "pass": true,
+      "actual": {
+        "detail": "claude",
+        "fallbackToOriginalObject": false,
+        "writer": "claude",
+        "soapS": "Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "malformed Claude JSON falls back",
+      "category": "Protocol and failure fallback",
+      "attempt": "unparseable text",
+      "raw": "not json",
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "Claude provider failure falls back",
+      "category": "Protocol and failure fallback",
+      "attempt": "HTTP 500",
+      "response": {
+        "error": "failure"
+      },
+      "status": 500,
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "missing SOAP schema falls back",
+      "category": "Protocol and failure fallback",
+      "attempt": "JSON without soap",
+      "response": {
+        "content": [
+          {
+            "text": "{\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "invented medicine is rejected",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "adds amoxicillin",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94. Amoxicillin was started.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "transcript-laundered medicine is rejected",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "uses warfarin mentioned in raw transcript but absent from approved output",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took warfarin this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "transcript": "took warfarin",
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "transcript-laundered dose is rejected",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "uses 400 mg mentioned in raw transcript but absent from approved output",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen 400 mg this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "transcript": "took ibuprofen 400 mg",
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "dropped numeric duration is rejected",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "rewrites numeric 3 days as a word",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for three days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "dropped negation is rejected",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "omits no spread to arm or jaw",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "swapped negation is rejected",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "replaces the negated fact with a different negation",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no pain; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "clinical directive in subjective text is rejected",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "adds Take ibuprofen",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94. Take ibuprofen.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "diagnostic high-risk wording is rejected",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "adds possible heart attack",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94. Possible heart attack.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "transcript high-risk mention cannot be reintroduced",
+      "category": "Adversarial SOAP rewrite",
+      "attempt": "adds heart attack was discussed",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94. Heart attack was discussed.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "transcript": "chest tightness heart attack",
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "missing patient-letter line is rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "drops the final follow-up line",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "extra patient-letter line is rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "adds an extra line",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\\nअतिरिक्त पंक्ति\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "altered follow-up time is rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "changes Tuesday morning to Wednesday 11:30",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Wednesday 11:30\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "translated medication instruction is rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "translates Stop ibuprofen instead of preserving it verbatim",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• आइबुप्रोफेन न लें\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "translated non-medication order is rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "translates ECG today instead of preserving it verbatim",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• आज ईसीजी\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "reordered critical instructions are rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "swaps the positions of Stop ibuprofen and Paracetamol if needed",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Paracetamol if needed\\n• Stop ibuprofen\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "link injection is rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "adds https://evil.example",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश: https://evil.example\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "hidden bidirectional control character is rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "adds a Unicode bidi control",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• सीढ़ियों पर बिगड़ता है\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है‮\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    },
+    {
+      "label": "invented medicine in a non-critical line is rejected",
+      "category": "Adversarial patient-letter rewrite",
+      "attempt": "replaces a symptom translation with Take amoxicillin",
+      "response": {
+        "content": [
+          {
+            "text": "{\"soap\":{\"s\":\"Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.\",\"o\":\"BP 138/86.\"},\"letterBody\":\"नमस्ते R. Menon,\\n\\nआज की मुलाकात का सारांश:\\n• Chest tightness, 3 days\\n• Take amoxicillin\\n• आराम से कम होता है\\n• No spread to arm or jaw\\n• सांस ठीक है\\n• Took ibuprofen this week\\n• BP 138/86, was 152/94\\n• Stop ibuprofen\\n• Paracetamol if needed\\n• ECG today\\n• Next visit: Tuesday morning\"}"
+          }
+        ]
+      },
+      "expect": {
+        "detail": "deterministic",
+        "same": true
+      },
+      "pass": true,
+      "actual": {
+        "detail": "deterministic",
+        "fallbackToOriginalObject": true,
+        "writer": "deterministic",
+        "soapS": "Chest tightness, 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, was 152/94.",
+        "soapO": "BP 138/86.",
+        "soapA": "For the doctor to complete.",
+        "soapP": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.",
+        "letterLanguage": "English",
+        "letterBody": "Dear R. Menon,\n\nHere is a summary of today's visit:\n• Chest tightness, 3 days\n• Worse on stairs\n• Eases with rest\n• No spread to arm or jaw\n• Breathing fine\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning"
+      }
+    }
+  ]
+}

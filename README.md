@@ -77,7 +77,7 @@ These are reproducible repository checks, not marketing estimates:
 
 [![Captioned Even Consult submission cut](docs/media/submission-poster.jpg)](docs/media/even-consult-submission-cut.mp4)
 
-The static site also publishes `/evidence/`, a judge-facing index linking the simulator screenshots, reports, bench output, a complete human-readable adversarial case report and redacted integration-sandbox requests. `docs/media/even-consult-submission-cut.mp4` is an 85-second silent captioned cut: product promise, the real `/try` engine loop, simulator evidence, measured checks, safety model and honest integration status. Rebuild it with `npm run video:submission` after `npm run video` and `npm run proof` have generated their source assets. It does not claim live external writes. The raw 45-second browser-only walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with its optional voiceover draft in `docs/demo-script.md`.
+The static site also publishes `/evidence/`, a judge-facing index linking the simulator screenshots, reports, bench output, complete human-readable adversarial and Claude writer-validation reports, plus redacted integration-sandbox requests. `docs/media/even-consult-submission-cut.mp4` is an 85-second silent captioned cut: product promise, the real `/try` engine loop, simulator evidence, measured checks, safety model and honest integration status. Rebuild it with `npm run video:submission` after `npm run video` and `npm run proof` have generated their source assets. It does not claim live external writes. The raw 45-second browser-only walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with its optional voiceover draft in `docs/demo-script.md`.
 
 ### Zero-install browser demo
 
@@ -135,7 +135,7 @@ Demo Mode needs no keys. Real mode is opt-in through `.env` (copy `.env.example`
 - **Claude:** set `ANTHROPIC_API_KEY` and optionally `ANTHROPIC_MODEL`. Claude only rewrites subjective/objective wording and translation-drafts from extracted facts; the assessment stays doctor-authored, critical letter lines remain verbatim, and invalid output falls back to deterministic text and is honestly marked.
 - **Token gate:** set `CONSULT_TOKEN` and append `?token=...` to the WebSocket URL. `/integrations` reports whether reads are connected or demo without exposing secrets.
 
-Run `npm run preflight` before live validation; it checks configuration completeness and file/network safety without printing secret values. Live validation against personal Google, Notion and Anthropic accounts requires credentials that are intentionally not committed. The step-by-step seeded-account procedure is `docs/LIVE-VALIDATION.md`. The implemented request paths are covered by fake-fetch tests: RFC 2822 Gmail payloads, Calendar event creation and `.ics` fallback, Notion page shape, Claude schema validation, partial failure, retry idempotence and read-back behavior.
+Run `npm run preflight` before live validation; it checks configuration completeness and file/network safety without printing secret values. Live validation against personal Google, Notion and Anthropic accounts requires credentials that are intentionally not committed. The step-by-step seeded-account procedure is `docs/LIVE-VALIDATION.md`. The implemented request paths are covered by fake-fetch tests: RFC 2822 Gmail payloads, Calendar event creation and `.ics` fallback, Notion page shape, Claude schema validation and zero-network writer-boundary evidence, partial failure, retry idempotence and read-back behavior.
 
 ### Network and access boundary
 
@@ -186,9 +186,10 @@ docs/         proof evidence, media, submission material
 | `npm run build` | builds glasses, Studio and site; includes browser-graph leak gate |
 | `npm run bench` | safety, correction and latency benchmark; also refreshes the portable bench evidence and adversarial report |
 | `npm run evidence:adversarial` | render the complete adversarial-language matrix as a human-readable report |
+| `npm run evidence:writer` | run and render zero-network Claude writer-validation evidence |
 | `npm run proof` | real simulator evidence for all scenarios |
 | `npm run smoke` | fresh-clone install, tests, build and server health check |
-| `npm run verify` | tests, build, bench, integration sandbox and fresh-clone smoke in one chain |
+| `npm run verify` | tests, build, bench, writer-validation evidence, integration sandbox and fresh-clone smoke in one chain |
 | `npm run verify:all` | `verify` plus guided browser proof, official-simulator proof and `.ehpk` packing |
 | `npm run demo` | one-command zero-key simulator demo |
 | `npm run demo:check` | headless proof that `/try?guided=1` reaches the honest demo sent state |

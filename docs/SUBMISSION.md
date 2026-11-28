@@ -63,7 +63,7 @@ npm run demo
 For reproducible proof:
 
 ```bash
-npm run verify      # tests, build, bench, integration sandbox and fresh-clone smoke
+npm run verify      # tests, build, bench, writer-validation evidence, integration sandbox and fresh-clone smoke
 npm run verify:all  # adds official-simulator proof and .ehpk packing
 npm run submission  # write the upload archive
 npm run submission:check  # audit the package, evidence, copy and secret hygiene
@@ -71,13 +71,14 @@ npm run submission:check  # audit the package, evidence, copy and secret hygiene
 
 ## Evidence
 
-The static site exposes `/evidence/` as a judge-facing artifact index: simulator screenshots/reports, bench output, the complete human-readable adversarial clinical-language case report, integration-sandbox request logs and the captioned submission cut are all inspectable without running the app.
+The static site exposes `/evidence/` as a judge-facing artifact index: simulator screenshots/reports, bench output, the complete human-readable adversarial clinical-language and Claude writer-validation case reports, integration-sandbox request logs and the captioned submission cut are all inspectable without running the app.
 
 - 74/74 automated tests passing.
 - 4/4 expected scenario catches; zero control false alarms.
 - 16/16 planted mishearings corrected; 34/34 ordinary sentences untouched.
 - 5/5 browser/server LensState equivalence scenarios.
 - 172/172 adversarial clinical-language cases, with every case row inspectable in `docs/proof/adversarial-report.md`.
+- 25/25 zero-network Claude writer-validation cases, covering compliant rewrites, protocol failure, transcript laundering, negation/number drift, clinical directives, critical-letter-line tampering and injection content.
 - 5/5 official-simulator proof scenarios passing, with screenshots in `docs/proof/`.
 - `npm run proof` is state-driven and reports failures rather than hiding them.
 - `npm run integration:sandbox` runs the real server, Google OAuth flow and delivery pipeline against clearly labelled localhost Google/Notion/Claude fakes; artifacts in `docs/proof/integration-sandbox/` prove request wiring, concurrent OAuth refresh deduplication, partial-failure visibility, swipe-up retry recovery and Notion retry idempotence without claiming live external writes. It also runs `docs/proof/smtp-fallback-sandbox/`, proving the OAuth-absent SMTP fallback end-to-end through localhost SMTP, including a clinic-only METHOD:REQUEST calendar invite.
