@@ -187,7 +187,7 @@ docs/         proof evidence, media, submission material
 | `npm run proof` | real simulator evidence for all scenarios |
 | `npm run smoke` | fresh-clone install, tests, build and server health check |
 | `npm run verify` | tests, build, bench, integration sandbox and fresh-clone smoke in one chain |
-| `npm run verify:all` | `verify` plus official-simulator proof and `.ehpk` packing |
+| `npm run verify:all` | `verify` plus guided browser proof, official-simulator proof and `.ehpk` packing |
 | `npm run demo` | one-command zero-key simulator demo |
 | `npm run demo:check` | headless proof that `/try?guided=1` reaches the honest demo sent state |
 | `npm run video` | capture the 45-second browser walkthrough |
