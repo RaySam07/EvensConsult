@@ -61,6 +61,7 @@ app.innerHTML = `
       <p class="line" id="line"></p>
     </div>
     <nav class="controls" id="controls" aria-label="Visit controls"></nav>
+    <form class="textline" id="textline"><select id="textwho" aria-label="Speaker for text input"><option value="auto">Auto voice</option><option value="doctor">Doctor</option><option value="patient">Patient</option></select><input id="spoken" autocomplete="off" placeholder="Type a spoken sentence or close command" aria-label="Type a spoken sentence or close command" /><button type="submit">Hear</button></form>
   </section>
   <section class="tile panel understood" id="understood" aria-label="What Consult understood"></section>
   <section class="tile panel transcript" aria-label="Transcript">
@@ -494,6 +495,17 @@ $('tlist').addEventListener('click', e => {
   else return
   renderTranscript()
   row.ownerDocument.querySelector<HTMLTextAreaElement>('.u.edit textarea')?.focus()
+})
+
+$('textline').addEventListener('submit', event => {
+  event.preventDefault()
+  const input = $('spoken') as HTMLInputElement
+  const text = input.value.trim()
+  if (!text) return
+  const who = ($('textwho') as HTMLSelectElement).value
+  send({ type: 'hear', text, ...(who === 'auto' ? {} : { speaker: who as 'doctor' | 'patient' }) })
+  input.value = ''
+  input.focus()
 })
 
 $('mic').onclick = async () => {
