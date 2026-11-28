@@ -44,6 +44,14 @@ describe('extractor', () => {
     expect(copula.tags).not.toContain('breathless')
     const ownDespiteConcern = new Extractor().run('My wife has been worried that I have chest pain.', 'patient')
     expect(ownDespiteConcern.tags).toContain('chest_pain')
+    const question = new Extractor().run('Do I have a fever?', 'patient')
+    expect(question.tags).not.toContain('fever')
+    expect(question.negated).not.toContain('fever')
+    const hypothetical = new Extractor().run('If I had chest pain, would that be serious?', 'patient')
+    expect(hypothetical.tags).not.toContain('chest_pain')
+    const uncertain = new Extractor().run('I am not sure if this is chest pain.', 'patient')
+    expect(uncertain.tags).not.toContain('chest_pain')
+    expect(uncertain.negated).not.toContain('chest_pain')
   })
 
   it('reads a bare "No" as the answer to the last question', () => {

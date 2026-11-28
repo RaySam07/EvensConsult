@@ -179,6 +179,13 @@ function thirdPartySymptom(before: string): boolean {
     || /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|child|friend|uncle|aunt|grandmother|grandfather)|his|her)'s\s+$/.test(before)
 }
 
+/** Questions, hypotheticals and uncertainty are not affirmative patient symptoms. */
+function uncertainSymptom(clause: string): boolean {
+  return /^(?:do|does|did|am|is|are|can|could|should|would)\s+(?:i|this|that|it)\b/.test(clause)
+    || /^if\s+i\s+(?:had|have|get|got)\b/.test(clause)
+    || /\b(?:not sure|unsure|uncertain|wondering)\b[^.!?]*\b(?:might|could|may|if)\b/.test(clause)
+}
+
 function clauses(text: string): string[] {
   return text
     .toLowerCase()
@@ -293,7 +300,7 @@ export class Extractor {
         const before = clause.slice(0, m.index ?? 0)
         const after = clause.slice((m.index ?? 0) + m[0].length)
         const postNegated = /\b(gone|resolved|absent)\b/.test(after) && !/\bnot\s+(gone|resolved|absent)\b/.test(after)
-        if (thirdPartySymptom(before)) continue
+        if (thirdPartySymptom(before) || uncertainSymptom(clause)) continue
         if (NEGATION.test(before) || postNegated) out.negated.push(tag)
         else pos.push(tag)
       }
