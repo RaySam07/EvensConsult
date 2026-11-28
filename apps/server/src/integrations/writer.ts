@@ -78,7 +78,10 @@ export async function rewriteOutputs(outputs: VisitOutputs, env: Env, fetchImpl:
     const source = `${facts.transcript}\n${JSON.stringify(outputs)}`
     const soapText = Object.values(soap).join('\n')
     if (!groundedRewrite(soapText, source)) throw new Error('Claude introduced ungrounded SOAP content')
-    const translated = typeof written.letterBody === 'string' && written.letterBody.trim() ? written.letterBody : undefined
+    // For English-speaking patients the deterministic letter is already in the right language;
+    // accepting model-written English instructions would add risk without adding value.
+    const translationUseful = facts.language.trim().toLowerCase() !== 'english'
+    const translated = translationUseful && typeof written.letterBody === 'string' && written.letterBody.trim() ? written.letterBody : undefined
     if (translated && outputs.letter && translated.length > Math.max(500, outputs.letter.body.length * 2)) throw new Error('Claude letter is unexpectedly long')
     if (translated && latinRatio(translated) > 0.5 && !groundedRewrite(translated, source)) throw new Error('Claude introduced ungrounded letter content')
     return {
