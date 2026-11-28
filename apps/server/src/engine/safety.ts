@@ -147,7 +147,7 @@ export function candidates(f: VisitFacts): Candidate[] {
     const all = r.all ?? []
     if (!all.every(t => f.tags.has(t))) continue
     if (r.any && !r.any.some(t => f.tags.has(t))) continue
-    if (r.record && !f.record.drugs.some(d => d.classes.includes(r.record!))) continue
+    if (r.record && !f.record.drugs.some(d => d.classes.includes(r.record!)) && ![...f.spokenDrugs.values()].some(m => m.drug.classes.includes(r.record!))) continue
     const involved = [...all, ...(r.any ?? []).filter(t => f.tags.has(t))].map(t => f.tags.get(t)!).filter(Boolean)
     if (!involved.length) continue
     const latest = involved.reduce((a, b) => (b.at > a.at ? b : a))
