@@ -49,7 +49,10 @@
     { "id": "lithium", "label": "Lithium", "names": ["lithium", "priadel"], "classes": ["lithium"] },
     { "id": "digoxin", "label": "Digoxin", "names": ["digoxin", "lanoxin"], "classes": ["digoxin"] },
     { "id": "amiodarone", "label": "Amiodarone", "names": ["amiodarone", "cordarone"], "classes": ["amiodarone"] },
-    { "id": "amoxicillin", "label": "Amoxicillin", "names": ["amoxicillin", "amoxycillin", "amoxil", "augmentin", "co-amoxiclav", "penicillin", "penicillins", "flucloxacillin"], "classes": ["penicillin"] },
+    { "id": "amoxicillin", "label": "Amoxicillin", "names": ["amoxicillin", "amoxycillin", "amoxil"], "classes": ["penicillin"] },
+    { "id": "augmentin", "label": "Augmentin", "names": ["augmentin", "co-amoxiclav"], "classes": ["penicillin"] },
+    { "id": "penicillin", "label": "Penicillin", "names": ["penicillin", "penicillins"], "classes": ["penicillin"] },
+    { "id": "flucloxacillin", "label": "Flucloxacillin", "names": ["flucloxacillin"], "classes": ["penicillin"] },
     { "id": "metformin", "label": "Metformin", "names": ["metformin", "glucophage"], "classes": ["metformin"] },
     { "id": "amlodipine", "label": "Amlodipine", "names": ["amlodipine", "norvasc"], "classes": ["ccb"] }
   ]

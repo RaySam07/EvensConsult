@@ -164,6 +164,13 @@ describe('safety rules', () => {
     reversedCorrection.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(reversedCorrection.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
 
+    const fluclox = visit()
+    fluclox.reset('nasser')
+    fluclox.start()
+    fluclox.hear('patient', 'I am allergic to penicillin.', 5)
+    fluclox.hear('doctor', "I'll prescribe flucloxacillin.", 10)
+    expect(fluclox.state().suggestion?.text).toBe('Penicillin allergy · flucloxacillin is a penicillin')
+
     const plural = visit()
     plural.reset('nasser')
     plural.start()
