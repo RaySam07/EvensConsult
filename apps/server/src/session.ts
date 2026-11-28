@@ -351,7 +351,18 @@ export class Session {
       if (x.prescribing && this.facts.prescribingAt === undefined) this.facts.prescribingAt = at
       return
     }
-    for (const t of x.tags) if (!this.facts.tags.has(t)) this.facts.tags.set(t, { quote: text, at })
+    for (const t of x.tags) {
+      if (!this.facts.tags.has(t)) this.facts.tags.set(t, { quote: text, at })
+      if (t === 'radiation_arm_jaw') this.removeBullet('No spread to arm or jaw')
+      if (t === 'breathless') this.removeBullet('Breathing fine')
+    }
+    const explicitCorrection = /\b(?:actually|sorry|i mean|i meant|no wait|wait)\b/.test(text.toLowerCase())
+    if (explicitCorrection) {
+      for (const t of x.negated) {
+        this.facts.tags.delete(t)
+        this.removeBulletsForTag(t)
+      }
+    }
     for (const b of x.bullets) {
       const id = this.addBullet(b)
       const tag = x.tags.find(t => SYMPTOM_TAGS.has(t) && !this.symptomText.has(t) && lineIsAbout(t, b))
@@ -369,6 +380,10 @@ export class Session {
         for (const [k, v] of this.symptomText) if (v === old) this.symptomText.set(k, bl.text)
       }
     }
+  }
+
+  private removeBulletsForTag(tag: string) {
+    this.bullets = this.bullets.filter(b => !lineIsAbout(tag, b.text))
   }
 
   private removeBullet(prefix: string) {
