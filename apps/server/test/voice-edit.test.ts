@@ -91,6 +91,9 @@ describe('voice edits on the close screen', () => {
     s.hear('doctor', 'Move follow-up to Wednesday pm', 71)
     expect(s.followup).toBe('Wednesday afternoon')
     expect(s.state().close?.find(i => i.id === 'followup')?.label).toBe('Follow-up Wednesday pm')
+    s.hear('doctor', 'Move it to Thursday morning', 72)
+    expect(s.followup).toBe('Thursday morning')
+    expect(s.state().close?.find(i => i.id === 'followup')?.label).toBe('Follow-up Thursday am')
   })
 
   it('“no letter” removes the letter from the close list and the outputs', async () => {
