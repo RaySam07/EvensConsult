@@ -59,7 +59,10 @@ const send = (method, params = {}) => new Promise((res, rej) => {
 })
 async function evaluate(expression) {
   const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
-  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text ?? 'Runtime.evaluate failed')
+  if (result.exceptionDetails) {
+    const detail = result.exceptionDetails.exception?.description ?? result.exceptionDetails.exception?.value ?? result.exceptionDetails.text
+    throw new Error(detail ?? 'Runtime.evaluate failed')
+  }
   return result.result?.value
 }
 let result
@@ -69,8 +72,16 @@ try {
   await send('Runtime.enable')
   await send('Page.navigate', { url: demoUrl })
   let snap = {}
+  let lastEvalError
   while (Date.now() - started < 60000) {
-    snap = await evaluate(`({screen:window.__consultState?.screen,text:document.body.innerText})`) ?? {}
+    try {
+      snap = await evaluate(`({screen:window.__consultState?.screen,text:document.body?.innerText ?? ''})`) ?? {}
+    } catch (error) {
+      // Chrome can evaluate after navigation starts but before the new document is ready.
+      lastEvalError = error instanceof Error ? error.message : String(error)
+      if (!/execution context|inspected target|frame|navigat/i.test(lastEvalError)) throw error
+      snap = {}
+    }
     if (snap.screen === 'sent') break
     await sleep(500)
   }
@@ -87,6 +98,7 @@ try {
     url: demoUrl,
     result: snap.screen === 'sent' ? 'pass' : 'fail',
     elapsedMs: Date.now() - started,
+    evaluationError: snap.screen === 'sent' ? undefined : lastEvalError,
     checks: {
       reachedSent: snap.screen === 'sent',
       exactFollowupVisible: text.includes('Wednesday 10:30 am'),
