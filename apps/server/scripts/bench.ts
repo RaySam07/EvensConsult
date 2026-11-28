@@ -210,6 +210,22 @@ function adversarialLanguage() {
   results.push({ label: 'coughing blood is not duplicated as an ordinary cough bullet', pass: bloodOnly.bullets.includes('Coughed blood') && !bloodOnly.bullets.includes('Cough'), actual: bloodOnly.bullets })
   const noWeightLoss = new Extractor().run('I have no weight loss.', 'patient')
   results.push({ label: 'weight-loss denial is not affirmative', pass: !noWeightLoss.tags.includes('weight_loss') && noWeightLoss.negated.includes('weight_loss'), actual: { tags: noWeightLoss.tags, negated: noWeightLoss.negated } })
+  for (const [text, allergy] of [['I am allergic to NSAIDs.', 'nsaid'], ['I am allergic to an NSAID.', 'nsaid'], ['I am allergic to nonsteroidal anti-inflammatory drugs.', 'nsaid']]) {
+    const classAllergy = new Extractor().run(text, 'patient')
+    results.push({ label: `drug-class allergy is captured: ${text}`, pass: classAllergy.allergies.includes(allergy) && classAllergy.bullets.includes('NSAID allergy'), actual: { allergies: classAllergy.allergies, bullets: classAllergy.bullets } })
+  }
+  const noClassAllergy = new Extractor().run('I am not allergic to NSAIDs.', 'patient')
+  results.push({ label: 'drug-class allergy denial is not affirmative', pass: !noClassAllergy.allergies.includes('nsaid') && noClassAllergy.negatedAllergies.includes('nsaid'), actual: { allergies: noClassAllergy.allergies, negatedAllergies: noClassAllergy.negatedAllergies } })
+  const familyClassAllergy = new Extractor().run('My father is allergic to NSAIDs.', 'patient')
+  results.push({ label: 'third-party drug-class allergy is not attributed to patient', pass: familyClassAllergy.allergies.length === 0 && familyClassAllergy.negatedAllergies.length === 0, actual: { allergies: familyClassAllergy.allergies, negatedAllergies: familyClassAllergy.negatedAllergies } })
+  const classDirect = new Extractor()
+  classDirect.run('Are you allergic to NSAIDs?', 'doctor')
+  const classYes = classDirect.run('Yes.', 'patient')
+  results.push({ label: 'yes answers a direct drug-class allergy question', pass: classYes.allergies.includes('nsaid'), actual: classYes.allergies })
+  const classBareExtractor = new Extractor()
+  classBareExtractor.run('Any allergies?', 'doctor')
+  const classBare = classBareExtractor.run('NSAID.', 'patient')
+  results.push({ label: 'bare drug-class answer after allergy question is captured', pass: classBare.allergies.includes('nsaid'), actual: classBare.allergies })
   const negativeReaction = new Extractor().run('I had no reaction to penicillin.', 'patient')
   results.push({ label: 'negative reaction does not create nonuse bullet', pass: negativeReaction.negatedAllergies.includes('penicillin') && negativeReaction.bullets.length === 0, actual: { negatedAllergies: negativeReaction.negatedAllergies, bullets: negativeReaction.bullets } })
   for (const [text, bullet] of [['I started ibuprofen today.', 'Started ibuprofen today'], ['I just started ibuprofen.', 'Started ibuprofen']]) {

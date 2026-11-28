@@ -37,6 +37,12 @@ export interface Pair {
   resolve: string[]
 }
 
+export interface AllergyClass {
+  key: string
+  label: string
+  names: string[]
+}
+
 export interface AllergyRule {
   id: string
   allergy: string
@@ -121,6 +127,11 @@ export const redflags = flags.redflags
 export const askRules = flags.asks
 export const labRules = (labsJson as unknown as { labRules: LabRule[] }).labRules
 export const patients = (patientsJson as unknown as { patients: Patient[] }).patients
+
+/** Drug-class allergy words Consult can structure without treating the class itself as a medicine. */
+export const allergyClasses: AllergyClass[] = [
+  { key: 'nsaid', label: 'NSAID', names: ['nsaid', 'nsaids', 'nonsteroidal anti-inflammatory', 'nonsteroidal anti inflammatory', 'non-steroidal anti-inflammatory', 'non steroidal anti inflammatory'] },
+]
 
 export const drugById = new Map(drugs.map(d => [d.id, d]))
 

@@ -1,7 +1,7 @@
 // Rule-based extraction: what was said → symptom tags, medicines, bullets, plans.
 // Deterministic and offline. Claude can replace or enrich it, but the safety
 // engine only ever trusts these structured facts, never free model text.
-import { drugById, drugs, type Drug } from './rules-data'
+import { allergyClasses, drugById, drugs, type Drug } from './rules-data'
 
 export type Speaker = 'doctor' | 'patient'
 
@@ -225,7 +225,15 @@ function allergyKey(d: Drug): string {
 }
 
 function allergyLabel(key: string): string {
-  return key === 'penicillin' ? 'Penicillin' : drugById.get(key)?.label ?? cap(key)
+  if (key === 'penicillin') return 'Penicillin'
+  return allergyClasses.find(c => c.key === key)?.label ?? drugById.get(key)?.label ?? cap(key)
+}
+
+const classAllergyAgents: Drug[] = allergyClasses.map(c => ({ id: c.key, label: c.label, names: c.names, classes: [c.key] }))
+const allergyAgents = [...drugs, ...classAllergyAgents]
+
+function mentionsDrug(lower: string, d: Drug): boolean {
+  return d.names.some(name => new RegExp(`\\b${escapeName(name)}\\b`).test(lower))
 }
 
 const allergyReCache = new Map<string, RegExp>()
@@ -233,7 +241,7 @@ function allergyRe(d: Drug): RegExp {
   const cached = allergyReCache.get(d.id)
   if (cached) return cached
   const agent = `(?:${d.names.map(escapeName).join('|')})`
-  const re = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to|reaction to)\\s+(?:the\\s+)?${agent}\\b|\\b${agent}\\s+allergy\\b|\\b(?:had|have|get|got|developed?)\\s+(?:a\\s+)?(?:rash|reaction)\\s+(?:to|with|from)\\s+(?:the\\s+)?${agent}\\b|\\b${agent}\\s+(?:gives?|gave|causes?|caused)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b${agent}\\s+(?:did not|didn't|does not|doesn't|do not|don't)\\s+(?:give|cause)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b(?:cannot|can't|could not)\\s+take\\s+${agent}\\b[^.!?]*\\b(?:rash|reaction|allergy)\\b`, 'g')
+  const re = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to|reaction to)\\s+(?:(?:a|an|the)\\s+)?${agent}\\b|\\b${agent}\\s+allergy\\b|\\b(?:had|have|get|got|developed?)\\s+(?:a\\s+)?(?:rash|reaction)\\s+(?:to|with|from)\\s+(?:(?:a|an|the)\\s+)?${agent}\\b|\\b${agent}\\s+(?:gives?|gave|causes?|caused)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b${agent}\\s+(?:did not|didn't|does not|doesn't|do not|don't)\\s+(?:give|cause)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b(?:cannot|can't|could not)\\s+take\\s+${agent}\\b[^.!?]*\\b(?:rash|reaction|allergy)\\b`, 'g')
   allergyReCache.set(d.id, re)
   return re
 }
@@ -287,7 +295,7 @@ function notTaken(lower: string, d: Drug): boolean {
       const pastUse = /\b(?:was|had been)\s+(?:on|taking|using)\s*$/.test(before) || /^\W*(?:until|up to)\s+/.test(afterMention)
       const nonadherence = nonadherenceAfter(afterMention)
       const adverse = adverseDrugContext(before, afterMention)
-      const allergyObject = /\b(?:allergic(?:\s+reaction)?\s+to|allergy\s+to|reaction\s+to)\s+(?:the\s+)?$/.test(before)
+      const allergyObject = /\b(?:allergic(?:\s+reaction)?\s+to|allergy\s+to|reaction\s+to)\s+(?:(?:a|an|the)\s+)?$/.test(before)
       const negated = hypothetical || thirdParty || remotePast || pastUse || nonadherence || adverse || allergyObject || /\b(never|don't|do not|haven't|have not|didn't|did not|not|cannot take|can't take|could not take|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take)\b[^.,]*$/.test(before)
       if (!negated) return false
       // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
@@ -423,7 +431,7 @@ export class Extractor {
     // allergy keeps its deterministic cross-agent rule; other exact drug allergies still
     // become reviewable facts without inventing a broader class reaction.
     const allergyStates = new Map<string, 'positive' | 'negative'>()
-    for (const d of drugs) {
+    for (const d of allergyAgents) {
       const polarity = drugAllergyPolarity(lower, d)
       if (polarity) allergyStates.set(allergyKey(d), polarity)
     }
@@ -434,7 +442,7 @@ export class Extractor {
       }
     }
     if (speaker === 'patient' && this.lastQuestionAllergy) {
-      const bareDrug = drugs.find(d => bareDrugAnswer(lower, d))
+      const bareDrug = allergyAgents.find(d => bareDrugAnswer(lower, d))
       if (bareDrug) {
         const key = allergyKey(bareDrug)
         if (!out.allergies.includes(key)) out.allergies.push(key)
@@ -452,7 +460,7 @@ export class Extractor {
     }
     out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
     if (speaker === 'patient' && this.lastQuestionAllergy) {
-      const bareDrug = drugs.find(d => bareDrugAnswer(lower, d))
+      const bareDrug = allergyAgents.find(d => bareDrugAnswer(lower, d))
       if (bareDrug) {
         const key = allergyKey(bareDrug)
         out.drugs = out.drugs.filter(d => allergyKey(d) !== key)
@@ -586,7 +594,7 @@ export class Extractor {
     if (out.question) {
       this.lastQuestionDrugs = out.drugs
       this.lastQuestionAllergy = /\ballerg/.test(lower)
-      this.lastQuestionAllergyDrugs = this.lastQuestionAllergy ? out.drugs : []
+      this.lastQuestionAllergyDrugs = this.lastQuestionAllergy ? [...out.drugs, ...classAllergyAgents.filter(d => mentionsDrug(lower, d))] : []
       this.lastQuestionPenicillinAllergy = this.lastQuestionAllergy && /\b(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)\b/.test(lower)
       const q: string[] = []
       if (/\b(arm|jaw|spread|radiat)/.test(lower)) q.push('radiation_arm_jaw')
