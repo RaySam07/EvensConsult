@@ -286,7 +286,7 @@ export class Session {
       // A doctor's question or avoidance instruction is not patient use. Positive doctor plans
       // (start/continue/PRN) do count because they create or confirm exposure.
       const label = d.label.toLowerCase()
-      const doctorUse = x.prescribing || x.plans.some(plan => {
+      const doctorUse = x.prescribedDrugs.some(p => p.id === d.id) || x.plans.some(plan => {
         const p = plan.toLowerCase()
         return p === `start ${label}` || p === `continue ${label}` || p === `${label} if needed`
       })
