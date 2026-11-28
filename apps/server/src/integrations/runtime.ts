@@ -5,8 +5,10 @@ import type { Sink } from '../delivery'
 import { DEMO_LAB_SENDER, demoLabsFor, type LabResult } from '../engine/labs'
 import type { Patient } from '../engine/rules-data'
 import type { VisitRecord } from '../memory-core'
-import { buildIcs, calendarConsults, calendarInsert, gmailLabs, gmailSend, googleConnected, smtpConfigured, smtpSend, type CalendarBrief, type SmtpTransport } from './google'
-import { createNotionVisit, notionConfigured, readNotionLastVisit } from './notion'
+import { buildIcs, calendarAvailability, calendarConsults, calendarInsert, gmailLabs, gmailSend, googleConnected, smtpConfigured, smtpSend, type CalendarBrief, type SmtpTransport } from './google'
+import { demoAvailability } from '../engine/availability'
+import type { SessionServices } from '../services'
+import { consentLine, createNotionVisit, notionConfigured, readNotionLastVisit } from './notion'
 import type { FetchLike } from './http'
 
 type Env = Record<string, string | undefined>
@@ -102,6 +104,16 @@ export function cachedLastVisit(patient: Patient): { visit?: VisitRecord; source
   return { source: 'Memory', active: false }
 }
 
+/**
+ * Follow-up availability on the lens, off unless CONSULT_AVAILABILITY asks for it: "calendar" reads
+ * the doctor's Google Calendar when it is connected, "demo" reads the invented fixture.
+ */
+export function availabilityService(env: Env, fetchImpl: FetchLike): SessionServices['checkAvailability'] {
+  if (env.CONSULT_AVAILABILITY === 'calendar') return async when => (googleConnected(env) ? calendarAvailability(fetchImpl, env, when) : undefined)
+  if (env.CONSULT_AVAILABILITY === 'demo') return demoAvailability({ tz: env.CLINIC_TZ })
+  return undefined
+}
+
 function clinicEmail(env: Env) {
   return env.CLINIC_EMAIL ?? env.SMTP_USER
 }
@@ -140,7 +152,7 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
         const to = clinicEmail(env)
         if (!notionConfigured(env) || !mailConfigured(env) || !to) throw new Error('Note needs Notion, Gmail/SMTP and CLINIC_EMAIL')
         page ??= await createNotionVisit(fetchImpl, env, o, p.name)
-        mail ??= await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}` }, smtpTransport)
+        mail ??= await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}${o.consent ? `\n\nConsent: ${consentLine(o.consent)}` : ''}` }, smtpTransport)
         return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail.mode === 'draft' ? 'Gmail draft' : mail.mode === 'smtp' ? 'SMTP sent' : 'Gmail sent', 'Notion page']), url: page.url }
       }, () => !!(notionConfigured(env) && mailConfigured(env) && clinicEmail(env)))
     })(),

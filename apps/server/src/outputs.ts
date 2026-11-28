@@ -37,7 +37,7 @@ export function buildOutputs(s: Session): VisitOutputs {
       soap: {
         s: subjective || 'Not recorded.',
         o: s.obs.length ? sentence(s.obs) : 'Not recorded.',
-        a: 'For the doctor to complete.',
+        a: s.closeAssessment ?? 'For the doctor to complete.',
         p: plan.length ? sentence(plan) : 'Not recorded.',
       },
       codes: s.coded.map(c => `${c.system} ${c.code} · ${c.name}`),
@@ -45,5 +45,6 @@ export function buildOutputs(s: Session): VisitOutputs {
     followup: s.followup && s.closeWanted('followup') ? { title: `Follow-up · ${p.name}`, when: s.followup } : undefined,
     letter: s.closeWanted('letter') ? { language: letterLanguage(), to: p.email, subject: "Summary of today's visit", body: letterLines.join('\n') } : undefined,
     orders: s.closeWanted('orders') ? s.orders.map(o => `${o} for ${p.name}`) : [],
+    ...(s.consentRecord ? { consent: { ...s.consentRecord } } : {}),
   }
 }

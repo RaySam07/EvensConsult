@@ -185,7 +185,7 @@ function connect() {
 
 // ---------- the lens: the same 576 × 288 layout as G2, scaled ----------
 function hud(s: LensState): string {
-  const head = `<div class="t status l2">${esc(s.status)}</div><div class="t clock l1">${esc(s.clock)}</div>`
+  const head = `<div class="t status l2">${esc(s.status)}${s.screen === 'listen' && s.availability ? ` · ${esc(s.availability.source)}` : ''}</div><div class="t clock l1">${esc(s.clock)}</div>`
   const bullets = (dim = false) => {
     const shown = s.bullets.slice(-3)
     const lv = dim ? [1, 1, 1] : shown.length === 3 ? [2, 3, 4] : shown.length === 2 ? [3, 4] : [4]
@@ -243,6 +243,7 @@ function controls(): Btn[] {
         return [
           { label: 'Patient agrees', primary: true, act: g({ type: 'consent', ok: true }) },
           { label: 'Not today', act: g({ type: 'consent', ok: false }) },
+          ...(state.consent === 'needed' ? [{ label: 'Patient agreed (verbal)', act: async () => { await ensureMic(); send({ type: 'menu', action: 'verbal-consent' }) } }] : []),
           sample,
         ]
       }

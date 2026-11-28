@@ -59,11 +59,15 @@ export interface LensState {
   close?: CloseItem[]
   sent?: string[]
   sentTitle?: string
+  /** Close screen only: the doctor dictated an assessment, so the note row reads "Visit note + assessment". */
+  assessment?: boolean
+  /** Opt-in follow-up slot check ("Tue 09:00 busy · 09:30 free") and where it came from. Never a bullet. */
+  availability?: { text: string; source: 'Calendar' | 'Demo' }
 }
 
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'long' | 'long_release'
 
-export type MenuAction = 'why' | 'pause' | 'end' | 'start' | 'strike'
+export type MenuAction = 'why' | 'pause' | 'end' | 'start' | 'strike' | 'verbal-consent'
 
 export type SpeakerMode = 'patient' | 'doctor' | 'auto'
 
@@ -126,6 +130,8 @@ export interface VisitOutputs {
   orders: string[]
   /** Present only while the doctor is reviewing the close screen; removed when outputs are final. */
   preview?: boolean
+  /** Present only when consent was explicitly given during this visit: on the patient's phone or spoken and doctor-confirmed. */
+  consent?: { method: 'phone' | 'verbal'; at: string }
 }
 
 export type ServerMsg =

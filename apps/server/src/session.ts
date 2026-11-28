@@ -16,6 +16,7 @@ import { shortDate } from './memory-core'
 import { buildOutputs, letterLanguage } from './outputs'
 import { demoSinks, type Sink } from './delivery'
 import { rewriteOutputs } from './integrations/writer'
+import { availabilityText, confirmedFollowup, followupDay } from './engine/availability'
 import { defaultServices } from '#platform-services'
 import type { SessionServices } from './services'
 
@@ -54,8 +55,22 @@ function moveCommandWhen(lower: string) {
   return parseFollowup(lower.replace(/^(move|change)(?: the)?(?: follow[- ]?up| appointment| visit| it)?(?: to)?/, ''))
 }
 
+const ASSESSMENT_COMMAND = /^\s*(?:assessment|impression)\b\s*(?:[:,]|is\b)?\s*([\s\S]*)$/i
+
+/**
+ * "Assessment: exertional chest tightness, to investigate" on the close screen. Returns the doctor's
+ * words as said, only normalised: control characters stripped, whitespace collapsed, capped at 300.
+ */
+function dictatedAssessment(text: string) {
+  const rest = text.match(ASSESSMENT_COMMAND)?.[1]
+  if (rest === undefined) return undefined
+  const clean = rest.replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300).trim()
+  return /[\p{L}\p{N}]/u.test(clean) ? clean : undefined
+}
+
 /** Exact close-edit shapes. Live one-microphone attribution can treat these imperatives as doctor speech. */
 function looksLikeCloseCommand(text: string) {
+  if (dictatedAssessment(text) !== undefined) return true
   const lower = text.trim().toLowerCase()
   if (!/^(move|change|no|skip|add|cancel)\b/.test(lower)) return false
   if (moveCommandWhen(lower)) return true
@@ -126,6 +141,8 @@ export class Session {
   followup?: string
   private closeOmissions = new Set<CloseItem['id']>()
   private closeFollowup?: string
+  /** The doctor's dictated assessment from the close screen, word for word; the note's A field. */
+  closeAssessment?: string
   private closeAddedOrders = new Set<string>()
   private activeSinks: Sink[] | undefined
   outputs?: VisitOutputs
@@ -155,6 +172,13 @@ export class Session {
   private deliveryRun = 0
   private closeWriteRun = 0
   private consentOk?: boolean
+  private availabilityRun = 0
+  /** The slot check on the lens: for which follow-up, from which source, and when (visit seconds) it arrived. */
+  private availabilityShown?: { text: string; source: 'Calendar' | 'Demo'; when: string; day: string; at: number }
+  /** A doctor's spoken time for the slot on the lens; replayed by utterance id when the visit is rebuilt. */
+  private followupConfirmation?: { index: number; day: string }
+  /** How and when consent was explicitly given during this visit; written onto the note. */
+  consentRecord?: { method: 'phone' | 'verbal'; at: string }
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
@@ -193,7 +217,12 @@ export class Session {
     this.deliveries = []
     this.closeOmissions.clear()
     this.closeFollowup = undefined
+    this.closeAssessment = undefined
+    this.availabilityRun++
+    this.availabilityShown = undefined
+    this.followupConfirmation = undefined
     this.consentOk = undefined
+    this.consentRecord = undefined
     this.closeAddedOrders.clear()
     this.activeSinks = undefined
     this.delivering = undefined
@@ -258,10 +287,21 @@ export class Session {
     return ((end - this.startedAt - this.pausedTotal) / 1000) * this.speed
   }
 
-  consent(ok: boolean) {
+  consent(ok: boolean, method?: 'phone' | 'verbal') {
     this.consentOk = ok
-    this.audit({ type: 'consent', ok })
+    this.consentRecord = ok ? { method: method ?? 'phone', at: new Date().toISOString() } : undefined
+    this.audit(method === 'verbal' ? { type: 'consent', ok, detail: 'verbal, doctor-confirmed' } : { type: 'consent', ok })
     this.push()
+  }
+
+  /**
+   * The patient agreed out loud and the doctor confirms it from the glasses. Only while consent is
+   * still needed on the brief: a phone "no" stays the patient's to reverse, and replay needs none.
+   */
+  private verbalConsent() {
+    if (this.screen !== 'brief' || !this.opts.requireConsent || this.consentOk !== undefined) return
+    this.consent(true, 'verbal')
+    this.start()
   }
 
   start() {
@@ -313,7 +353,9 @@ export class Session {
     const u: Utterance = { id: this.utterances.length, speaker, text: r.text, at, ...(r.fixes.length ? { heard: text, fixes: r.fixes } : {}) }
     this.utterances.push(u)
     this.emit({ type: 'utterance', utterance: u })
+    const followupBefore = this.followup
     this.absorb(u)
+    if (speaker === 'doctor') this.followupAvailability(u, followupBefore)
     this.recode()
     this.evaluate()
     this.push()
@@ -549,11 +591,72 @@ export class Session {
     const labs = this.facts?.record.labs ?? []
     this.clearFacts()
     this.facts.record.labs = labs
-    for (const u of this.utterances) this.absorb(u)
+    for (const u of this.utterances) {
+      this.absorb(u)
+      this.replayFollowupConfirmation(u)
+    }
     this.recode()
     this.evaluate()
     this.emit({ type: 'transcript', utterances: this.utterances })
     this.push()
+  }
+
+  /**
+   * After a doctor's line: a new follow-up asks the optional availability service about that slot;
+   * otherwise, while a slot is on the lens, an explicit clock time confirms it ("9:30 then").
+   */
+  private followupAvailability(u: Utterance, before: string | undefined) {
+    if (this.followup !== before) {
+      this.availabilityRun++
+      this.availabilityShown = undefined
+      if (this.followup) this.lookupAvailability(this.followup)
+      return
+    }
+    const shown = this.activeAvailability()
+    if (!shown || u.id === undefined) return
+    const when = confirmedFollowup(shown.day, u.text)
+    if (!when) return
+    this.followup = when
+    this.followupConfirmation = { index: u.id, day: shown.day }
+    this.availabilityRun++
+    this.availabilityShown = undefined
+  }
+
+  private lookupAvailability(when: string) {
+    const check = this.services.checkAvailability
+    if (!check) return
+    const run = this.availabilityRun
+    let pending: ReturnType<typeof check>
+    try {
+      pending = check(when)
+    } catch {
+      return
+    }
+    void pending.then(
+      result => {
+        // A stale answer must never land: the follow-up changed, the visit moved on, or a newer check started.
+        if (!result || run !== this.availabilityRun || this.followup !== when || !this.listening) return
+        this.availabilityShown = { text: availabilityText(result), source: result.source, when, day: followupDay(when), at: this.elapsed() }
+        this.push()
+      },
+      () => undefined,
+    )
+  }
+
+  /** The slot stays on the lens for about 45 seconds of visit time, or until it is confirmed or superseded. */
+  private activeAvailability() {
+    const shown = this.availabilityShown
+    if (!shown || shown.when !== this.followup || !this.listening || this.elapsed() - shown.at > 45) return undefined
+    return shown
+  }
+
+  /** A transcript correction re-reads the visit; a confirmed time survives if its line still says it. */
+  private replayFollowupConfirmation(u: Utterance) {
+    const c = this.followupConfirmation
+    if (!c || u.id !== c.index) return
+    const when = u.speaker === 'doctor' && this.followup && followupDay(this.followup) === c.day ? confirmedFollowup(c.day, u.text) : undefined
+    if (when) this.followup = when
+    else this.followupConfirmation = undefined
   }
 
   setSpeaker(mode: SpeakerMode) {
@@ -642,6 +745,7 @@ export class Session {
     else if (a === 'pause') this.screen === 'paused' ? this.resume() : this.pause()
     else if (a === 'end') this.toClose()
     else if (a === 'strike') this.strike()
+    else if (a === 'verbal-consent') this.verbalConsent()
   }
 
   private handle() {
@@ -712,6 +816,12 @@ export class Session {
    * and command sentences never become transcript facts or lens bullets.
    */
   private closeCommand(text: string) {
+    const assessment = dictatedAssessment(text)
+    if (assessment !== undefined) {
+      this.closeAssessment = assessment
+      this.audit({ type: 'voice-edit', detail: 'assessment' })
+      return true
+    }
     const lower = text.trim().toLowerCase()
     if (!/^(move|change|no|skip|add|cancel)\b/.test(lower)) return false
 
@@ -720,6 +830,7 @@ export class Session {
     if (moved) {
       this.followup = moved
       this.closeFollowup = moved
+      this.followupConfirmation = undefined
       this.closeOmissions.delete('followup')
       this.audit({ type: 'voice-edit', detail: 'followup' })
       return true
@@ -922,10 +1033,12 @@ export class Session {
         }
         break
       }
-      case 'listen':
-        s.status = '● Listening'
+      case 'listen': {
+        const available = this.activeAvailability()
+        s.status = available ? fit(`● ${available.text}`, 30) : '● Listening'
         s.suggestion = this.current && { id: this.current.id, verb: this.current.verb, text: this.current.text, basis: this.current.basis }
         break
+      }
       case 'paused':
         s.status = '○ Paused'
         break
@@ -936,6 +1049,7 @@ export class Session {
       case 'close': {
         s.status = 'Close visit?'
         s.close = this.closeItems()
+        if (this.closeAssessment) s.assessment = true
         break
       }
       case 'sent':
@@ -944,6 +1058,8 @@ export class Session {
         s.sent = this.deliveries.slice(0, 4).map(d => fit(`${compactSentLabel(d.label)} · ${d.apps} · ${deliveryState(d)}`, 36))
         break
     }
+    const available = this.activeAvailability()
+    if (available) s.availability = { text: available.text, source: available.source }
     return s
   }
 

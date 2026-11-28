@@ -27,6 +27,11 @@ function bullet(content: string, todo = false) {
   return { object: 'block' as const, type, [type]: { rich_text: text(content), ...(todo ? { checked: false } : {}) } }
 }
 
+/** One line for the written record: how consent was given and when. Never names or transcript text. */
+export function consentLine(consent: NonNullable<VisitOutputs['consent']>) {
+  return `${consent.method === 'verbal' ? 'Verbal, doctor-confirmed' : 'Given on the patient phone'} · ${consent.at}`
+}
+
 async function notion<T>(fetchImpl: FetchLike, env: Env, path: string, init: RequestInit = {}) {
   const base = (env.NOTION_API_BASE_URL ?? 'https://api.notion.com/v1').replace(/\/$/, '')
   return fetchJson<T>(fetchImpl, `${base}${path}`, {
@@ -57,6 +62,7 @@ export async function createNotionVisit(fetchImpl: FetchLike, env: Env, outputs:
       heading('heading_2', 'Plan'), bullet(outputs.note.soap.p),
       ...(outputs.note.codes.length ? [heading('heading_3', 'Codes'), ...outputs.note.codes.map(c => bullet(c))] : []),
       ...(outputs.orders.length ? [heading('heading_3', 'Orders'), ...outputs.orders.map(o => bullet(o, true))] : []),
+      ...(outputs.consent ? [heading('heading_3', 'Consent'), bullet(consentLine(outputs.consent))] : []),
     ],
   }
   const { data } = await notion<{ id?: string; url?: string }>(fetchImpl, env, '/pages', { method: 'POST', body: JSON.stringify(body) })
@@ -90,7 +96,7 @@ export async function readNotionLastVisit(fetchImpl: FetchLike, env: Env, patien
       if (section.includes('objective')) visit.obs.push(line)
       else if (section.includes('plan')) visit.plans.push(line)
       else if (type === 'to_do' || section.includes('order')) visit.orders.push(line)
-      else if (!section.includes('code')) visit.said.push(line)
+      else if (!section.includes('code') && !section.includes('consent')) visit.said.push(line)
     }
   }
   return visit

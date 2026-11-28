@@ -26,7 +26,7 @@ export interface PageSpec {
   menu?: MenuSpec[]
 }
 
-export const MENU_IDS = { why: 1, pause: 2, end: 3, start: 4, strike: 5 } as const
+export const MENU_IDS = { why: 1, pause: 2, end: 3, start: 4, strike: 5, verbalConsent: 6 } as const
 
 const EMPTY = ' '
 
@@ -48,6 +48,14 @@ function bullets(s: LensState, dim = false): TextSpec[] {
   return [0, 1, 2].map(i => t(3 + i, `bullet${i + 1}`, 16, 52 + i * 40, 544, 40, shown[i] ? fit(shown[i].text, 36) : '', colors[i] ?? 1))
 }
 
+/** Lens-only wording for a close row. The session's CloseItem.label stays exactly as sent. */
+function closeLabel(s: LensState, item: NonNullable<LensState['close']>[number]) {
+  if (item.id === 'note' && s.assessment) return 'Visit note + assessment'
+  // "Follow-up Tuesday 9:30 am" outgrows the 24-character column: shorten the weekday, not the time.
+  if (item.id === 'followup' && item.label.length > 24) return item.label.replace(/^Follow-up (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/, (_, day: string) => `Follow-up ${day.slice(0, 3)}`)
+  return item.label
+}
+
 export function layout(s: LensState): PageSpec {
   switch (s.screen) {
     case 'brief': {
@@ -61,7 +69,8 @@ export function layout(s: LensState): PageSpec {
           t(5, 'values', 136, 104, 424, 112, (b?.rows ?? []).map(r => fit(r[1], 30)).join('\n'), 3),
           t(6, 'hint', 16, 244, 544, 32, 'Tap to start the visit', 1, { capture: true }),
         ],
-        menu: [{ name: 'Start visit', id: MENU_IDS.start }],
+        // Verbal consent only while consent is still needed: a phone "no" is the patient's to reverse.
+        menu: [{ name: 'Start visit', id: MENU_IDS.start }, ...(s.consent === 'needed' ? [{ name: 'Patient agreed · start', id: MENU_IDS.verbalConsent }] : [])],
       }
     }
     case 'listen': {
@@ -118,7 +127,7 @@ export function layout(s: LensState): PageSpec {
         key: 'close',
         texts: [
           ...header(s),
-          t(3, 'items', 16, 50, 334, 170, items.map(i => `▶ ${fit(i.label, 24)}`).join('\n'), 4),
+          t(3, 'items', 16, 50, 334, 170, items.map(i => `▶ ${fit(closeLabel(s, i), 24)}`).join('\n'), 4),
           t(4, 'apps', 354, 50, 206, 170, items.map(i => i.app).join('\n'), 2),
           t(5, 'box', 12, 230, 552, 48, 'Tap: send all · Double: back · say edits', 3, { border: { width: 1, color: 9, radius: 6 }, capture: true }),
         ],
