@@ -136,6 +136,7 @@ export const allergyClasses: AllergyClass[] = [
   { key: 'sulfa', label: 'Sulfa', names: ['sulfa', 'sulpha', 'sulfa drug', 'sulfa drugs', 'sulfonamide', 'sulfonamides', 'sulphonamide', 'sulphonamides'], relation: 'has sulfa' },
   { key: 'opioid', label: 'Opioid', names: ['opioid', 'opioids', 'opiate', 'opiates'], relation: 'is an opioid' },
   { key: 'macrolide', label: 'Macrolide', names: ['macrolide', 'macrolides'], relation: 'is a macrolide' },
+  { key: 'tetracycline', label: 'Tetracycline', names: ['tetracycline', 'tetracyclines'], relation: 'is a tetracycline' },
 ]
 
 export const drugById = new Map(drugs.map(d => [d.id, d]))
