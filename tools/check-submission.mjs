@@ -93,7 +93,18 @@ if (evidencePage) {
   const renderedOk = existsSync(rendered) && !readFileSync(rendered, 'utf8').includes('Â') && existsSync(adversarialRendered) && !readFileSync(adversarialRendered, 'utf8').includes('Â') && existsSync(writerRendered) && !readFileSync(writerRendered, 'utf8').includes('Â')
   const guidedFile = file('docs/proof/guided-loop.json')
   const guided = existsSync(guidedFile) ? JSON.parse(readFileSync(guidedFile, 'utf8')) : undefined
-  const guidedOk = guided?.result === 'pass' && guided?.checks?.reachedSent === true && guided?.checks?.exactFollowupVisible === true && guided?.checks?.honestDemoBoundaryVisible === true && guided?.screenshot === 'docs/proof/guided-loop-sent.png' && existsSync(file('docs/proof/guided-loop-sent.png'))
+  const guidedOk = guided?.result === 'pass'
+    && guided?.checks?.reachedSent === true
+    && guided?.checks?.exactFollowupVisible === true
+    && guided?.checks?.honestDemoBoundaryVisible === true
+    && guided?.checks?.guidedLoopCanRestartAfterStop === true
+    && guided?.checks?.guidedLoopStatusVisible === true
+    && guided?.restartChecks?.secondStarted === true
+    && guided?.restartChecks?.stopReturnedControl === true
+    && guided?.restartChecks?.thirdStarted === true
+    && guided?.restartChecks?.stoppedAgain === true
+    && guided?.screenshot === 'docs/proof/guided-loop-sent.png'
+    && existsSync(file('docs/proof/guided-loop-sent.png'))
   if (evidenceTargets.length >= 10 && missingEvidence.length === 0 && renderedOk && guidedOk) pass(`all ${evidenceTargets.length} evidence-page artifact links resolve, markdown renders as UTF-8 HTML and guided loop proof passes`)
   else fail(`evidence-page artifact links missing or markdown/guided proof invalid: ${missingEvidence.join(', ') || 'too few links found, HTML missing or guided loop proof not passing'}`)
 }

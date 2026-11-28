@@ -92,6 +92,37 @@ try {
     const shot = await send('Page.captureScreenshot', { format: 'png' })
     if (shot.data) writeFileSync(screenshotFile, Buffer.from(shot.data, 'base64'))
   }
+  const restart = snap.screen === 'sent'
+    ? await evaluate(`(async () => {
+      const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+      const button = document.querySelector('#guided')
+      const status = document.querySelector('#guided-status')
+      const waitFor = async (predicate, timeout = 5000) => {
+        const started = Date.now()
+        while (!predicate()) {
+          if (Date.now() - started > timeout) return false
+          await sleep(100)
+        }
+        return true
+      }
+      button.click()
+      const secondStarted = await waitFor(() => button.textContent === 'Stop guided loop' && window.__consultState?.screen === 'listen')
+      button.click()
+      const stopReturnedControl = await waitFor(() => button.textContent === 'Play guided loop')
+      button.click()
+      const thirdStarted = await waitFor(() => button.textContent === 'Stop guided loop' && window.__consultState?.screen === 'listen')
+      button.click()
+      const stoppedAgain = await waitFor(() => button.textContent === 'Play guided loop')
+      return {
+        secondStarted,
+        stopReturnedControl,
+        thirdStarted,
+        stoppedAgain,
+        visibleStatus: status?.textContent ?? '',
+        finalScreen: window.__consultState?.screen ?? '',
+      }
+    })()`)
+    : { secondStarted: false, stopReturnedControl: false, thirdStarted: false, stoppedAgain: false, visibleStatus: '', finalScreen: '' }
   result = {
     generatedAt: new Date().toISOString(),
     screenshot: 'docs/proof/guided-loop-sent.png',
@@ -103,9 +134,12 @@ try {
       reachedSent: snap.screen === 'sent',
       exactFollowupVisible: text.includes('Wednesday 10:30 am'),
       honestDemoBoundaryVisible: /Delivery state[\s\S]*demo/.test(text) || text.includes('Demo · nothing sent'),
+      guidedLoopCanRestartAfterStop: restart.secondStarted && restart.stopReturnedControl && restart.thirdStarted && restart.stoppedAgain,
+      guidedLoopStatusVisible: restart.visibleStatus.includes('Guided loop'),
     },
+    restartChecks: restart,
   }
-  if (!result.checks.reachedSent || !result.checks.exactFollowupVisible || !result.checks.honestDemoBoundaryVisible) result.result = 'fail'
+  if (!Object.values(result.checks).every(Boolean)) result.result = 'fail'
   mkdirSync(join(root, 'docs/proof'), { recursive: true })
   writeFileSync(outFile, JSON.stringify(result, null, 2) + '\n')
   console.log(`guided loop ${result.result} in ${result.elapsedMs}ms`)

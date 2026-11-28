@@ -301,6 +301,16 @@ function sleep(ms: number) {
 }
 
 let guidedRun = 0
+let guidedActive = false
+const guidedStatus = $('#guided-status')
+
+function setGuidedStatus(text: string) {
+  guidedStatus.textContent = text
+}
+
+function assertGuided(token: number) {
+  if (token !== guidedRun) throw new Error('guided loop stopped')
+}
 
 function waitForTranscript(predicate: (u: Utterance) => boolean, token: number, timeoutMs = 18000) {
   return new Promise<void>((resolveWait, rejectWait) => {
@@ -340,40 +350,58 @@ function waitForState(predicate: (s: LensState | undefined) => boolean, token: n
 
 async function playGuidedLoop() {
   const button = $('#guided')
-  if (guidedRun) {
+  if (guidedActive) {
     guidedRun++
-    button.textContent = 'Play guided loop'
+    button.textContent = 'Stopping…'
+    setGuidedStatus('Stopping the guided loop. Manual controls stay available.')
     return
   }
   const token = ++guidedRun
+  guidedActive = true
   try {
     scenario = 'menon'
     speed = 3
     document.querySelectorAll<HTMLInputElement>('input[name="speed"]').forEach(input => (input.checked = input.value === '3'))
     boot()
     button.textContent = 'Stop guided loop'
+    setGuidedStatus('Guided loop: starting the Menon visit at 3× speed.')
     await sleep(250)
+    assertGuided(token)
     gesture('tap')
+    setGuidedStatus('Guided loop: waiting for the warfarin safety note.')
     await waitForState(s => s?.screen === 'listen' && !!s.suggestion?.text.toLowerCase().includes('warfarin'), token)
     await sleep(700)
+    assertGuided(token)
     gesture('down')
+    setGuidedStatus('Guided loop: showing the exact heard/record/why/source proof.')
     await waitForState(s => s?.screen === 'basis', token)
     await sleep(1900)
+    assertGuided(token)
     gesture('double')
     await waitForState(s => s?.screen === 'listen', token)
     await waitForTranscript(u => u.speaker === 'doctor' && u.text.toLowerCase().includes('come back on tuesday morning'), token, 24000)
     await sleep(300)
+    assertGuided(token)
     session.menu('end')
+    setGuidedStatus('Guided loop: closing the visit into the exact preview.')
     await waitForState(s => s?.screen === 'close', token)
     await sleep(1200)
+    assertGuided(token)
     session.hear('doctor', 'move follow-up to Wednesday at 10:30 am')
+    setGuidedStatus('Guided loop: applying the gated voice edit.')
     await sleep(1100)
+    assertGuided(token)
     gesture('tap')
+    setGuidedStatus('Guided loop: approving the preview. Delivery must stay honestly labelled demo.')
     await waitForState(s => s?.screen === 'sent', token)
-  } catch {
-    // A stopped or interrupted loop leaves the ordinary manual controls in charge.
+    setGuidedStatus('Guided loop finished: follow-up edited to Wednesday 10:30 am; close-out stayed demo · nothing sent.')
+  } catch (error) {
+    const stopped = token !== guidedRun
+    setGuidedStatus(stopped
+      ? 'Guided loop stopped. Manual controls are active.'
+      : `Guided loop did not finish: ${error instanceof Error ? error.message : String(error)}. Manual controls are active.`)
   } finally {
-    if (token === guidedRun) guidedRun = 0
+    guidedActive = false
     button.textContent = 'Play guided loop'
   }
 }
@@ -411,7 +439,13 @@ document.querySelectorAll<HTMLInputElement>('input[name="speed"]').forEach(input
   })
 })
 
-$('#restart').addEventListener('click', () => { guidedRun++; boot() })
+$('#restart').addEventListener('click', () => {
+  if (guidedActive) {
+    guidedRun++
+    setGuidedStatus('Guided loop interrupted. Restarting manual control.')
+  }
+  boot()
+})
 $('#guided').addEventListener('click', playGuidedLoop)
 
 transcriptBox.addEventListener('click', event => {
