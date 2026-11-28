@@ -35,39 +35,38 @@ function matchesPatient(eventName: string, patient: Patient) {
 const readRefreshes = new WeakMap<object, WeakMap<FetchLike, Promise<ReadCache>>>()
 
 async function updateIntegrationReads(env: Env, patients: Patient[], fetchImpl: FetchLike) {
-  cache.errors = []
-  cache.googleActive = googleConnected(env)
-  cache.notionActive = notionConfigured(env)
-  if (cache.googleActive) {
+  const next: ReadCache = { googleActive: googleConnected(env), notionActive: notionConfigured(env), calendar: [], labs: {}, visits: {}, errors: [] }
+  if (next.googleActive) {
     let googleFailures = 0
     try {
-      cache.calendar = await calendarConsults(fetchImpl, env)
+      next.calendar = await calendarConsults(fetchImpl, env)
     } catch (e) {
       googleFailures++
-      cache.errors.push(`Calendar read: ${e instanceof Error ? e.message : String(e)}`)
+      next.errors.push(`Calendar read: ${e instanceof Error ? e.message : String(e)}`)
     }
     for (const p of patients) {
       try {
-        cache.labs[p.id] = await gmailLabs(fetchImpl, env, p.name)
+        next.labs[p.id] = await gmailLabs(fetchImpl, env, p.name)
       } catch (e) {
         googleFailures++
-        cache.errors.push(`Gmail read for ${p.id}: ${e instanceof Error ? e.message : String(e)}`)
+        next.errors.push(`Gmail read for ${p.id}: ${e instanceof Error ? e.message : String(e)}`)
       }
     }
-    if (googleFailures === patients.length + 1) cache.googleActive = false
+    if (googleFailures === patients.length + 1) next.googleActive = false
   }
-  if (cache.notionActive) {
+  if (next.notionActive) {
     let notionFailures = 0
     for (const p of patients) {
       try {
-        cache.visits[p.id] = await readNotionLastVisit(fetchImpl, env, p.name)
+        next.visits[p.id] = await readNotionLastVisit(fetchImpl, env, p.name)
       } catch (e) {
         notionFailures++
-        cache.errors.push(`Notion read for ${p.id}: ${e instanceof Error ? e.message : String(e)}`)
+        next.errors.push(`Notion read for ${p.id}: ${e instanceof Error ? e.message : String(e)}`)
       }
     }
-    if (notionFailures === patients.length) cache.notionActive = false
+    if (notionFailures === patients.length) next.notionActive = false
   }
+  Object.assign(cache, next)
   return cache
 }
 
