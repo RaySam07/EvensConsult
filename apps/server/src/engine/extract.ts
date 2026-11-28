@@ -180,6 +180,12 @@ function instructionApplies(lower: string, d: Drug, verbRe: RegExp): boolean {
   return false
 }
 
+function nonadherenceAfter(after: string): boolean {
+  return /\b(?:but|however)\b[^.!?]{0,44}\b(?:never|didn't|did not|don't|do not|avoided|avoid)\b[^.!?]{0,30}\b(?:took|take|taken|use|used|using|it|them)\b/.test(after)
+    || /\b(?:but|however)\b[^.!?]{0,44}\bnot\s+(?:taking|using)\s+(?:it|them)\b/.test(after)
+    || /\b(?:but|however)\b[^.!?]{0,44}\b(?:don't|do not)\s*$/.test(after.trim())
+}
+
 /** "I never take ibuprofen", "I stopped taking ibuprofen", "I'm allergic to penicillin": mentioned, but not currently taken. */
 function notTaken(lower: string, d: Drug): boolean {
   let mentioned = false
@@ -197,11 +203,12 @@ function notTaken(lower: string, d: Drug): boolean {
       const afterMention = lower.slice(at + name.length, at + name.length + 56)
       const remotePast = /^\W*(?:once\s+)?(?:in\s+)?(?:last\s+year|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\s+ago)\b/.test(afterMention) || /\b(?:last\s+year|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\s+ago)\b[^.!?]{0,34}\b(?:took|used|was given)\s+(?:some\s+)?$/.test(before)
       const pastUse = /\b(?:was|had been)\s+(?:on|taking|using)\s*$/.test(before) || /^\W*(?:until|up to)\s+/.test(afterMention)
-      const negated = hypothetical || thirdParty || remotePast || pastUse || /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+      const nonadherence = nonadherenceAfter(afterMention)
+      const negated = hypothetical || thirdParty || remotePast || pastUse || nonadherence || /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
       if (!negated) return false
       // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
       const after = lower.slice(at + name.length)
-      const resumed = /\b(?:but|however)\b[^.!?]*\b(?:took|take|taking|use|using|started|restarted)\b[^.!?]*\b(?:some|it|them|again|today|now)\b/.test(after)
+      const resumed = /\b(?:but|however)\b[^.!?]*\b(?:took|take|taking|use|using|started|restarted)\b[^.!?]*\b(?:some|it|them|again|today|now)\b/.test(after) && !nonadherenceAfter(after)
       if (resumed) return false
     }
   }
@@ -222,6 +229,8 @@ function statedNoncurrent(lower: string, d: Drug): boolean {
       const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:takes|is taking|uses|is on)\b[^.?!,;]*$/.test(before)
       if (hypothetical || thirdParty) continue
       if (/\b(?:not allergic to|no allergy to|never had a reaction to)\b[^.,]*$/.test(before)) continue
+      const afterMention = lower.slice(at + name.length, at + name.length + 90)
+      if (nonadherenceAfter(afterMention)) return true
       if (/\b(?:was|had been)\s+(?:on|taking|using)\s*$/.test(before)) return true
       if (/\b(never|don't\s+(?:take|use)|do not\s+(?:take|use)|haven't\s+(?:taken|used)|have not\s+(?:taken|used)|didn't\s+(?:take|use)|did not\s+(?:take|use)|not\s+(?:taking|using|on)|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)) return true
     }
