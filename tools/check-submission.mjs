@@ -123,7 +123,8 @@ if (existsSync(file('eval/out/bench.json'))) {
   const s = bench.summary
   if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 34 && r?.clean === 34 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 34/34')
   else fail('bench correction evidence does not match 16/16 fixed and 34/34 untouched')
-  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7') pass('bench safety evidence matches 4/4, zero false alarms and 5/5 equivalence')
+  const adv = bench.adversarialLanguage
+  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === 12 && adv?.total === 12 && adv?.results?.every((x) => x.pass)) pass('bench safety evidence matches 4/4, zero false alarms, 5/5 equivalence and 12/12 adversarial language')
   else fail('bench safety summary does not match the published evidence')
   if ((bench.engineMs?.p95 ?? Infinity) < 20) pass(`engine p95 is ${bench.engineMs.p95} ms`)
   else fail('engine p95 is missing or unexpectedly high')
