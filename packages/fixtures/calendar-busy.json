@@ -1,0 +1,13 @@
+{
+  "description": "Invented busy blocks for the zero-key availability demo (CONSULT_AVAILABILITY=demo or /try?availability=demo). Weekday to busy [start, end) in clinic local time. Never real calendar data.",
+  "durationMinutes": 60,
+  "busy": {
+    "monday": [["09:00", "10:00"], ["14:00", "15:30"]],
+    "tuesday": [["09:00", "09:30"], ["11:00", "12:00"]],
+    "wednesday": [["10:30", "12:30"]],
+    "thursday": [["08:30", "11:00"], ["14:00", "14:30"]],
+    "friday": [["13:00", "17:00"]],
+    "saturday": [],
+    "sunday": []
+  }
+}

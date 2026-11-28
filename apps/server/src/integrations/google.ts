@@ -5,6 +5,8 @@ import { dirname, resolve } from 'node:path'
 import nodemailer from 'nodemailer'
 import { repoRoot } from '../engine/rules'
 import { parseLabEmail, type LabResult } from '../engine/labs'
+import { candidateStarts, slotResult } from '../engine/availability'
+import type { AvailabilityResult } from '../services'
 import { bearer, fetchJson, form, type FetchLike } from './http'
 
 export const GOOGLE_TOKEN_FILE = resolve(repoRoot, '.local/google.json')
@@ -122,12 +124,12 @@ async function accessToken(fetchImpl: FetchLike, env: Env) {
   }
 }
 
-export async function googleApi<T = unknown>(fetchImpl: FetchLike, env: Env, path: string, init: RequestInit = {}) {
+export async function googleApi<T = unknown>(fetchImpl: FetchLike, env: Env, path: string, init: RequestInit = {}, timeoutMs?: number) {
   const token = await accessToken(fetchImpl, env)
   return fetchJson<T>(fetchImpl, `${googleApiBase(env)}${path}`, {
     ...init,
     headers: { ...bearer(token), 'content-type': 'application/json', ...(init.headers ?? {}) },
-  })
+  }, timeoutMs)
 }
 
 function b64(input: string | Buffer) {
@@ -294,6 +296,73 @@ export async function calendarInsert(fetchImpl: FetchLike, env: Env, title: stri
   const event = { summary: title, description: 'Created by Consult after doctor approval', ...resolveFollowup(when, new Date(), tz) }
   const { data } = await googleApi<{ id?: string; htmlLink?: string }>(fetchImpl, env, '/calendar/v3/calendars/primary/events', { method: 'POST', body: JSON.stringify(event) })
   return data
+}
+
+function zoneOffsetMinutes(utcMs: number, tz: string) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(utcMs))
+  const get = (type: string) => Number(parts.find(p => p.type === type)?.value)
+  return Math.round((Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second')) - utcMs) / 60_000)
+}
+
+/** RFC 3339 for a clinic wall-clock time ("2026-12-01T09:00:00"), with that timezone's offset on that date. */
+export function zonedRfc3339(local: string, tz: string) {
+  const [date, time] = local.split('T')
+  const [y, m, d] = date.split('-').map(Number)
+  const [hh, mm, ss = 0] = time.split(':').map(Number)
+  const wall = Date.UTC(y, m - 1, d, hh, mm, ss)
+  let offset = zoneOffsetMinutes(wall, tz)
+  offset = zoneOffsetMinutes(wall - offset * 60_000, tz)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const abs = Math.abs(offset)
+  return `${date}T${pad(hh)}:${pad(mm)}:${pad(ss)}${offset < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
+}
+
+function localPlus(date: string, minutes: number) {
+  const [y, m, d] = date.split('-').map(Number)
+  const t = new Date(Date.UTC(y, m - 1, d, 0, minutes))
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}T${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:00`
+}
+
+/**
+ * Is the follow-up the doctor just said free on the primary calendar? Same start and duration as the
+ * event calendarInsert would create, then up to three later 30-minute starts that day. One freeBusy
+ * read with a short timeout; any error, timeout or malformed reply returns undefined, never "free".
+ */
+export async function calendarAvailability(fetchImpl: FetchLike, env: Env, when: string, now = new Date(), timeoutMs = 3000): Promise<AvailabilityResult | undefined> {
+  const tz = env.CLINIC_TZ ?? 'Asia/Dubai'
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const slot = resolveFollowup(when, now, tz)
+    const [date, time] = slot.start.dateTime.split('T')
+    const [hh, mm] = time.split(':').map(Number)
+    const duration = Math.round((Date.parse(`${slot.end.dateTime}Z`) - Date.parse(`${slot.start.dateTime}Z`)) / 60_000)
+    const starts = candidateStarts(hh * 60 + mm)
+    const at = (minutes: number) => Date.parse(zonedRfc3339(localPlus(date, minutes), tz))
+    const body = {
+      timeMin: zonedRfc3339(localPlus(date, starts[0]), tz),
+      timeMax: zonedRfc3339(localPlus(date, starts.at(-1)! + duration), tz),
+      timeZone: tz,
+      items: [{ id: 'primary' }],
+    }
+    const request = googleApi<{ calendars?: Record<string, { busy?: { start?: string; end?: string }[]; errors?: unknown[] }> }>(fetchImpl, env, '/calendar/v3/freeBusy', { method: 'POST', body: JSON.stringify(body) }, timeoutMs)
+    request.catch(() => undefined)
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Calendar availability timed out')), timeoutMs)
+    })
+    const { data } = await Promise.race([request, timeout])
+    const primary = data.calendars?.primary
+    if (!primary || primary.errors?.length || !Array.isArray(primary.busy)) return undefined
+    const busy = primary.busy.map(b => [Date.parse(b.start ?? ''), Date.parse(b.end ?? '')] as const)
+    if (busy.some(([s, e]) => Number.isNaN(s) || Number.isNaN(e))) return undefined
+    const isFree = (start: number) => !busy.some(([s, e]) => at(start) < e && at(start + duration) > s)
+    const [y, m, d] = date.split('-').map(Number)
+    return slotResult(new Date(Date.UTC(y, m - 1, d)).getUTCDay(), starts, isFree, 'Calendar')
+  } catch {
+    return undefined
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 function icsText(s: string) {

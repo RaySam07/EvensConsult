@@ -61,6 +61,8 @@ export interface LensState {
   sentTitle?: string
   /** Close screen only: the doctor dictated an assessment, so the note row reads "Visit note + assessment". */
   assessment?: boolean
+  /** Opt-in follow-up slot check ("Tue 09:00 busy · 09:30 free") and where it came from. Never a bullet. */
+  availability?: { text: string; source: 'Calendar' | 'Demo' }
 }
 
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'long' | 'long_release'

@@ -2,6 +2,7 @@ import './try.css'
 import { Session } from '../../server/src/session'
 import { defaultServices } from '../../server/src/platform-services.browser'
 import { loadVisit } from '../../server/src/engine/rules-data'
+import { demoAvailability } from '../../server/src/engine/availability'
 import { layout, MENU_IDS, type PageSpec, type TextSpec } from '../../glasses/src/lens/layout'
 import type { Delivery, Gesture, LensState, MemoryView, ServerMsg, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 
@@ -33,7 +34,9 @@ const editSpeaker = $<HTMLSelectElement>('#edit-speaker')
 const closeCommand = $<HTMLFormElement>('#close-command')
 const voiceCommand = $<HTMLInputElement>('#voice-command')
 
-const services = defaultServices()
+// Follow-up availability is opt-in: only /try?availability=demo, always labelled Demo.
+const availabilityDemo = new URLSearchParams(location.search).get('availability') === 'demo'
+const services = availabilityDemo ? { ...defaultServices(), checkAvailability: demoAvailability() } : defaultServices()
 let scenario: Scenario = 'menon'
 let speed = 1
 let session: Session
@@ -155,6 +158,13 @@ function drawLens(next: LensState) {
   menuBox.innerHTML = (spec.menu ?? [])
     .map(item => `<button type="button" data-menu="${item.id}">${esc(item.name)}</button>`)
     .join('')
+  // Opt-in availability is never presented as the doctor's real calendar.
+  if (next.availability) {
+    const source = document.createElement('span')
+    source.style.cssText = 'align-self:center;opacity:.75;font-size:12px'
+    source.textContent = next.availability.source === 'Demo' ? 'Slot check · Demo, invented busy times' : 'Slot check · Calendar'
+    menuBox.append(source)
+  }
 }
 
 function renderScenarioButtons() {
@@ -229,6 +239,7 @@ function renderOutputs() {
 
 function lensStatusText(state: Parameters<typeof drawLens>[0]) {
   const parts = [`Lens screen ${state.screen}`, state.status]
+  if (state.availability) parts.push(`Follow-up availability from ${state.availability.source}: ${state.availability.text}`)
   if (state.brief) parts.push(`${state.brief.name}. ${state.brief.rows.map(([label, value]) => `${label}: ${value}`).join('. ')}`)
   if (state.bullets.length) parts.push(`Bullets: ${state.bullets.slice(-3).map(b => b.text).join('. ')}`)
   if (state.suggestion) {

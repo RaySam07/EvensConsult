@@ -5,7 +5,9 @@ import type { Sink } from '../delivery'
 import { DEMO_LAB_SENDER, demoLabsFor, type LabResult } from '../engine/labs'
 import type { Patient } from '../engine/rules-data'
 import type { VisitRecord } from '../memory-core'
-import { buildIcs, calendarConsults, calendarInsert, gmailLabs, gmailSend, googleConnected, smtpConfigured, smtpSend, type CalendarBrief, type SmtpTransport } from './google'
+import { buildIcs, calendarAvailability, calendarConsults, calendarInsert, gmailLabs, gmailSend, googleConnected, smtpConfigured, smtpSend, type CalendarBrief, type SmtpTransport } from './google'
+import { demoAvailability } from '../engine/availability'
+import type { SessionServices } from '../services'
 import { consentLine, createNotionVisit, notionConfigured, readNotionLastVisit } from './notion'
 import type { FetchLike } from './http'
 
@@ -100,6 +102,16 @@ export function cachedSchedule(patient: Patient): { slot: string; reason: string
 export function cachedLastVisit(patient: Patient): { visit?: VisitRecord; source: 'Notion' | 'Memory'; active: boolean } {
   if (cache.notionActive) return { visit: cache.visits[patient.id], source: 'Notion', active: true }
   return { source: 'Memory', active: false }
+}
+
+/**
+ * Follow-up availability on the lens, off unless CONSULT_AVAILABILITY asks for it: "calendar" reads
+ * the doctor's Google Calendar when it is connected, "demo" reads the invented fixture.
+ */
+export function availabilityService(env: Env, fetchImpl: FetchLike): SessionServices['checkAvailability'] {
+  if (env.CONSULT_AVAILABILITY === 'calendar') return async when => (googleConnected(env) ? calendarAvailability(fetchImpl, env, when) : undefined)
+  if (env.CONSULT_AVAILABILITY === 'demo') return demoAvailability({ tz: env.CLINIC_TZ })
+  return undefined
 }
 
 function clinicEmail(env: Env) {

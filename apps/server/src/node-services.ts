@@ -7,7 +7,7 @@ import { repoRoot } from './engine/rules'
 import { DEMO_LAB_SENDER, demoLabsFor } from './engine/labs'
 import { patients } from './engine/rules-data'
 import { nodeDemoSinks } from './delivery-node'
-import { cachedLabs, cachedLastVisit, cachedSchedule, integrationSinks } from './integrations/runtime'
+import { availabilityService, cachedLabs, cachedLastVisit, cachedSchedule, integrationSinks } from './integrations/runtime'
 import { Memory } from './memory'
 import type { AuditEvent, SessionServices } from './services'
 
@@ -103,7 +103,10 @@ function sharedMemory() {
 
 export function nodeServices(): SessionServices {
   const memoryOn = process.env.MEMORY !== 'off'
+  // Off unless CONSULT_AVAILABILITY=calendar|demo; when unset the services object is unchanged.
+  const checkAvailability = availabilityService(process.env, fetch)
   return {
+    ...(checkAvailability ? { checkAvailability } : {}),
     env: process.env,
     memory: sharedMemory(),
     readLabs: patientId => {

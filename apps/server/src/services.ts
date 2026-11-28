@@ -16,6 +16,18 @@ export interface AuditEvent {
   ids?: string[]
 }
 
+/**
+ * Whether a spoken follow-up slot is free. `requested` is the lens form of the slot ("Tue 09:00"),
+ * `suggestion` the first later free start that day ("09:30"). `source` keeps demo data from ever
+ * passing as the doctor's real calendar.
+ */
+export interface AvailabilityResult {
+  requested: string
+  free: boolean
+  suggestion?: string
+  source: 'Calendar' | 'Demo'
+}
+
 /** Platform services the session needs. Node and the browser provide different implementations. */
 export interface SessionServices {
   env: Record<string, string | undefined>
@@ -33,4 +45,9 @@ export interface SessionServices {
   sinks?(): Sink[]
   /** Append a local audit event when the platform supports it. */
   audit?(event: AuditEvent): void
+  /**
+   * Off unless configured (CONSULT_AVAILABILITY or /try?availability=demo). Resolves undefined on any
+   * error or timeout: the lens then shows nothing and never claims a slot is free.
+   */
+  checkAvailability?(when: string): Promise<AvailabilityResult | undefined>
 }

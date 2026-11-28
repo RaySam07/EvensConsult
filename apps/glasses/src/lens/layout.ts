@@ -51,6 +51,8 @@ function bullets(s: LensState, dim = false): TextSpec[] {
 /** Lens-only wording for a close row. The session's CloseItem.label stays exactly as sent. */
 function closeLabel(s: LensState, item: NonNullable<LensState['close']>[number]) {
   if (item.id === 'note' && s.assessment) return 'Visit note + assessment'
+  // "Follow-up Tuesday 9:30 am" outgrows the 24-character column: shorten the weekday, not the time.
+  if (item.id === 'followup' && item.label.length > 24) return item.label.replace(/^Follow-up (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/, (_, day: string) => `Follow-up ${day.slice(0, 3)}`)
   return item.label
 }
 
