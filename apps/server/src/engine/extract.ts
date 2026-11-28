@@ -172,6 +172,13 @@ function statedNoncurrent(lower: string, d: Drug): boolean {
   }
   return false
 }
+/** Symptom attribution: family/another person's illness is not the patient's symptom, but "worried about my chest pain" remains the patient's. */
+function thirdPartySymptom(before: string): boolean {
+  if (/\bmy\s+$/.test(before)) return false
+  return /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|child|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:(?:has|had)(?:\s+been\s+(?:having|getting))?|gets?|is|was|suffers?\s+from|complained\s+of)(?:\s+(?:a|an|the|very|severe|sudden|terrible|worst|bad|high))*\s+$/.test(before)
+    || /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|child|friend|uncle|aunt|grandmother|grandfather)|his|her)'s\s+$/.test(before)
+}
+
 function clauses(text: string): string[] {
   return text
     .toLowerCase()
@@ -286,6 +293,7 @@ export class Extractor {
         const before = clause.slice(0, m.index ?? 0)
         const after = clause.slice((m.index ?? 0) + m[0].length)
         const postNegated = /\b(gone|resolved|absent)\b/.test(after) && !/\bnot\s+(gone|resolved|absent)\b/.test(after)
+        if (thirdPartySymptom(before)) continue
         if (NEGATION.test(before) || postNegated) out.negated.push(tag)
         else pos.push(tag)
       }
