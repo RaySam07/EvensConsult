@@ -136,6 +136,13 @@ describe('safety rules', () => {
     bareAnswer.hear('patient', 'Penicillin.', 5)
     bareAnswer.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(bareAnswer.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    const retracted = visit()
+    retracted.reset('nasser')
+    retracted.start()
+    retracted.hear('patient', 'I am allergic to penicillin.', 4)
+    retracted.hear('patient', 'Sorry, I am not allergic to penicillin.', 6)
+    retracted.hear('doctor', "I'll prescribe amoxicillin.", 10)
+    expect(retracted.state().suggestion?.verb).not.toBe('Note')
     const alias = visit()
     alias.reset('nasser')
     alias.start()
@@ -195,6 +202,7 @@ describe('recalibration', () => {
     const spokenWarfarin = candidates({
       now: 10,
       record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
+      spokenAllergies: new Map(),
       spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 4 }]]),
       tags: new Map([['black_stool', { quote: 'My stools have turned black.', at: 8 }]]),
       doctor: [],
@@ -215,6 +223,7 @@ describe('recalibration', () => {
     const reverse = candidates({
       now: 10,
       record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },
+      spokenAllergies: new Map(),
       spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 5 }]]),
       tags: new Map(),
       doctor: [],

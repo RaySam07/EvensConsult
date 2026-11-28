@@ -18,6 +18,7 @@ export interface Extraction {
   prescribing: boolean
   prescribedDrugs: Drug[]
   allergies: string[]
+  negatedAllergies: string[]
   question: boolean
   /** "Actually it's been more like a week": a new duration for the last symptom, not a new symptom. */
   revise?: { duration: string }
@@ -194,14 +195,15 @@ export class Extractor {
   private lastQuestionAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], negatedAllergies: [], question: false }
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillin|amoxicillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
     const penicillinAllergy = lower.match(new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b`))
     if (penicillinAllergy) {
       const before = lower.slice(Math.max(0, (penicillinAllergy.index ?? 0) - 32), penicillinAllergy.index ?? 0)
-      if (!/\b(?:no|not|denies|denied|without|never)\b[^.?!,;]*$/.test(before)) out.allergies.push('penicillin')
+      if (/\b(?:no|not|denies|denied|without|never)\b[^.?!,;]*$/.test(before)) out.negatedAllergies.push('penicillin')
+      else out.allergies.push('penicillin')
     }
     const barePenicillinAnswer = new RegExp(`^\\s*(?:yes,\\s*)?(?:the\\s+)?${penicillinAgent}\\s*[.!?]?\\s*$`).test(lower)
     if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer && !out.allergies.includes('penicillin')) out.allergies.push('penicillin')
