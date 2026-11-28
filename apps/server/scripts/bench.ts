@@ -173,6 +173,12 @@ function adversarialLanguage() {
     const allergyMention = new Extractor().run(text, 'patient')
     results.push({ label: `allergy or adverse mention is not current use: ${text}`, pass: allergyMention.drugs.length === 0, actual: { drugs: allergyMention.drugs.map(d => d.id), allergies: allergyMention.allergies } })
   }
+  for (const [text, tag] of [['My chest hurts.', 'chest_pain'], ['My chest is sore.', 'chest_pain'], ['I cannot breathe.', 'breathless'], ['I am struggling to breathe.', 'breathless'], ['My head is killing me.', 'headache'], ['I have a high temp.', 'fever']]) {
+    const synonym = new Extractor().run(text, 'patient')
+    results.push({ label: `symptom synonym is captured: ${text}`, pass: synonym.tags.includes(tag), actual: { tags: synonym.tags, bullets: synonym.bullets } })
+  }
+  const nearFaint = new Extractor().run('I nearly passed out.', 'patient')
+  results.push({ label: 'near faint is not overclaimed as fainting', pass: nearFaint.tags.includes('faint') && nearFaint.bullets.includes('Nearly fainted') && !nearFaint.bullets.includes('Fainted'), actual: nearFaint.bullets })
   const negativeReaction = new Extractor().run('I had no reaction to penicillin.', 'patient')
   results.push({ label: 'negative reaction does not create nonuse bullet', pass: negativeReaction.negatedAllergies.includes('penicillin') && negativeReaction.bullets.length === 0, actual: { negatedAllergies: negativeReaction.negatedAllergies, bullets: negativeReaction.bullets } })
   for (const [text, bullet] of [['I started ibuprofen today.', 'Started ibuprofen today'], ['I just started ibuprofen.', 'Started ibuprofen']]) {

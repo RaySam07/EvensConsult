@@ -35,15 +35,15 @@ export const SYMPTOM_TAGS = new Set([
 ])
 
 const TAGS: { tag: string; re: RegExp }[] = [
-  { tag: 'chest_pain', re: /\bchest\b[^.]*\b(pain|tight\w*|pressure|heav\w*|discomfort|ache)\b|\b(pain|tight\w*|pressure|heaviness|discomfort|ache)\b[^.]*\bchest\b/ },
+  { tag: 'chest_pain', re: /\bchest\b[^.]*\b(pain|tight\w*|pressure|heav\w*|discomfort|ache|hurts?|sore)\b|\b(pain|tight\w*|pressure|heaviness|discomfort|ache|hurts?|sore)\b[^.]*\bchest\b/ },
   { tag: 'exertional', re: /\b(stairs|climb\w*|walk\w*|exercis\w*|exert\w*|uphill|running|gym|effort)\b/ },
   { tag: 'rest_relief', re: /\b(rest\w*|sit down|sitting)\b[^.]*\b(eases?|better|goes away|settles?|improves?|stops)\b|\b(eases?|settles?|improves?)\b[^.]*\brest/ },
   { tag: 'radiation_arm_jaw', re: /\b(arm|jaw|shoulder)\b/ },
   { tag: 'sweating', re: /\bsweat\w*|\bclammy\b/ },
-  { tag: 'breathless', re: /\bshort(ness)? of breath\b|\bbreathless\w*|\bout of breath\b|\bbreath(ing)?\b[^.]*\b(hard|difficult|bad|worse)\b/ },
-  { tag: 'headache', re: /\bheadaches?\b|\bhead (hurts|pain)\b/ },
+  { tag: 'breathless', re: /\bshort(ness)? of breath\b|\bbreathless\w*|\bout of breath\b|\b(?:cannot|can't|can hardly)\s+breathe\b|\bstruggling\s+to\s+breathe\b|\b(?:difficulty|trouble)\s+breathing\b|\bbreath(ing)?\b[^.]*\b(hard|difficult|bad|worse)\b/ },
+  { tag: 'headache', re: /\bheadaches?\b|\bhead (hurts|pain|is killing me)\b/ },
   { tag: 'sudden_severe', re: /\bworst headache\b|\bthunderclap\b|\bsudden\w*\b[^.]*\b(severe|bad|worst)\b|\blike being hit\b/ },
-  { tag: 'fever', re: /\bfevers?\b|\bfeverish\b|\b(high )?temperature\b/ },
+  { tag: 'fever', re: /\bfevers?\b|\bfeverish\b|\bhigh temp(?:erature)?\b|\btemperature\b/ },
   { tag: 'neck_stiffness', re: /\bstiff neck\b|\bneck\b[^.]*\bstiff\b/ },
   { tag: 'cough', re: /\bcough\w*\b/ },
   { tag: 'dizziness', re: /\bdizz\w*|\blight-?headed\b/ },
@@ -480,9 +480,11 @@ export class Extractor {
     }
     if (tags.includes('rest_relief')) b.push('Eases with rest')
     if (tags.includes('radiation_arm_jaw')) b.push('Spreads to arm or jaw')
+    if (tags.includes('faint') && /\b(?:nearly|almost|close to|feel(?:s|ing)? like)\b/.test(clause)) b.push('Nearly fainted')
     if (tags.includes('headache') && tags.includes('sudden_severe')) b.push('Sudden, severe headache')
     for (const t of tags) {
       if (t === 'headache' && tags.includes('sudden_severe')) continue
+      if (t === 'faint' && b.includes('Nearly fainted')) continue
       const label = LABEL[t]
       if (!label) continue
       const d = duration(clause) ?? timeContext(clause)
