@@ -1,7 +1,7 @@
 # Adversarial clinical-language evidence
 
-Generated: 2026-11-28T06:32:31.640Z
-Bench evidence date: 2026-11-28T06:30:56.672Z
+Generated: 2026-11-28T06:53:15.964Z
+Bench evidence date: 2026-11-28T06:53:15.860Z
 Command: `npm run bench` · report command: `npm run evidence:adversarial`
 
 This report expands the machine-readable adversarial matrix in `bench.json` into a case-by-case human review artifact. Every scripted patient, transcript and record is invented. These are deterministic language-safety regression cases, not clinical validation. Failed rows, if any ever occur, are shown as **fail** rather than hidden.
@@ -14,7 +14,7 @@ This report expands the machine-readable adversarial matrix in `bench.json` into
 | Scenario safety catches | 4/4 expected · 0 control false alarms |
 | Mishearing recalibration | 16/16 planted fixed · 34/34 ordinary sentences untouched |
 | Browser/server LensState equivalence | 5/5 |
-| Engine cost per sentence | p50 3.01 ms · p95 7.8 ms · max 32.54 ms |
+| Engine cost per sentence | p50 3.07 ms · p95 8.42 ms · max 34.29 ms |
 
 ## Category totals
 
