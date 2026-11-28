@@ -140,7 +140,8 @@ function notTaken(lower: string, d: Drug): boolean {
       const at = match.index ?? 0
       const before = lower.slice(Math.max(0, at - 28), at)
       const hypothetical = /\b(?:can|could|should)\s+i\s+(?:take|use|try)\b[^.?!,;]*$|\bif\s+i\s+(?:took|take|use|used)\b[^.?!,;]*$|\b(?:plan|planning|going)\s+to\s+(?:take|use|start|try)\b[^.?!,;]*$/.test(before)
-      const negated = hypothetical || /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+      const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:takes|is taking|uses|is on)\b[^.?!,;]*$/.test(before)
+      const negated = hypothetical || thirdParty || /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
       if (!negated) return false
       // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
       const after = lower.slice(at + name.length)
