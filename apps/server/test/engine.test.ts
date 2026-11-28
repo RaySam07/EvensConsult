@@ -67,6 +67,11 @@ describe('extractor', () => {
       expect(gone.negated, text).toContain('chest_pain')
     }
     expect(new Extractor().run("My chest pain hasn't gone.", 'patient').tags).toContain('chest_pain')
+    expect(new Extractor().run('I had a reaction to penicillin.', 'patient').allergies).toEqual(['penicillin'])
+    expect(new Extractor().run('Penicillin gives me a rash.', 'patient').allergies).toEqual(['penicillin'])
+    expect(new Extractor().run('I get a rash with penicillin.', 'patient').allergies).toEqual(['penicillin'])
+    expect(new Extractor().run('I have a penicillin allergy.', 'patient').drugs).toEqual([])
+    expect(new Extractor().run('Penicillin gives me a rash.', 'patient').drugs).toEqual([])
     expect(new Extractor().run('I had chest pain yesterday.', 'patient').bullets).toEqual(['Chest pain · yesterday'])
     expect(new Extractor().run('I had a headache two days ago.', 'patient').bullets).toEqual(['Headache · 2 days ago'])
     for (const text of ['I deny chest pain.', 'Denies chest pain.', 'I am free of chest pain.']) {
