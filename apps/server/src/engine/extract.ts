@@ -620,6 +620,8 @@ export class Extractor {
       if (/\bbreath/.test(lower)) q.push('breathless')
       if (/\bsweat/.test(lower)) q.push('sweating')
       if (/\bfever|temperature\b/.test(lower)) q.push('fever')
+      if (/\b(?:blood|sputum|phlegm)\b/.test(lower)) q.push('coughing_blood')
+      if (/\bweight\s*loss\b|\blost\s+weight\b/.test(lower)) q.push('weight_loss')
       this.lastQuestionTags = q
     }
     const testOrders: [RegExp, string][] = [

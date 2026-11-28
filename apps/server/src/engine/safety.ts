@@ -25,6 +25,8 @@ export interface VisitFacts {
   /** Patient says they have no known allergies; exact positives or corrections can supersede it. */
   noKnownAllergies?: Mention
   tags: Map<string, Mention>
+  /** Symptom questions the patient explicitly denied or said resolved this visit. */
+  negatedTags: Map<string, Mention>
   prescribingAt?: number
   doctor: Mention[]
   /** Learned per doctor: checklist questions they keep dismissing come later (safety notes never do). */
@@ -271,13 +273,23 @@ export function candidates(f: VisitFacts): Candidate[] {
     else trigger = f.tags.get(a.after)?.at
     if (trigger === undefined) continue
     if (a.noRecord === 'allergies' && (f.record.allergies.length || f.spokenAllergies.size || f.noKnownAllergies)) continue
+    if (a.id === 'ask-radiation' && (f.tags.has('radiation_arm_jaw') || f.negatedTags.has('radiation_arm_jaw'))) continue
+    if (a.id === 'ask-breath' && (f.tags.has('breathless') || f.negatedTags.has('breathless'))) continue
+    let text = a.text
+    if (a.id === 'ask-cough-redflags') {
+      const bloodAnswered = f.tags.has('coughing_blood') || f.negatedTags.has('coughing_blood')
+      const weightAnswered = f.tags.has('weight_loss') || f.negatedTags.has('weight_loss')
+      if (bloodAnswered && weightAnswered) continue
+      if (bloodAnswered) text = 'Any weight loss?'
+      else if (weightAnswered) text = 'Any blood?'
+    }
     const due = trigger + a.delay + (f.askDelay?.[a.id] ?? 0)
     if (f.now < due) continue
     if (f.doctor.some(d => a.asked.some(k => d.quote.toLowerCase().includes(k)))) continue
     out.push({
       id: a.id,
       verb: 'Ask',
-      text: a.text,
+      text,
       basis: { risk: 'Not asked yet', source: 'Consultation checklist' },
       priority: PRIORITY.Ask,
       createdAt: due,

@@ -205,6 +205,7 @@ export class Session {
       spokenAllergies: new Map(),
       deniedAllergies: new Map(),
       tags: new Map(),
+      negatedTags: new Map(),
       doctor: [],
       askDelay,
     }
@@ -369,11 +370,13 @@ export class Session {
     }
     for (const t of x.tags) {
       if (!this.facts.tags.has(t)) this.facts.tags.set(t, { quote: text, at })
+      this.facts.negatedTags.delete(t)
       if (t === 'radiation_arm_jaw') this.removeBullet('No spread to arm or jaw')
       if (t === 'breathless') this.removeBullet('Breathing fine')
     }
     for (const t of x.negated) {
       this.facts.tags.delete(t)
+      this.facts.negatedTags.set(t, { quote: text, at })
       this.removeBulletsForTag(t)
     }
     for (const b of x.bullets) {
