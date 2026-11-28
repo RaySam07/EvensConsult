@@ -158,6 +158,9 @@ if (existsSync(file('eval/out/bench.json'))) {
   else fail('bench safety summary, archive fallback or published metric copy does not match the evidence')
   if ((bench.engineMs?.p95 ?? Infinity) < 20) pass(`engine p95 is ${bench.engineMs.p95} ms`)
   else fail('engine p95 is missing or unexpectedly high')
+  const medianCopyOk = siteIndex.includes('<b>&lt;5 ms</b>') && siteIndex.includes('kept below five milliseconds')
+  if ((bench.engineMs?.p50 ?? Infinity) < 5 && medianCopyOk) pass(`engine median is ${bench.engineMs.p50} ms and the published upper bound is conservative`)
+  else fail('engine median is missing, over the published bound, or the published performance copy drifted')
 } else fail('eval/out/bench.json is missing; run npm run bench')
 
 const ffprobe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file('docs/media/even-consult-submission-cut.mp4')], { encoding: 'utf8' })
