@@ -191,10 +191,12 @@ function notTaken(lower: string, d: Drug): boolean {
     for (const match of lower.matchAll(re)) {
       mentioned = true
       const at = match.index ?? 0
-      const before = lower.slice(Math.max(0, at - 28), at)
+      const before = lower.slice(Math.max(0, at - 44), at)
       const hypothetical = /\b(?:can|could|should)\s+i\s+(?:take|use|try)\b[^.?!,;]*$|\bif\s+i\s+(?:took|take|use|used)\b[^.?!,;]*$|\b(?:plan|planning|going)\s+to\s+(?:take|use|start|try)\b[^.?!,;]*$/.test(before)
       const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:takes|is taking|uses|is on)\b[^.?!,;]*$/.test(before)
-      const negated = hypothetical || thirdParty || /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+      const afterMention = lower.slice(at + name.length, at + name.length + 56)
+      const remotePast = /^\W*(?:once\s+)?(?:in\s+)?(?:last\s+year|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\s+ago)\b/.test(afterMention) || /\b(?:last\s+year|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\s+ago)\b[^.!?]{0,34}\b(?:took|used|was given)\s+(?:some\s+)?$/.test(before)
+      const negated = hypothetical || thirdParty || remotePast || /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
       if (!negated) return false
       // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
       const after = lower.slice(at + name.length)

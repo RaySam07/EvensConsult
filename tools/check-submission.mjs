@@ -151,7 +151,7 @@ if (existsSync(file('eval/out/bench.json'))) {
     && evidencePage.includes(`${untouchedWords} ordinary sentences untouched`)
     && evidencePage.includes(`passes ${adversarialWords} medication-use`)
     && siteIndex.includes(`${adversarialWords} adversarial clinical-language checks`)
-  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === 56 && adv?.total === 56 && adv?.results?.every((x) => x.pass) && portableOk && copyOk) pass('bench safety evidence and published metrics match 4/4, zero false alarms, 5/5 equivalence, 56/56 adversarial language and archive fallback')
+  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === 58 && adv?.total === 58 && adv?.results?.every((x) => x.pass) && portableOk && copyOk) pass('bench safety evidence and published metrics match 4/4, zero false alarms, 5/5 equivalence, 58/58 adversarial language and archive fallback')
   else fail('bench safety summary, archive fallback or published metric copy does not match the evidence')
   if ((bench.engineMs?.p95 ?? Infinity) < 20) pass(`engine p95 is ${bench.engineMs.p95} ms`)
   else fail('engine p95 is missing or unexpectedly high')
