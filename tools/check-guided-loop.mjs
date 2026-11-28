@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path'
 const root = resolve(new URL('..', import.meta.url).pathname)
 const outFile = join(root, 'docs/proof/guided-loop.json')
 const screenshotFile = join(root, 'docs/proof/guided-loop-sent.png')
-const demoUrl = process.env.TRY_URL ?? 'http://127.0.0.1:5175/try?guided=1'
+const demoUrl = process.env.TRY_URL ?? 'http://127.0.0.1:5176/try?guided=1'
 const chromeCandidates = [process.env.CHROME_PATH, '/opt/.devin/chrome/chrome/linux-156.0.8078.47/chrome-linux64/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean)
 const chrome = chromeCandidates.find(existsSync)
 if (!chrome) throw new Error('Chrome/Chromium not found; set CHROME_PATH')
@@ -19,7 +19,9 @@ async function reachable(url) {
 }
 let siteProcess
 if (!(await reachable(demoUrl))) {
-  siteProcess = spawn('npm', ['run', 'dev', '--prefix', 'apps/site'], { cwd: root, stdio: 'ignore' })
+  if (!process.env.TRY_URL && !existsSync(join(root, 'apps/site/dist/try.html'))) throw new Error('apps/site/dist/try.html is missing; run npm run build before demo:check')
+  const args = process.env.TRY_URL ? ['run', 'dev', '--prefix', 'apps/site'] : ['run', 'preview', '--prefix', 'apps/site', '--', '--port', '5176']
+  siteProcess = spawn('npm', args, { cwd: root, stdio: 'ignore' })
   const started = Date.now()
   while (!(await reachable(demoUrl))) {
     if (Date.now() - started > 12000) throw new Error(`Timed out waiting for ${demoUrl}`)
@@ -135,6 +137,7 @@ try {
     generatedAt: new Date().toISOString(),
     screenshot: 'docs/proof/guided-loop-sent.png',
     url: demoUrl,
+    serving: process.env.TRY_URL ? 'caller-supplied TRY_URL' : 'production vite preview',
     result: snap.screen === 'sent' ? 'pass' : 'fail',
     elapsedMs: Date.now() - started,
     evaluationError: snap.screen === 'sent' ? undefined : lastEvalError,

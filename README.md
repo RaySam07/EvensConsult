@@ -192,7 +192,7 @@ docs/         proof evidence, media, submission material
 | `npm run verify` | tests, build, bench, writer-validation evidence, integration sandbox and fresh-clone smoke in one chain |
 | `npm run verify:all` | `verify` plus guided browser proof, official-simulator proof and `.ehpk` packing |
 | `npm run demo` | one-command zero-key simulator demo |
-| `npm run demo:check` | headless proof that `/try?guided=1` reaches the honest demo sent state without external HTTP(S) requests |
+| `npm run demo:check` | headless production-build proof that `/try?guided=1` reaches the honest demo sent state without external HTTP(S) requests |
 | `npm run video` | capture the 45-second browser walkthrough |
 | `npm run video:submission` | assemble the 85-second captioned submission cut |
 | `npm run submission` | write `dist/EvenConsult-hackathon-submission.zip` from committed files plus the generated `.ehpk` |
