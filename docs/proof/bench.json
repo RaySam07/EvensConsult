@@ -1,0 +1,440 @@
+{
+  "date": "2026-11-28T01:43:02.012Z",
+  "recalibration": {
+    "planted": 16,
+    "fixed": 16,
+    "untouched": 34,
+    "clean": 34,
+    "misses": [],
+    "falses": []
+  },
+  "scenarios": {
+    "menon": {
+      "clean": {
+        "bullets": [
+          "Chest tightness · 3 days",
+          "Worse on stairs",
+          "Eases with rest",
+          "No spread to arm or jaw",
+          "Breathing fine",
+          "Took ibuprofen this week",
+          "BP 138/86 · was 152/94"
+        ],
+        "notes": [
+          {
+            "at": 15,
+            "verb": "Check",
+            "text": "ECG"
+          },
+          {
+            "at": 40,
+            "verb": "Note",
+            "text": "INR 3.8 · on warfarin · bleeding risk"
+          }
+        ],
+        "plans": [
+          "Stop ibuprofen",
+          "Paracetamol if needed"
+        ],
+        "ms": [
+          5.111839000000032,
+          6.857850999999982,
+          2.0253060000000005,
+          6.219141999999977,
+          3.966592999999989,
+          5.177203999999961,
+          3.521611999999948,
+          1.6001239999999939,
+          3.513892999999996,
+          3.7064280000000167,
+          2.745607000000007,
+          4.2151079999999865,
+          0.4115099999999643
+        ],
+        "fixes": 0
+      },
+      "misheard": {
+        "bullets": [
+          "Chest tightness · 3 days",
+          "Worse on stairs",
+          "Eases with rest",
+          "No spread to arm or jaw",
+          "Breathing fine",
+          "Took ibuprofen this week",
+          "BP 138/86 · was 152/94"
+        ],
+        "notes": [
+          {
+            "at": 15,
+            "verb": "Check",
+            "text": "ECG"
+          },
+          {
+            "at": 40,
+            "verb": "Note",
+            "text": "INR 3.8 · on warfarin · bleeding risk"
+          }
+        ],
+        "plans": [
+          "Stop ibuprofen",
+          "Paracetamol if needed"
+        ],
+        "ms": [
+          2.5408429999999953,
+          3.9848929999999996,
+          1.7703860000000304,
+          5.068810999999982,
+          3.780494000000033,
+          4.717761000000053,
+          3.6013450000000375,
+          1.6309920000000488,
+          4.862292999999966,
+          6.228249000000005,
+          2.5331970000000297,
+          3.990773000000047,
+          0.3761470000000031
+        ],
+        "fixes": 3
+      },
+      "sameLens": true,
+      "expected": {
+        "verb": "Note",
+        "text": "INR 3.8 · on warfarin · bleeding risk",
+        "from": 36,
+        "to": 45
+      },
+      "pass": true
+    },
+    "allergy": {
+      "clean": {
+        "bullets": [
+          "Fever"
+        ],
+        "notes": [
+          {
+            "at": 18,
+            "verb": "Note",
+            "text": "Penicillin allergy · amoxicillin is a penicillin"
+          }
+        ],
+        "plans": [
+          "Stop amoxicillin"
+        ],
+        "ms": [
+          2.6473290000000134,
+          3.727493000000038,
+          1.568425999999988,
+          3.4056870000000004,
+          3.3317410000000223,
+          0.3305400000000418
+        ],
+        "fixes": 0
+      },
+      "misheard": {
+        "bullets": [
+          "Fever"
+        ],
+        "notes": [
+          {
+            "at": 18,
+            "verb": "Note",
+            "text": "Penicillin allergy · amoxicillin is a penicillin"
+          }
+        ],
+        "plans": [
+          "Stop amoxicillin"
+        ],
+        "ms": [
+          2.9007560000000012,
+          3.6812509999999747,
+          1.4455219999999827,
+          5.619264000000044,
+          3.719042999999999,
+          0.32708900000000085
+        ],
+        "fixes": 1
+      },
+      "sameLens": true,
+      "expected": {
+        "verb": "Note",
+        "text": "Penicillin allergy · amoxicillin is a penicillin",
+        "from": 15,
+        "to": 22
+      },
+      "pass": true
+    },
+    "redflag": {
+      "clean": {
+        "bullets": [
+          "Headache",
+          "Took paracetamol",
+          "Sudden, severe headache"
+        ],
+        "notes": [
+          {
+            "at": 14,
+            "verb": "Check",
+            "text": "urgent same-day review"
+          }
+        ],
+        "plans": [],
+        "ms": [
+          2.7248910000000137,
+          3.2117939999999976,
+          2.0202390000000037,
+          2.823775000000012,
+          2.738998000000038,
+          0.4510949999999525
+        ],
+        "fixes": 0
+      },
+      "misheard": {
+        "bullets": [
+          "Headache",
+          "Took paracetamol",
+          "Sudden, severe headache"
+        ],
+        "notes": [
+          {
+            "at": 14,
+            "verb": "Check",
+            "text": "urgent same-day review"
+          }
+        ],
+        "plans": [],
+        "ms": [
+          2.4221049999999877,
+          3.522101999999961,
+          4.187276999999995,
+          2.7420920000000137,
+          2.5943319999999517,
+          0.4529019999999946
+        ],
+        "fixes": 1
+      },
+      "sameLens": true,
+      "expected": {
+        "verb": "Check",
+        "text": "urgent same-day review",
+        "from": 12,
+        "to": 18
+      },
+      "pass": true
+    },
+    "missing": {
+      "clean": {
+        "bullets": [
+          "Cough · 3 weeks",
+          "Took paracetamol"
+        ],
+        "notes": [
+          {
+            "at": 24,
+            "verb": "Ask",
+            "text": "Any blood or weight loss?"
+          }
+        ],
+        "plans": [],
+        "ms": [
+          2.730863999999997,
+          2.2696900000000255,
+          1.9774229999999875,
+          0.30477100000001656,
+          2.613243999999952,
+          2.0372500000000286,
+          0.30547999999998865
+        ],
+        "fixes": 0
+      },
+      "misheard": {
+        "bullets": [
+          "Cough · 3 weeks",
+          "Took paracetamol"
+        ],
+        "notes": [
+          {
+            "at": 24,
+            "verb": "Ask",
+            "text": "Any blood or weight loss?"
+          }
+        ],
+        "plans": [],
+        "ms": [
+          2.412907999999959,
+          2.4246159999999577,
+          4.099964,
+          0.6771640000000048,
+          2.5990940000000364,
+          1.9668930000000273,
+          0.32587599999999384
+        ],
+        "fixes": 1
+      },
+      "sameLens": true,
+      "expected": {
+        "verb": "Ask",
+        "text": "Any blood or weight loss?",
+        "from": 21,
+        "to": 28
+      },
+      "pass": true
+    },
+    "control": {
+      "clean": {
+        "bullets": [
+          "Took paracetamol last night",
+          "Worse when walking"
+        ],
+        "notes": [],
+        "plans": [],
+        "ms": [
+          2.724242000000004,
+          2.480323999999996,
+          2.8759809999999675,
+          1.6932009999999877,
+          3.1676420000000007,
+          2.1576720000000478,
+          0.4278349999999591
+        ],
+        "fixes": 0
+      },
+      "misheard": {
+        "bullets": [
+          "Took paracetamol last night",
+          "Worse when walking"
+        ],
+        "notes": [],
+        "plans": [],
+        "ms": [
+          2.267721999999992,
+          2.3548729999999978,
+          5.290099999999995,
+          1.6651989999999728,
+          2.5652619999999615,
+          2.51011299999999,
+          0.5523220000000038
+        ],
+        "fixes": 1
+      },
+      "sameLens": true,
+      "pass": true
+    }
+  },
+  "adversarialLanguage": {
+    "passed": 17,
+    "total": 17,
+    "results": [
+      {
+        "label": "doctor question is not use",
+        "pass": true,
+        "actual": "none"
+      },
+      {
+        "label": "stopped medicine is not current use",
+        "pass": true,
+        "actual": "none"
+      },
+      {
+        "label": "past medicine is not current use",
+        "pass": true,
+        "actual": "none"
+      },
+      {
+        "label": "avoidance is not current use",
+        "pass": true,
+        "actual": "none"
+      },
+      {
+        "label": "natural yes/sometimes answer confirms the doctor question medicine",
+        "pass": true,
+        "actual": "Note: INR 3.8 · on warfarin · bleeding risk"
+      },
+      {
+        "label": "contrastive current use is caught",
+        "pass": true,
+        "actual": "Note: INR 3.8 · on warfarin · bleeding risk"
+      },
+      {
+        "label": "repeated positive mention is caught",
+        "pass": true,
+        "actual": "Note: INR 3.8 · on warfarin · bleeding risk"
+      },
+      {
+        "label": "rejected prescribing alternative is not exposure",
+        "pass": true,
+        "actual": "none"
+      },
+      {
+        "label": "prescribed interacting medicine is exposure",
+        "pass": true,
+        "actual": "Note: INR 3.8 · on warfarin · bleeding risk"
+      },
+      {
+        "label": "spoken allergy alias warns without a record allergy",
+        "pass": true,
+        "actual": "Note: Penicillin allergy · amoxicillin is a penicillin"
+      },
+      {
+        "label": "denied allergy does not warn",
+        "pass": true,
+        "actual": "none"
+      },
+      {
+        "label": "spoken anticoagulant makes bleeding a red flag",
+        "pass": true,
+        "actual": "Check: blood count today"
+      },
+      {
+        "label": "plan: Don't take ibuprofen; use paracetamol instead.",
+        "pass": true,
+        "actual": [
+          "Stop ibuprofen",
+          "Start paracetamol"
+        ]
+      },
+      {
+        "label": "plan: Don't stop your warfarin; keep taking it.",
+        "pass": true,
+        "actual": [
+          "Continue warfarin"
+        ]
+      },
+      {
+        "label": "plan: Do not start aspirin while this settles.",
+        "pass": true,
+        "actual": [
+          "Avoid aspirin"
+        ]
+      },
+      {
+        "label": "plan: Don't take ibuprofen; paracetamol is safer.",
+        "pass": true,
+        "actual": [
+          "Stop ibuprofen"
+        ]
+      },
+      {
+        "label": "resolved symptom is negated",
+        "pass": true,
+        "actual": {
+          "tags": [],
+          "negated": [
+            "chest_pain"
+          ]
+        }
+      }
+    ]
+  },
+  "summary": {
+    "catches": 4,
+    "needed": 4,
+    "controlFalseAlarms": 0,
+    "sameLens": "5/5",
+    "mishearings": "7/7"
+  },
+  "engineMs": {
+    "p50": 2.65,
+    "p95": 5.62,
+    "max": 6.86
+  }
+}

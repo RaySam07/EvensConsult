@@ -109,7 +109,8 @@ export default defineConfig({
         // Publish the same inspectable artifacts that the submission archive carries.
         const evidence = resolve(dist, 'evidence')
         const proof = resolve(root, 'docs/proof')
-        const bench = resolve(root, 'eval/out/bench.json')
+        const freshBench = resolve(root, 'eval/out/bench.json')
+        const bench = existsSync(freshBench) ? freshBench : resolve(root, 'docs/proof/bench.json')
         if (existsSync(proof)) {
           cpSync(proof, resolve(evidence, 'proof'), { recursive: true })
           for (const entry of readdirSync(resolve(evidence, 'proof'), { recursive: true })) {
