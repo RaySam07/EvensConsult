@@ -121,7 +121,8 @@ function clauses(text: string): string[] {
 export function parseFollowup(rest: string): string | undefined {
   const lower = rest.toLowerCase()
   const day = DAYS.find(d => lower.includes(d))
-  const part = lower.match(/\b(morning|afternoon|evening)\b/)?.[1]
+  const spokenPart = lower.match(/\b(morning|afternoon|evening|am|pm)\b/)?.[1]
+  const part = spokenPart === 'am' ? 'morning' : spokenPart === 'pm' ? 'afternoon' : spokenPart
   const inN = lower.match(/\bin (\w+) (days?|weeks?)\b/)
   if (day) return cap(day) + (part ? ' ' + part : '')
   if (/\btomorrow\b/.test(lower)) return 'Tomorrow' + (part ? ' ' + part : '')
