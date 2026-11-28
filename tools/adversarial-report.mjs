@@ -21,6 +21,7 @@ function categoryFor(label) {
   const x = label.toLowerCase()
   if (/blood-pressure|blood pressure|pulse|temperature|oxygen saturation|respiratory rate/.test(x)) return 'Observations and corrections'
   if (/cancelled test|follow-up|review|order/.test(x)) return 'Orders and follow-up correction'
+  if (/arb plus|methotrexate plus|ssri plus|ssri with stopped|potassium-rich food/.test(x)) return 'Medication interaction safety'
   if (/allergy|allergic|reaction|rash|penicillin|sulfa|co-trimoxazole|trimethoprim|opioid|opiate|macrolide|doxycycline|tetracycline|azithromycin|nsaid|bee venom|latex/.test(x)) return 'Allergy and medication-class safety'
   if (/^plan:|dose|frequency|course duration|start plan|prescription|prescrib|stop replaces|avoid aspirin|paracetamol instead/.test(x)) return 'Treatment plans and prescribing language'
   if (/medicine|medication|use|exposure|taken|started|nonadherence|anticoagulant|positive mention/.test(x)) return 'Medication use and reconciliation'
@@ -51,6 +52,7 @@ function escapeCell(text) {
 const results = adversarial.results.map((result, index) => ({ ...result, index: index + 1, category: categoryFor(result.label) }))
 const preferredOrder = [
   'Medication use and reconciliation',
+  'Medication interaction safety',
   'Allergy and medication-class safety',
   'Treatment plans and prescribing language',
   'Symptoms, negation and attribution',

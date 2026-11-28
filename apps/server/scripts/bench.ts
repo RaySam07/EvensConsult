@@ -174,6 +174,12 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'later symptom resolution retracts red-flag symptom', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I have a sudden severe headache.' }, { speaker: 'patient', text: 'The headache went away.' }], note: false },
   { label: 'later symptom denial retracts red-flag symptom', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I have a sudden severe headache.' }, { speaker: 'patient', text: 'I have no headache.' }], note: false },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
+  { label: 'ARB plus potassium supplement warns', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take losartan every day.' }, { speaker: 'patient', text: 'I take potassium supplement every day.' }], note: true, verb: 'Note', expectedText: 'Losartan + potassium · check potassium' },
+  { label: 'potassium-rich food is not a potassium supplement', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take losartan every day.' }, { speaker: 'patient', text: 'I eat potassium rich foods.' }], note: false },
+  { label: 'methotrexate plus NSAID warns', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take methotrexate every week.' }, { speaker: 'patient', text: 'I took ibuprofen this week.' }], note: true, verb: 'Note', expectedText: 'Methotrexate + ibuprofen · avoid NSAIDs' },
+  { label: 'methotrexate plus paracetamol does not warn', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take methotrexate every week.' }, { speaker: 'patient', text: 'I took paracetamol this week.' }], note: false },
+  { label: 'SSRI plus NSAID warns about bleeding', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take sertraline every day.' }, { speaker: 'patient', text: 'I took ibuprofen this week.' }], note: true, verb: 'Note', expectedText: 'Sertraline + ibuprofen · bleeding risk' },
+  { label: 'SSRI with stopped NSAID does not warn', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take sertraline every day.' }, { speaker: 'patient', text: 'I stopped taking ibuprofen last month.' }], note: false },
 ]
 
 const planCases: { text: string; plans: string[] }[] = [
