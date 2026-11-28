@@ -254,8 +254,8 @@ export class Extractor {
     for (const d of out.drugs) {
       const name = d.names.find(n => lower.includes(n)) ?? d.id
       const avoided = new RegExp(`\\b(?:avoid|never)\\b[^.;!?]*\\b${name}\\b`).test(lower) || new RegExp(`\\b(?:don't|do not)\\s+(?:take|use)\\b[^.;!?]*\\b${name}\\b`).test(lower)
-      if (new RegExp(`\\bstop\\b[^.]*\\b${name}\\b`).test(lower) || avoided) out.plans.push(`Stop ${d.label.toLowerCase()}`)
-      else if (new RegExp(`\\b(take|use|start|try)\\b[^.]*\\b${name}\\b`).test(lower)) {
+      if (new RegExp(`\\bstop\\b[^.;!?]*\\b${name}\\b`).test(lower) || avoided) out.plans.push(`Stop ${d.label.toLowerCase()}`)
+      else if (new RegExp(`\\b(take|use|start|try)\\b[^.;!?]*\\b${name}\\b`).test(lower)) {
         out.plans.push(/\bif (you need|needed|required)\b/.test(lower) ? `${d.label} if needed` : `Start ${d.label.toLowerCase()}`)
       }
     }

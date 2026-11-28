@@ -44,6 +44,8 @@ describe('extractor', () => {
     expect(a.plans).toEqual(['Stop ibuprofen', 'Paracetamol if needed'])
     const negated = e.run("Don't take ibuprofen; use paracetamol instead.", 'doctor')
     expect(negated.plans).toEqual(['Stop ibuprofen', 'Start paracetamol'])
+    const noLeak = e.run("Don't take ibuprofen; paracetamol is safer.", 'doctor')
+    expect(noLeak.plans).toEqual(['Stop ibuprofen'])
     const b = e.run("Your blood pressure is 138 over 86. I'd like an ECG today.", 'doctor')
     expect(b.obs).toEqual(['BP 138/86'])
     expect(b.orders).toEqual(['ECG'])
