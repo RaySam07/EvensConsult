@@ -50,7 +50,7 @@ const slides = [
   ['metrics.svg', {
     kicker: 'MEASURED ENGINEERING PROOF',
     title: '4/4 catches. 0 control false alarms.',
-    lines: ['91/91 automated tests · 16/16 planted mishearings fixed', '34/34 ordinary sentences untouched · 5/5 browser/server matches', '178/178 adversarial clinical language checks', '25/25 Claude writer guard cases · zero-network proof', '37/37 OAuth sandbox · 12/12 SMTP fallback · fresh-clone smoke'],
+    lines: ['128/128 automated tests · 16/16 planted mishearings fixed', '34/34 ordinary sentences untouched · 5/5 browser/server matches', '178/178 adversarial clinical language checks', '25/25 Claude writer guard cases · zero-network proof', '37/37 OAuth sandbox · 12/12 SMTP fallback · fresh-clone smoke'],
     foot: 'Scripted invented validation cases — not clinical validation',
   }],
   ['safety.svg', {

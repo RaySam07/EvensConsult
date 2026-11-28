@@ -58,7 +58,7 @@ These are reproducible repository checks, not marketing estimates:
 
 | Check | Current result |
 |---|---:|
-| Vitest suite | **91/91 passing** across 6 files |
+| Vitest suite | **128/128 passing** across 6 files |
 | Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **178/178** adversarial medication/allergy/red-flag language checks |
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
