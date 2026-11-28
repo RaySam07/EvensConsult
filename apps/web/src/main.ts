@@ -243,6 +243,7 @@ function controls(): Btn[] {
         return [
           { label: 'Patient agrees', primary: true, act: g({ type: 'consent', ok: true }) },
           { label: 'Not today', act: g({ type: 'consent', ok: false }) },
+          ...(state.consent === 'needed' ? [{ label: 'Patient agreed (verbal)', act: async () => { await ensureMic(); send({ type: 'menu', action: 'verbal-consent' }) } }] : []),
           sample,
         ]
       }

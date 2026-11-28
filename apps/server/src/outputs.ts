@@ -45,5 +45,6 @@ export function buildOutputs(s: Session): VisitOutputs {
     followup: s.followup && s.closeWanted('followup') ? { title: `Follow-up · ${p.name}`, when: s.followup } : undefined,
     letter: s.closeWanted('letter') ? { language: letterLanguage(), to: p.email, subject: "Summary of today's visit", body: letterLines.join('\n') } : undefined,
     orders: s.closeWanted('orders') ? s.orders.map(o => `${o} for ${p.name}`) : [],
+    ...(s.consentRecord ? { consent: { ...s.consentRecord } } : {}),
   }
 }

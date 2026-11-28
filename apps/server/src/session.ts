@@ -155,6 +155,8 @@ export class Session {
   private deliveryRun = 0
   private closeWriteRun = 0
   private consentOk?: boolean
+  /** How and when consent was explicitly given during this visit; written onto the note. */
+  consentRecord?: { method: 'phone' | 'verbal'; at: string }
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
@@ -194,6 +196,7 @@ export class Session {
     this.closeOmissions.clear()
     this.closeFollowup = undefined
     this.consentOk = undefined
+    this.consentRecord = undefined
     this.closeAddedOrders.clear()
     this.activeSinks = undefined
     this.delivering = undefined
@@ -258,10 +261,21 @@ export class Session {
     return ((end - this.startedAt - this.pausedTotal) / 1000) * this.speed
   }
 
-  consent(ok: boolean) {
+  consent(ok: boolean, method?: 'phone' | 'verbal') {
     this.consentOk = ok
-    this.audit({ type: 'consent', ok })
+    this.consentRecord = ok ? { method: method ?? 'phone', at: new Date().toISOString() } : undefined
+    this.audit(method === 'verbal' ? { type: 'consent', ok, detail: 'verbal, doctor-confirmed' } : { type: 'consent', ok })
     this.push()
+  }
+
+  /**
+   * The patient agreed out loud and the doctor confirms it from the glasses. Only while consent is
+   * still needed on the brief: a phone "no" stays the patient's to reverse, and replay needs none.
+   */
+  private verbalConsent() {
+    if (this.screen !== 'brief' || !this.opts.requireConsent || this.consentOk !== undefined) return
+    this.consent(true, 'verbal')
+    this.start()
   }
 
   start() {
@@ -642,6 +656,7 @@ export class Session {
     else if (a === 'pause') this.screen === 'paused' ? this.resume() : this.pause()
     else if (a === 'end') this.toClose()
     else if (a === 'strike') this.strike()
+    else if (a === 'verbal-consent') this.verbalConsent()
   }
 
   private handle() {

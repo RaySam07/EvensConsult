@@ -14,6 +14,7 @@ const MENU: Record<number, MenuAction> = {
   [MENU_IDS.end]: 'end',
   [MENU_IDS.start]: 'start',
   [MENU_IDS.strike]: 'strike',
+  [MENU_IDS.verbalConsent]: 'verbal-consent',
 }
 
 let link: Link | undefined

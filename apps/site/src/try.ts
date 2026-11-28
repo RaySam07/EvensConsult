@@ -426,6 +426,7 @@ menuBox.addEventListener('click', event => {
   else if (id === MENU_IDS.pause) session.menu('pause')
   else if (id === MENU_IDS.end) session.menu('end')
   else if (id === MENU_IDS.strike) session.menu('strike')
+  else if (id === MENU_IDS.verbalConsent) session.menu('verbal-consent')
 })
 
 document.querySelectorAll<HTMLButtonElement>('[data-gesture]').forEach(button => {
