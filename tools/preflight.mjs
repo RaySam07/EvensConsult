@@ -3,8 +3,9 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const env = { ...process.env }
 for (const file of [resolve(root, '.env'), resolve(root, 'apps/server/.env')]) {
   if (!existsSync(file)) continue

@@ -3,8 +3,9 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const file = process.env.CONSULT_AUDIT_FILE ?? resolve(root, '.local/audit.jsonl')
 if (!existsSync(file)) {
   console.log(`No audit log at ${file}. Zero-key replay with MEMORY=off intentionally does not write one.`)

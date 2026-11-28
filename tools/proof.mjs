@@ -3,8 +3,9 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const proofDir = resolve(root, 'docs/proof')
 const serverPort = Number(process.env.PROOF_SERVER_PORT ?? 8791)
 const automationPort = Number(process.env.PROOF_AUTOMATION_PORT ?? 9898)

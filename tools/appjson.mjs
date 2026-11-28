@@ -2,8 +2,9 @@
 // Default stays localhost; no deployed URL or token is committed.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const file = resolve(root, 'apps/glasses/app.json')
 const app = JSON.parse(readFileSync(file, 'utf8'))
 const server = process.env.VITE_SERVER_URL || 'http://localhost:8787'

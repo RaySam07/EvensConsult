@@ -5,8 +5,9 @@ import net from 'node:net'
 import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const outDir = resolve(root, 'docs/proof/smtp-fallback-sandbox')
 const serverPort = Number(process.env.SMTP_SANDBOX_SERVER_PORT ?? 8793)
 const speed = Number(process.env.SANDBOX_SPEED ?? 20)

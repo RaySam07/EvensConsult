@@ -4,8 +4,9 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const tryVideo = join(root, 'docs/media/even-consult-try-demo.mp4')
 const simulatorGif = join(root, 'docs/proof/menon.gif')
 const output = join(root, 'docs/media/even-consult-submission-cut.mp4')

@@ -4,8 +4,9 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const out = resolve(root, 'dist/EvensConsult-local-main.bundle')
 const pattern = 'sk-ant-api03-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}|ya29\\.[0-9A-Za-z_-]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|xox[baprs]-[0-9A-Za-z-]{20,}'
 const excludes = ['*.png', '*.jpg', '*.jpeg', '*.gif', '*.mp4', '*.woff', '*.woff2', '*.ehpk', '*.zip'].flatMap(x => [':(exclude)' + x])

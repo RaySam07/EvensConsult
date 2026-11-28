@@ -7,8 +7,9 @@ import { spawn } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const outDir = resolve(root, 'docs/proof/integration-sandbox')
 const serverPort = Number(process.env.SANDBOX_SERVER_PORT ?? 8792)
 const speed = Number(process.env.SANDBOX_SPEED ?? 20)

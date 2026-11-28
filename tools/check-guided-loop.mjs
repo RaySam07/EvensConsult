@@ -5,8 +5,9 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const outFile = join(root, 'docs/proof/guided-loop.json')
 const screenshotFile = join(root, 'docs/proof/guided-loop-sent.png')
 const demoUrl = process.env.TRY_URL ?? 'http://127.0.0.1:5176/try?guided=1'

@@ -3,8 +3,9 @@
 // The report never hides failures: every case row is carried over from bench.json.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const freshBench = resolve(root, 'eval/out/bench.json')
 const portableBench = resolve(root, 'docs/proof/bench.json')
 const benchPath = existsSync(freshBench) ? freshBench : portableBench

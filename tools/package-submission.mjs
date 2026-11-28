@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const outDir = join(root, 'dist')
 const zipPath = join(outDir, 'EvenConsult-hackathon-submission.zip')
 const ehpk = join(root, 'apps/glasses/out.ehpk')
@@ -26,7 +27,8 @@ try {
   const commit = run('git', ['rev-parse', 'HEAD']).trim()
   const branch = run('git', ['branch', '--show-current']).trim()
   run('git', ['archive', '-o', archive, 'HEAD'])
-  run('tar', ['-xf', archive, '-C', tree])
+  const posix = p => (process.platform === 'win32' ? p.replaceAll('\\', '/') : p)
+  run('tar', [...(process.platform === 'win32' ? ['--force-local'] : []), '-xf', posix(archive), '-C', posix(tree)])
   mkdirSync(join(tree, 'apps/glasses'), { recursive: true })
   copyFileSync(ehpk, join(tree, 'apps/glasses/out.ehpk'))
   const manifest = [
@@ -47,8 +49,17 @@ try {
   ].join('\n')
   writeFileSync(join(tree, 'SUBMISSION_MANIFEST.txt'), manifest)
   rmSync(zipPath, { force: true })
-  run('zip', ['-qr', zipPath, '.'], tree)
-  const listing = run('unzip', ['-Z1', zipPath])
+  if (process.platform === 'win32') {
+    // No zip/unzip on default Windows; system bsdtar writes zip from the .zip extension.
+    const bsd = 'C:\\Windows\\System32\\tar.exe'
+    run(bsd, ['-acf', zipPath, '.'], tree)
+    const listing = run(bsd, ['-tf', zipPath])
+    var listingText = listing
+  } else {
+    run('zip', ['-qr', zipPath, '.'], tree)
+    var listingText = run('unzip', ['-Z1', zipPath])
+  }
+  const listing = listingText
   const forbidden = listing.split('\n').filter(line => /^(?:\.git|node_modules|\.env(?!\.example)|\.local)(?:\/|$)/.test(line))
   if (forbidden.length) throw new Error(`Forbidden archive entries:\n${forbidden.join('\n')}`)
   const bytes = readFileSync(zipPath)
