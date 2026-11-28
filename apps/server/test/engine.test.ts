@@ -465,6 +465,31 @@ describe('safety rules', () => {
     macrolideSafe.hear('doctor', "I'll prescribe trimethoprim.", 8)
     expect(macrolideSafe.state().suggestion?.verb).not.toBe('Note')
 
+    const doxycyclinePlan = visit()
+    doxycyclinePlan.hear('doctor', "I'll prescribe doxycycline twice daily for seven days.", 8)
+    expect(doxycyclinePlan.plans).toEqual(['Start doxycycline twice daily for seven days'])
+
+    const doxycyclineExact = visit()
+    doxycyclineExact.reset('nasser')
+    doxycyclineExact.start()
+    doxycyclineExact.hear('patient', 'I am allergic to doxycycline.', 4)
+    doxycyclineExact.hear('doctor', "I'll prescribe Vibramycin.", 8)
+    expect(doxycyclineExact.state().suggestion?.text).toBe('Doxycycline allergy · same medicine')
+
+    const tetracyclineClass = visit()
+    tetracyclineClass.reset('nasser')
+    tetracyclineClass.start()
+    tetracyclineClass.hear('patient', 'I am allergic to tetracyclines.', 4)
+    tetracyclineClass.hear('doctor', "I'll prescribe doxycycline.", 8)
+    expect(tetracyclineClass.state().suggestion?.text).toBe('Tetracycline allergy · doxycycline is a tetracycline')
+
+    const azithromycinMacrolide = visit()
+    azithromycinMacrolide.reset('nasser')
+    azithromycinMacrolide.start()
+    azithromycinMacrolide.hear('patient', 'I am allergic to macrolides.', 4)
+    azithromycinMacrolide.hear('doctor', "I'll prescribe azithromycin.", 8)
+    expect(azithromycinMacrolide.state().suggestion?.text).toBe('Macrolide allergy · azithromycin is a macrolide')
+
     const denied = visit()
     denied.reset('nasser')
     denied.start()
