@@ -282,6 +282,8 @@ describe('Claude writer guard', () => {
     const fake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.', a: 'Doctor assessment pending.', p: 'Stop ibuprofen; ECG today.' }, letterBody: 'हिंदी पत्र' }) }] })
     const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
     expect(r.detail).toBe('claude')
+    expect(r.outputs.note.soap.s).toBe('Chest tightness; took ibuprofen.')
+    expect(r.outputs.note.soap.a).toBe(o.note.soap.a)
     expect(r.outputs.letter?.body).toBe('हिंदी पत्र')
     expect(r.outputs.letter?.language).toBe('Hindi')
   })
