@@ -324,19 +324,26 @@ export class Session {
       this.facts.spokenDrugs.delete(id)
       this.provisional.delete(id)
     }
+    const allergyLabel = (key: string) => key === 'penicillin' ? 'Penicillin' : allergyClasses.find(c => c.key === key)?.label ?? drugById.get(key)?.label ?? key
     for (const allergy of x.allergies) {
+      this.facts.noKnownAllergies = undefined
+      this.removeBullet('No known allergies')
       this.facts.spokenAllergies.set(allergy, { quote: text, at })
       this.facts.deniedAllergies.delete(allergy)
       this.removeBullet(`No ${allergy} allergy`)
     }
     for (const allergy of x.negatedAllergies) {
       this.facts.spokenAllergies.delete(allergy)
-      const label = allergy === 'penicillin' ? 'Penicillin' : allergyClasses.find(c => c.key === allergy)?.label ?? drugById.get(allergy)?.label ?? allergy
-      this.removeBullet(`${label} allergy`)
+      this.removeBullet(`${allergyLabel(allergy)} allergy`)
       if (speaker === 'patient' && this.facts.record.allergies.includes(allergy)) {
         this.facts.deniedAllergies.set(allergy, { quote: text, at })
         this.addBullet(`No ${allergy} allergy`)
       }
+    }
+    if (speaker === 'patient' && x.noKnownAllergies && !x.allergies.length) {
+      for (const allergy of [...this.facts.spokenAllergies.keys()]) this.removeBullet(`${allergyLabel(allergy)} allergy`)
+      this.facts.spokenAllergies.clear()
+      this.facts.noKnownAllergies = { quote: text, at }
     }
     if (speaker === 'doctor') {
       this.facts.doctor.push({ quote: text, at })

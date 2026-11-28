@@ -415,6 +415,47 @@ describe('safety rules', () => {
     denied.hear('patient', 'I am not allergic to penicillin.', 5)
     denied.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(denied.state().suggestion?.verb).not.toBe('Note')
+
+
+    const noKnown = visit()
+    noKnown.reset('nasser')
+    noKnown.start()
+    noKnown.hear('patient', 'I have no known allergies.', 2)
+    expect(noKnown.bullets.map(b => b.text)).toContain('No known allergies')
+    noKnown.hear('doctor', "I'll prescribe ibuprofen.", 5)
+    noKnown.hear('doctor', 'Take it twice daily.', 10)
+    expect(noKnown.state().suggestion?.id).not.toBe('ask-allergies')
+
+    const genericAnswer = visit()
+    genericAnswer.reset('nasser')
+    genericAnswer.start()
+    genericAnswer.hear('doctor', 'Any allergies?', 2)
+    genericAnswer.hear('patient', 'No.', 3)
+    expect(genericAnswer.bullets.map(b => b.text)).toContain('No known allergies')
+
+    const noKnownCorrection = visit()
+    noKnownCorrection.reset('nasser')
+    noKnownCorrection.start()
+    noKnownCorrection.hear('patient', 'I am allergic to penicillin.', 2)
+    expect(noKnownCorrection.bullets.map(b => b.text)).toContain('Penicillin allergy')
+    noKnownCorrection.hear('patient', 'Sorry, I have no known allergies.', 4)
+    expect(noKnownCorrection.bullets.map(b => b.text)).not.toContain('Penicillin allergy')
+    expect(noKnownCorrection.bullets.map(b => b.text)).toContain('No known allergies')
+    noKnownCorrection.hear('doctor', "I'll prescribe amoxicillin.", 8)
+    expect(noKnownCorrection.state().suggestion?.verb).not.toBe('Note')
+
+    const noKnownPositive = visit()
+    noKnownPositive.reset('nasser')
+    noKnownPositive.start()
+    noKnownPositive.hear('patient', 'I have no known allergies.', 2)
+    noKnownPositive.hear('patient', 'Sorry, I mean I am allergic to penicillin.', 4)
+    expect(noKnownPositive.bullets.map(b => b.text)).not.toContain('No known allergies')
+    expect(noKnownPositive.bullets.map(b => b.text)).toContain('Penicillin allergy')
+
+    const noKnownConflict = visit()
+    noKnownConflict.hear('patient', 'I have no known allergies.', 2)
+    expect(noKnownConflict.state().suggestion?.id).toBe('allergy-reconcile:no-known')
+    expect(noKnownConflict.state().suggestion?.text).toBe('Confirm penicillin allergy')
   })
 
   it('stays quiet for a safe painkiller on warfarin', () => {
