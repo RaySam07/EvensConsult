@@ -1,6 +1,6 @@
 # Voiceover transcript — even-consult-submission-voiced.mp4
 
-This is the exact narration heard in the shipped 85.7-second voiced submission cut
+This is the exact narration heard in the shipped 84.8-second voiced submission cut
 (`docs/media/even-consult-submission-voiced.mp4`). It is neural TTS (edge-tts,
 `en-US-AndrewNeural`), fitted segment by segment to the captioned cut's fixed windows.
 It makes the same claims as the captions and no more. `docs/demo-script.md` remains
@@ -15,7 +15,7 @@ the script for a future longer live recording and is not what the video says.
 | 1:00–1:07 | Four of four dangers caught. Zero false alarms. Seventy-four automated tests. One hundred and seventy-eight adversarial language checks. |
 | 1:07–1:14 | Safety decisions are deterministic rules — never the language model. Claude only drafts, and every rewrite is validated before preview. |
 | 1:14–1:20 | Demo is labelled demo. The lens never claims a write that did not happen. |
-| 1:20–1:25 | Close the visit before the patient leaves. Try the real engine in your browser. |
+| 1:20–1:24 | Close the visit before the patient leaves. Try the real engine in your browser. |
 
 Every sentence is backed by a proof artifact a judge can regenerate: the warfarin/ibuprofen
 Note and the four-fields-down basis (`npm run proof`), the exact-time voice edit
