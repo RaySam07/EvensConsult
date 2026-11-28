@@ -589,8 +589,8 @@ export class Session {
     const lower = text.trim().toLowerCase()
     if (!/^(move|change|no|skip|add|cancel)\b/.test(lower)) return false
 
-    if (/^(move|change)\b/.test(lower) && /follow/.test(lower)) {
-      const when = parseFollowup(lower.replace(/^(move|change)( the)? follow[- ]?up( to)?/, ''))
+    if (/^(move|change)\b/.test(lower) && /follow|appointment|visit|\bit\b/.test(lower)) {
+      const when = parseFollowup(lower.replace(/^(move|change)(?: the)?(?: follow[- ]?up| appointment| visit| it)?(?: to)?/, ''))
       if (when) {
         this.followup = when
         this.closeFollowup = when
