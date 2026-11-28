@@ -360,9 +360,10 @@ export class Extractor {
         if (!m) continue
         const before = clause.slice(0, m.index ?? 0)
         const after = clause.slice((m.index ?? 0) + m[0].length)
-        const postNegated = /\b(gone|resolved|absent)\b/.test(after) && !/\bnot\s+(gone|resolved|absent)\b/.test(after)
+        const postNegated = /\b(?:went away|gone|resolved|absent|cleared up|settled|disappeared|not there anymore)\b/.test(after) && !/\b(?:not|hasn't|haven't|didn't|isn't)\s+(?:gone|resolved|absent|cleared up|settled|disappeared)\b/.test(after)
+        const historical = /\bused\s+to\s+(?:get|have|had)\s*$/.test(before) || /\bused\s+to\s+(?:happen|occur)\b/.test(after)
         if (thirdPartySymptom(before) || uncertainSymptom(clause)) continue
-        if (NEGATION.test(before) || postNegated) out.negated.push(tag)
+        if (NEGATION.test(before) || postNegated || historical) out.negated.push(tag)
         else pos.push(tag)
       }
       // "My breathing is fine"

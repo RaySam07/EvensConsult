@@ -111,6 +111,8 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'later follow-up correction restores review', steps: [{ speaker: 'doctor', text: 'No follow-up is needed.' }, { speaker: 'doctor', text: 'Actually, come back Tuesday morning.' }], note: false, expectedFollowup: 'Tuesday morning' },
   { label: 'later blood-pressure correction replaces earlier reading', steps: [{ speaker: 'doctor', text: 'Your blood pressure is 138 over 86.' }, { speaker: 'doctor', text: 'Sorry, blood pressure is 128 over 80.' }], note: false, expectedObs: ['BP 128/80'] },
   { label: 'explicitly historical blood pressure is not current observation', speaker: 'doctor', text: 'Your blood pressure was 152 over 94 last week.', note: false, expectedObs: [] },
+  { label: 'resolved red-flag symptom does not create a fact', patient: 'nasser', speaker: 'patient', text: 'My worst headache went away.', note: false },
+  { label: 'later symptom resolution retracts red-flag symptom', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I have a sudden severe headache.' }, { speaker: 'patient', text: 'The headache went away.' }], note: false },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 
@@ -145,8 +147,10 @@ function adversarialLanguage() {
     const plans = new Extractor().run(c.text, 'doctor').plans
     results.push({ label: `plan: ${c.text}`, pass: JSON.stringify(plans) === JSON.stringify(c.plans), actual: plans })
   }
-  const gone = new Extractor().run('The chest pain is gone now.', 'patient')
-  results.push({ label: 'resolved symptom is negated', pass: !gone.tags.includes('chest_pain') && gone.negated.includes('chest_pain'), actual: { tags: gone.tags, negated: gone.negated } })
+  for (const text of ['The chest pain is gone now.', 'My chest pain went away.', 'The chest pain is not there anymore.', 'I used to get chest pain.']) {
+    const gone = new Extractor().run(text, 'patient')
+    results.push({ label: `resolved symptom is negated: ${text}`, pass: !gone.tags.includes('chest_pain') && gone.negated.includes('chest_pain'), actual: { tags: gone.tags, negated: gone.negated } })
+  }
   return results
 }
 

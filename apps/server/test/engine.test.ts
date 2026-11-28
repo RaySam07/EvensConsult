@@ -61,9 +61,12 @@ describe('extractor', () => {
     expect(x.negated).toContain('radiation_arm_jaw')
     expect(x.tags).not.toContain('chest_pain')
     expect(x.bullets).toContain('No spread to arm or jaw')
-    const gone = new Extractor().run('The chest pain is gone now.', 'patient')
-    expect(gone.tags).not.toContain('chest_pain')
-    expect(gone.negated).toContain('chest_pain')
+    for (const text of ['The chest pain is gone now.', 'My chest pain went away.', 'The chest pain is not there anymore.', 'I used to get chest pain.']) {
+      const gone = new Extractor().run(text, 'patient')
+      expect(gone.tags, text).not.toContain('chest_pain')
+      expect(gone.negated, text).toContain('chest_pain')
+    }
+    expect(new Extractor().run("My chest pain hasn't gone.", 'patient').tags).toContain('chest_pain')
   })
 
   it('pulls plans, orders, blood pressure and follow-up from the doctor', () => {
@@ -526,6 +529,11 @@ describe('the lens keeps up', () => {
     recordConflict.hear('patient', 'Yes.', 7)
     expect(recordConflict.state().suggestion).toBeUndefined()
     expect(recordConflict.bullets.map(b => b.text)).not.toContain('Not taking warfarin')
+    const resolvedSymptom = visit()
+    resolvedSymptom.hear('patient', 'I have chest pain.', 4)
+    expect(resolvedSymptom.bullets.some(b => b.text.startsWith('Chest pain'))).toBe(true)
+    resolvedSymptom.hear('patient', 'The chest pain went away.', 6)
+    expect(resolvedSymptom.bullets.some(b => b.text.startsWith('Chest pain'))).toBe(false)
     const revisedBp = visit()
     revisedBp.hear('doctor', 'Your blood pressure is 138 over 86.', 4)
     expect(revisedBp.obs).toEqual(['BP 138/86'])
