@@ -267,12 +267,22 @@ export function resolveFollowup(when: string, now = new Date(), tz = 'Asia/Dubai
     }
   }
   const target = addDays(base.y, base.m, base.d, offset)
-  const hour = lower.includes('afternoon') ? 14 : lower.includes('evening') ? 18 : 9
+  const exact12 = lower.match(/\b(\d{1,2}):([0-5]\d)\s*(am|pm)\b/)
+  const exact24 = exact12 ? undefined : lower.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/)
+  let hour = lower.includes('afternoon') ? 14 : lower.includes('evening') ? 18 : 9
+  let minute = 0
+  if (exact12) {
+    hour = Number(exact12[1]) % 12 + (exact12[3] === 'pm' ? 12 : 0)
+    minute = Number(exact12[2])
+  } else if (exact24) {
+    hour = Number(exact24[1])
+    minute = Number(exact24[2])
+  }
   const pad = (n: number) => String(n).padStart(2, '0')
   const date = `${target.y}-${pad(target.m)}-${pad(target.d)}`
   return {
-    start: { dateTime: `${date}T${pad(hour)}:00:00`, timeZone: tz },
-    end: { dateTime: `${date}T${pad(hour + 1)}:00:00`, timeZone: tz },
+    start: { dateTime: `${date}T${pad(hour)}:${pad(minute)}:00`, timeZone: tz },
+    end: { dateTime: `${date}T${pad(hour + 1)}:${pad(minute)}:00`, timeZone: tz },
   }
 }
 
