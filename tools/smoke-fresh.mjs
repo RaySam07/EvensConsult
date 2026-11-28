@@ -14,7 +14,13 @@ const repo = join(tmp, 'repo')
 let server
 
 function run(cmd, args, cwd = root) {
-  const r = spawnSync(cmd, args, { cwd, stdio: 'inherit', shell: process.platform === 'win32' })
+  // Real executables (git.exe) spawn directly; .cmd shims need a shell on Windows,
+  // but shell+array concatenates unescaped (DEP0190) — build a quoted string instead.
+  const needsShell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(cmd)
+  const quote = a => (/[\s"]/.test(a) ? '"' + a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1') + '"' : a)
+  const r = needsShell
+    ? spawnSync([cmd, ...args].map(quote).join(' '), { cwd, stdio: 'inherit', shell: true })
+    : spawnSync(cmd, args, { cwd, stdio: 'inherit' })
   if (r.status) throw new Error(`${cmd} ${args.join(' ')} failed (${r.status})`)
 }
 

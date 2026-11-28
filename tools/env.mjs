@@ -20,5 +20,13 @@ for (const kv of args.slice(0, cut)) {
   if (i > 0) env[kv.slice(0, i)] = kv.slice(i + 1)
 }
 const [cmd, ...rest] = args.slice(cut + 1)
-const child = spawn(cmd, rest, { cwd, env, stdio: 'inherit', shell: process.platform === 'win32' })
+// Real executables (node.exe, anything with a path/extension) spawn directly with
+// an args array — no shell, no DEP0190. Bare npm/npx resolve to .cmd shims on
+// Windows, which Node refuses to spawn without a shell; for those we build one
+// properly quoted command string instead of relying on shell+array concatenation.
+const needsShell = process.platform === 'win32' && !/[\\/]/.test(cmd) && !/\.(exe|com)$/i.test(cmd)
+const quote = a => (/[\s"]/.test(a) ? '"' + a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1') + '"' : a)
+const child = needsShell
+  ? spawn([cmd, ...rest].map(quote).join(' '), { cwd, env, stdio: 'inherit', shell: true })
+  : spawn(cmd, rest, { cwd, env, stdio: 'inherit' })
 child.on('exit', code => process.exit(code ?? 1))
