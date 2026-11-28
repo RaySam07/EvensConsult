@@ -454,7 +454,7 @@ async function main() {
     ['Audit hash chain valid', auditValidation.ok === true],
     ['Audit records consent decisions', auditEntries.some(e => e.type === 'consent' && e.ok === false) && auditEntries.some(e => e.type === 'consent' && e.ok === true)],
     ['Audit records pre-approval Claude preview', auditEntries.some(e => e.type === 'close-preview' && e.writer === 'claude')],
-    ['Audit records approval retry and delivery outcomes', auditEntries.some(e => e.type === 'approve' && e.writer === 'claude') && auditEntries.some(e => e.type === 'retry') && auditEntries.some(e => e.type === 'delivery' && e.status === 'failed') && auditEntries.some(e => e.type === 'delivery' && e.status === 'sent')],
+    ['Audit records approval retry and delivery outcomes without provider error details', auditEntries.some(e => e.type === 'approve' && e.writer === 'claude') && auditEntries.some(e => e.type === 'retry') && auditEntries.some(e => e.type === 'delivery' && e.status === 'failed') && auditEntries.some(e => e.type === 'delivery' && e.status === 'sent') && auditEntries.filter(e => e.type === 'delivery' && e.status === 'failed').every(e => e.detail === 'provider error detail withheld') && !auditEntries.some(e => typeof e.detail === 'string' && e.detail.includes('http'))],
   ]
   for (const [label, ok] of expectations) if (!ok) failures.push(`missing expectation: ${label}`)
 
