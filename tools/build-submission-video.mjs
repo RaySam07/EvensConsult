@@ -49,13 +49,13 @@ const slides = [
   ['metrics.svg', {
     kicker: 'MEASURED ENGINEERING PROOF',
     title: '4/4 catches. 0 control false alarms.',
-    lines: ['74/74 automated tests · 16/16 planted mishearings fixed', '34/34 ordinary sentences untouched · 5/5 browser/server matches', '172/172 adversarial clinical language checks', '36/36 OAuth sandbox · 12/12 SMTP fallback · fresh-clone smoke'],
+    lines: ['74/74 automated tests · 16/16 planted mishearings fixed', '34/34 ordinary sentences untouched · 5/5 browser/server matches', '172/172 adversarial clinical language checks', '25/25 Claude writer guard cases · zero-network proof', '36/36 OAuth sandbox · 12/12 SMTP fallback · fresh-clone smoke'],
     foot: 'Scripted invented validation cases — not clinical validation',
   }],
   ['safety.svg', {
     kicker: 'WHY IT CAN BE TRUSTED',
     title: 'The doctor remains in control.',
-    lines: ['Claude drafts only when configured; it never decides safety.', 'Assessment and plan instructions stay doctor-controlled.', 'No delivery write leaves before final approval.', 'Partial delivery failure stays visible and retryable.'],
+    lines: ['Claude drafts only when configured; it never decides safety.', 'Assessment and plan instructions stay doctor-controlled.', '25/25 local guard cases reject unsafe rewrites before preview.', 'No delivery write leaves before final approval.', 'Partial delivery failure stays visible and retryable.'],
     foot: 'Every repository patient, transcript and record is invented',
   }],
   ['honesty.svg', {

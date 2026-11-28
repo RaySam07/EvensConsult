@@ -145,6 +145,7 @@ if (existsSync(file('docs/proof/writer-validation.json'))) {
     && writerFailRows === 0
     && writerReport.includes(`| Writer-validation cases | ${writer.passed}/${writer.total} passing |`)
     && evidencePage.includes(`<div class="metric">${writer.passed}/${writer.total}</div>`)
+    && readFileSync(file('tools/build-submission-video.mjs'), 'utf8').includes(`${writer.passed}/${writer.total} Claude writer guard cases`)
   if (writerOk) pass(`writer-validation evidence is current and complete across ${writer.total} cases`)
   else fail('writer-validation evidence is missing, stale, incomplete or has a failing case')
 } else fail('writer-validation evidence JSON is missing; run npm run evidence:writer')
