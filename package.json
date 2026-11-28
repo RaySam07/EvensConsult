@@ -23,7 +23,7 @@
     "proof": "node tools/proof.mjs",
     "smoke": "node tools/smoke-fresh.mjs",
     "verify": "npm test && npm run build && npm run bench && npm run integration:sandbox && npm run smoke",
-    "verify:all": "npm run verify && npm run proof && npm run pack",
+    "verify:all": "npm run verify && npm run demo:check && npm run proof && npm run pack",
     "video": "node tools/capture-try-video.mjs",
     "submission": "node tools/package-submission.mjs",
     "video:submission": "node tools/build-submission-video.mjs",
