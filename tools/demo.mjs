@@ -2,8 +2,9 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const serverPort = Number(process.env.PORT ?? 8787)
 const automationPort = Number(process.env.AUTOMATION_PORT ?? 9898)
@@ -18,7 +19,7 @@ function ensureSetup() {
 }
 
 function start(cmd, args, opts = {}) {
-  const child = spawn(cmd, args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32', detached: process.platform !== 'win32', ...opts })
+  const child = spawn(cmd, args, { cwd: root, stdio: 'inherit', detached: process.platform !== 'win32', ...opts })
   children.push(child)
   child.on('exit', code => {
     if (!stopping) console.log(`${cmd} exited (${code ?? 0}); stopping demo`)
@@ -61,7 +62,7 @@ async function waitHttp(url, timeoutMs = 20000) {
 function simulatorCommand() {
   const bin = resolve(root, 'apps/glasses/node_modules/.bin/evenhub-simulator')
   const args = ['http://127.0.0.1:5173', '--automation-port', String(automationPort), '--no-aid']
-  if (process.platform === 'win32') return { cmd: `${bin}.cmd`, args }
+  if (process.platform === 'win32') return { cmd: process.execPath, args: [resolve(root, 'apps/glasses/node_modules/@evenrealities/evenhub-simulator/bin/index.js'), ...args] }
   if (process.platform === 'linux' && existsSync('/usr/bin/xvfb-run') && !process.env.DISPLAY) return { cmd: '/usr/bin/xvfb-run', args: ['-a', bin, ...args] }
   return { cmd: bin, args }
 }
@@ -69,7 +70,7 @@ function simulatorCommand() {
 ensureSetup()
 start(process.execPath, ['tools/env.mjs', '--cwd', 'apps/server', 'STT=off', `PORT=${serverPort}`, '--', 'node', '--import', 'tsx', 'src/index.ts'])
 await waitHttp(`http://127.0.0.1:${serverPort}/health`)
-start(npm, ['run', 'dev', '--', '--host', '127.0.0.1'], { cwd: resolve(root, 'apps/glasses') })
+start(process.execPath, [resolve(root, 'apps/glasses/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1'], { cwd: resolve(root, 'apps/glasses') })
 await waitHttp('http://127.0.0.1:5173')
 const sim = simulatorCommand()
 start(sim.cmd, sim.args)
