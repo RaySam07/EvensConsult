@@ -7,10 +7,15 @@
       "above": 3.0,
       "recordClass": "anticoagulant",
       "spokenClass": "nsaid",
-      "risk": "INR above 3.0 while anticoagulated",
+      "risk": "INR >3.0 on anticoagulant",
       "say": "bleeding risk",
       "source": "Warfarin label, INR monitoring",
-      "resolve": ["stop", "paracetamol", "instead", "avoid"]
+      "resolve": [
+        "stop",
+        "paracetamol",
+        "instead",
+        "avoid"
+      ]
     }
   ]
 }
