@@ -5,6 +5,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Lexicon, recalibrate } from '../src/engine/recalibrate'
+import { Extractor } from '../src/engine/extract'
 import { loadVisit, repoRoot } from '../src/engine/rules'
 import { Session } from '../src/session'
 
@@ -70,6 +71,43 @@ const scenarios: Scenario[] = [
   { name: 'control', misheard: 'control-misheard', fixes: 1 },
 ]
 
+
+const interactionCases: { label: string; speaker: 'doctor' | 'patient'; text: string; note: boolean }[] = [
+  { label: 'doctor question is not use', speaker: 'doctor', text: 'Are you taking ibuprofen?', note: false },
+  { label: 'stopped medicine is not current use', speaker: 'patient', text: 'I stopped taking ibuprofen last month.', note: false },
+  { label: 'past medicine is not current use', speaker: 'patient', text: 'I used to take ibuprofen years ago.', note: false },
+  { label: 'avoidance is not current use', speaker: 'patient', text: 'I was told to avoid ibuprofen.', note: false },
+  { label: 'positive use is caught', speaker: 'patient', text: 'I took ibuprofen this week.', note: true },
+  { label: 'contrastive current use is caught', speaker: 'patient', text: 'I stopped taking ibuprofen last month, but I took some today.', note: true },
+  { label: 'repeated positive mention is caught', speaker: 'patient', text: 'I stopped taking ibuprofen last month. Later I took ibuprofen today.', note: true },
+]
+
+const planCases: { text: string; plans: string[] }[] = [
+  { text: "Don't take ibuprofen; use paracetamol instead.", plans: ['Stop ibuprofen', 'Start paracetamol'] },
+  { text: "Don't stop your warfarin; keep taking it.", plans: ['Continue warfarin'] },
+  { text: 'Do not start aspirin while this settles.', plans: ['Avoid aspirin'] },
+  { text: "Don't take ibuprofen; paracetamol is safer.", plans: ['Stop ibuprofen'] },
+]
+
+function adversarialLanguage() {
+  const results: { label: string; pass: boolean; actual: unknown }[] = []
+  for (const c of interactionCases) {
+    const session = new Session()
+    session.start()
+    session.hear(c.speaker, c.text, 5)
+    const note = session.state().suggestion?.verb === 'Note'
+    results.push({ label: c.label, pass: note === c.note, actual: session.state().suggestion?.text ?? 'none' })
+    session.reset()
+  }
+  for (const c of planCases) {
+    const plans = new Extractor().run(c.text, 'doctor').plans
+    results.push({ label: `plan: ${c.text}`, pass: JSON.stringify(plans) === JSON.stringify(c.plans), actual: plans })
+  }
+  const gone = new Extractor().run('The chest pain is gone now.', 'patient')
+  results.push({ label: 'resolved symptom is negated', pass: !gone.tags.includes('chest_pain') && gone.negated.includes('chest_pain'), actual: { tags: gone.tags, negated: gone.negated } })
+  return results
+}
+
 function run(name: string) {
   const v = loadVisit(name)
   const s = new Session()
@@ -128,6 +166,9 @@ for (const sc of scenarios) {
   details[sc.name] = { clean: a, misheard: b, sameLens: same, expected: sc.expect, pass }
 }
 
+const adversarial = adversarialLanguage()
+const adversarialPassed = adversarial.filter(x => x.pass).length
+
 allMs.sort((x, y) => x - y)
 const p50 = allMs[Math.floor(allMs.length * 0.5)]
 const p95 = allMs[Math.floor(allMs.length * 0.95)]
@@ -136,6 +177,7 @@ const result = {
   date: new Date().toISOString(),
   recalibration: { planted: planted.length, fixed, untouched, clean: clean.length, misses, falses },
   scenarios: details,
+  adversarialLanguage: { passed: adversarialPassed, total: adversarial.length, results: adversarial },
   summary: { catches, needed: 4, controlFalseAlarms: (details.control as { clean: { notes: unknown[] } }).clean.notes.length, sameLens: `${sameLensCount}/${scenarios.length}`, mishearings: `${misheardFixed}/${misheardTotal}` },
   engineMs: { p50: +p50.toFixed(2), p95: +p95.toFixed(2), max: +allMs.at(-1)!.toFixed(2) },
 }
@@ -148,5 +190,6 @@ if (falses.length) console.log('  false fixes:', falses)
 console.log('scenario   catch            window     same lens   misheard  result')
 console.log(rows.join('\n'))
 console.log(`summary      catches ${catches}/4 · control false alarms ${result.summary.controlFalseAlarms} · mishearings fixed ${misheardFixed}/${misheardTotal} · same lens ${sameLensCount}/${scenarios.length}`)
+console.log(`adversarial  medication-use, plan-negation and resolved-symptom language ${adversarialPassed}/${adversarial.length}`)
 console.log(`engine time  p50 ${p50.toFixed(2)} ms · p95 ${p95.toFixed(2)} ms per sentence (recalibrate + extract + rules)`)
-if (failures || fixed !== planted.length || untouched !== clean.length) process.exitCode = 1
+if (failures || fixed !== planted.length || untouched !== clean.length || adversarialPassed !== adversarial.length) process.exitCode = 1
