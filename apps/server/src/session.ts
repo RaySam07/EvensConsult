@@ -347,7 +347,8 @@ export class Session {
       for (const order of x.cancelledOrders) this.orders = this.orders.filter(o => o !== order)
       this.orders.push(...x.orders.filter(o => !this.orders.includes(o)))
       for (const o of x.obs.filter(o => !this.obs.includes(o))) {
-        if (o.startsWith('BP ')) this.obs = this.obs.filter(existing => !existing.startsWith('BP '))
+        const kind = o.match(/^(BP|Pulse|Temp|SpO2|RR)\b/)?.[1]
+        if (kind) this.obs = this.obs.filter(existing => !existing.startsWith(`${kind} `))
         this.obs.push(o)
         // memory on the lens: today's reading next to the last one on file
         const before = o.startsWith('BP ') ? this.services.memory.lastBp(this.patient.id) : undefined

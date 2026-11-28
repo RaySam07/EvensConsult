@@ -522,6 +522,24 @@ export class Extractor {
     const undatedBp = bpMentions.filter(m => !/\b(?:was|were|last|previous|previously|before|ago)\b/.test(bpContext(m)))
     const bp = currentBp.at(-1) ?? undatedBp.at(-1)
     if (bp && /\b(?:blood pressure|bp)\b/.test(lower)) out.obs.push(`BP ${bp[1]}/${bp[2]}`)
+
+    const vitalValue = (mentions: RegExpMatchArray[]) => {
+      const context = (m: RegExpMatchArray) => lower.slice(Math.max(0, (m.index ?? 0) - 32), (m.index ?? 0) + m[0].length + 32)
+      const current = mentions.filter(m => /\b(?:today|now|currently)\b/.test(context(m)))
+      const undated = mentions.filter(m => !/\b(?:was|were|last|previous|previously|before|ago)\b/.test(context(m)))
+      return current.at(-1) ?? undated.at(-1)
+    }
+    const pulse = vitalValue([...lower.matchAll(/\b(?:pulse|heart rate)\s*(?:is|of|:)?\s*(\d{2,3})\s*(?:beats\s+per\s+minute|bpm)?\b/g)])
+    if (pulse) out.obs.push(`Pulse ${pulse[1]}`)
+    const temperature = vitalValue([...lower.matchAll(/\b(?:temperature|temp)\s*(?:is|of|:)?\s*(\d{2,3}(?:\.\d)?)\s*(degrees\s*)?(celsius|centigrade|fahrenheit|c|f)?\b/g)])
+    if (temperature) {
+      const unit = /^(celsius|centigrade|c)$/.test(temperature[3] ?? '') ? '°C' : /^(fahrenheit|f)$/.test(temperature[3] ?? '') ? '°F' : ''
+      out.obs.push(`Temp ${temperature[1]}${unit}`)
+    }
+    const oxygen = vitalValue([...lower.matchAll(/\b(?:oxygen saturation|sats?|spo2)\s*(?:is|of|:)?\s*(\d{2,3})\s*(?:percent|%)?\b/g)])
+    if (oxygen) out.obs.push(`SpO2 ${oxygen[1]}%`)
+    const respiratory = vitalValue([...lower.matchAll(/\b(?:respiratory rate|breathing rate|resp rate)\s*(?:is|of|:)?\s*(\d{1,2})\s*(?:breaths\s+per\s+minute|per\s+minute)?\b/g)])
+    if (respiratory) out.obs.push(`RR ${respiratory[1]}/min`)
     for (const d of out.drugs) {
       const name = d.names.find(n => lower.includes(n)) ?? d.id
       const negativeUse = new RegExp(`\\b(?:don't|do not)\\s+(?:take|use)\\b[^.;!?]*\\b${name}\\b`).test(lower)
