@@ -456,6 +456,29 @@ describe('safety rules', () => {
     noKnownConflict.hear('patient', 'I have no known allergies.', 2)
     expect(noKnownConflict.state().suggestion?.id).toBe('allergy-reconcile:no-known')
     expect(noKnownConflict.state().suggestion?.text).toBe('Confirm penicillin allergy')
+
+
+    const unknown = visit()
+    unknown.reset('nasser')
+    unknown.start()
+    unknown.hear('patient', 'I am allergic to sulfa.', 2)
+    expect(unknown.bullets.map(b => b.text)).toContain('Sulfa allergy')
+    unknown.hear('patient', 'Sorry, I am not allergic to sulfa.', 4)
+    expect(unknown.bullets.map(b => b.text)).not.toContain('Sulfa allergy')
+
+    const unknownBare = visit()
+    unknownBare.reset('nasser')
+    unknownBare.start()
+    unknownBare.hear('doctor', 'Any allergies?', 2)
+    unknownBare.hear('patient', 'Sulfa.', 3)
+    expect(unknownBare.bullets.map(b => b.text)).toContain('Sulfa allergy')
+
+    const unknownDirect = visit()
+    unknownDirect.reset('nasser')
+    unknownDirect.start()
+    unknownDirect.hear('doctor', 'Are you allergic to sulfa?', 2)
+    unknownDirect.hear('patient', 'Yes.', 3)
+    expect(unknownDirect.bullets.map(b => b.text)).toContain('Sulfa allergy')
   })
 
   it('stays quiet for a safe painkiller on warfarin', () => {

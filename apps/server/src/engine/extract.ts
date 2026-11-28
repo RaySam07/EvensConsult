@@ -238,6 +238,68 @@ function mentionsDrug(lower: string, d: Drug): boolean {
   return d.names.some(name => new RegExp(`\\b${escapeName(name)}\\b`).test(lower))
 }
 
+
+const GENERIC_ALLERGY_TERMS = new Set(['allergy', 'allergies', 'drug', 'drugs', 'medicine', 'medicines', 'medication', 'medications', 'something', 'anything', 'nothing', 'things', 'stuff', 'it', 'them', 'yes', 'no', 'none', 'any', 'severe', 'bad', 'serious', 'unknown', 'known'])
+
+function normalizeAllergyTerm(raw: string): string | undefined {
+  const term = raw.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:a|an|the)\s+/, '')
+  const words = term.split(' ').filter(Boolean).slice(0, 4)
+  const normalized = words.join(' ')
+  if (!normalized || GENERIC_ALLERGY_TERMS.has(normalized)) return
+  if (words.every(w => GENERIC_ALLERGY_TERMS.has(w))) return
+  return normalized
+}
+
+function knownAllergyKey(term: string): string | undefined {
+  for (const d of allergyAgents) {
+    if (d.id === term || d.label.toLowerCase() === term || d.names.some(name => name === term || term.includes(`${name} `) || term.includes(` ${name}`))) return allergyKey(d)
+  }
+}
+
+function allergyTermMatches(lower: string): { term: string; index: number }[] {
+  const out: { term: string; index: number }[] = []
+  const objectRe = /\b(?:allergic(?:\s+reaction)?\s+to|allergy\s+to|reaction\s+to)\s+(?:(?:a|an|the)\s+)?([a-z][a-z0-9 -]{0,40}?)(?=\s+(?:and|but|because|since|which|that|when|if|so|it|they|i|we|he|she|as)\b|[,.!?;]|$)/g
+  const namedRe = /\b([a-z][a-z0-9-]{0,30})\s+allergy\b/g
+  for (const match of lower.matchAll(objectRe)) {
+    const term = normalizeAllergyTerm(match[1] ?? '')
+    if (term && !knownAllergyKey(term)) out.push({ term, index: match.index ?? 0 })
+  }
+  for (const match of lower.matchAll(namedRe)) {
+    const term = normalizeAllergyTerm(match[1] ?? '')
+    if (term && !knownAllergyKey(term)) out.push({ term, index: match.index ?? 0 })
+  }
+  return out.sort((a, b) => a.index - b.index)
+}
+
+function unknownAllergyPolarity(lower: string, index: number): 'positive' | 'negative' | undefined {
+  const before = lower.slice(Math.max(0, index - 64), index)
+  const clause = before.split(/[.?!,;]|\b(?:but|however|actually)\b/).pop() ?? before
+  if (/^\s*(?:do|does|did|am|is|are|can|could|should|would)\b/.test(clause)) return
+  if (/^\s*if\b|\b(?:not sure|unsure|uncertain|maybe|perhaps|might)\b/.test(clause)) return
+  if (/\bfamily history\b/.test(clause)) return
+  const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather|family)|he|she)\s+(?:is|was|has|had)(?:\s+been)?(?:\s+a)?\s*$/.test(clause)
+  if (thirdParty) return
+  return /\b(?:no|not|denies|denied|without|never|didn't|don't|doesn't)\b/.test(clause) ? 'negative' : 'positive'
+}
+
+function unknownAllergyStates(lower: string): Map<string, 'positive' | 'negative'> {
+  const states = new Map<string, 'positive' | 'negative'>()
+  for (const mention of allergyTermMatches(lower)) {
+    const polarity = unknownAllergyPolarity(lower, mention.index)
+    if (polarity) states.set(mention.term, polarity)
+  }
+  return states
+}
+
+function bareUnknownAllergyAnswer(lower: string): string | undefined {
+  const trimmed = lower.trim()
+  if (!/^[a-z0-9]+(?:[ -][a-z0-9]+){0,2}\s*[.!?]?$/.test(trimmed)) return
+  if (/\b(?:i|im|am|not|yes|no|none|maybe|think|know|allergic)\b/.test(trimmed)) return
+  const term = normalizeAllergyTerm(trimmed)
+  if (!term || knownAllergyKey(term)) return
+  return term
+}
+
 const allergyReCache = new Map<string, RegExp>()
 function allergyRe(d: Drug): RegExp {
   const cached = allergyReCache.get(d.id)
@@ -434,6 +496,7 @@ export class Extractor {
   private lastQuestionAllergy = false
   private lastQuestionAllergyDrugs: Drug[] = []
   private lastQuestionPenicillinAllergy = false
+  private lastQuestionUnknownAllergy?: string
 
   run(text: string, speaker: Speaker): Extraction {
     const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], cancelledOrders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], cancelledFollowup: false, allergies: [], negatedAllergies: [], noKnownAllergies: false, question: false }
@@ -451,15 +514,26 @@ export class Extractor {
         if (polarity === 'positive' && !out.allergies.includes(key)) out.allergies.push(key)
         if (polarity === 'negative' && !out.negatedAllergies.includes(key)) out.negatedAllergies.push(key)
       }
+      for (const [key, polarity] of unknownAllergyStates(lower)) {
+        if (polarity === 'positive' && !out.allergies.includes(key)) out.allergies.push(key)
+        if (polarity === 'negative' && !out.negatedAllergies.includes(key)) out.negatedAllergies.push(key)
+      }
     }
     if (speaker === 'patient' && this.lastQuestionAllergy) {
       const bareDrug = allergyAgents.find(d => bareDrugAnswer(lower, d))
       if (bareDrug) {
         const key = allergyKey(bareDrug)
         if (!out.allergies.includes(key)) out.allergies.push(key)
+      } else {
+        const unknownBare = bareUnknownAllergyAnswer(lower)
+        if (unknownBare && !out.allergies.includes(unknownBare)) out.allergies.push(unknownBare)
       }
       if (this.lastQuestionAllergyDrugs.length === 1) {
         const key = allergyKey(this.lastQuestionAllergyDrugs[0])
+        if (/^\s*(?:yes|yeah|yep)\s*[.!?]?\s*$/.test(lower) && !out.allergies.includes(key)) out.allergies.push(key)
+        if (/^\s*(?:no|nope)\s*[.!?]?\s*$/.test(lower) && !out.negatedAllergies.includes(key)) out.negatedAllergies.push(key)
+      } else if (this.lastQuestionUnknownAllergy) {
+        const key = this.lastQuestionUnknownAllergy
         if (/^\s*(?:yes|yeah|yep)\s*[.!?]?\s*$/.test(lower) && !out.allergies.includes(key)) out.allergies.push(key)
         if (/^\s*(?:no|nope)\s*[.!?]?\s*$/.test(lower) && !out.negatedAllergies.includes(key)) out.negatedAllergies.push(key)
       }
@@ -574,6 +648,7 @@ export class Extractor {
     this.lastQuestionDrugs = []
     this.lastQuestionAllergy = false
     this.lastQuestionPenicillinAllergy = false
+    this.lastQuestionUnknownAllergy = undefined
     return out
   }
 
@@ -615,6 +690,7 @@ export class Extractor {
       this.lastQuestionAllergy = /\ballerg/.test(lower)
       this.lastQuestionAllergyDrugs = this.lastQuestionAllergy ? [...out.drugs, ...classAllergyAgents.filter(d => mentionsDrug(lower, d))] : []
       this.lastQuestionPenicillinAllergy = this.lastQuestionAllergy && /\b(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)\b/.test(lower)
+      this.lastQuestionUnknownAllergy = this.lastQuestionAllergy ? allergyTermMatches(lower)[0]?.term : undefined
       const q: string[] = []
       if (/\b(arm|jaw|spread|radiat)/.test(lower)) q.push('radiation_arm_jaw')
       if (/\bbreath/.test(lower)) q.push('breathless')
