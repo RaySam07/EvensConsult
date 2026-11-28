@@ -32,6 +32,18 @@ describe('extractor', () => {
     const yes = q.run('Yes.', 'patient')
     expect(yes.tags).toContain('radiation_arm_jaw')
     expect(yes.bullets).toContain('Spreads to arm or jaw')
+    const family = new Extractor().run('My son has a fever and my mother had a headache.', 'patient')
+    expect(family.tags).not.toContain('fever')
+    expect(family.tags).not.toContain('headache')
+    expect(family.bullets).toEqual([])
+    const own = new Extractor().run('My wife has been worried about my chest pain.', 'patient')
+    expect(own.tags).toContain('chest_pain')
+    const possessive = new Extractor().run("My son's fever is better today.", 'patient')
+    expect(possessive.tags).not.toContain('fever')
+    const copula = new Extractor().run('She is short of breath.', 'patient')
+    expect(copula.tags).not.toContain('breathless')
+    const ownDespiteConcern = new Extractor().run('My wife has been worried that I have chest pain.', 'patient')
+    expect(ownDespiteConcern.tags).toContain('chest_pain')
   })
 
   it('reads a bare "No" as the answer to the last question', () => {
