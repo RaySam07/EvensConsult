@@ -120,6 +120,8 @@ describe('extractor', () => {
     expect(e.run('Start amlodipine 5 mg once daily.', 'doctor').plans).toEqual(['Start amlodipine 5 mg once daily'])
     expect(e.run("I'll prescribe amoxicillin 500mg three times daily.", 'doctor').plans).toEqual(['Start amoxicillin 500 mg three times daily'])
     expect(e.run('Take ibuprofen 400 mg if needed.', 'doctor').plans).toEqual(['Ibuprofen 400 mg if needed'])
+    expect(e.run('Increase amlodipine to 10 mg once daily.', 'doctor').plans).toEqual(['Increase amlodipine to 10 mg once daily'])
+    expect(e.run('Reduce warfarin to 4 mg.', 'doctor').plans).toEqual(['Reduce warfarin to 4 mg'])
     const b = e.run("Your blood pressure is 138 over 86. I'd like an ECG today.", 'doctor')
     expect(b.obs).toEqual(['BP 138/86'])
     expect(e.run('Your blood pressure was 152 over 94 last week. Today it is 138 over 86.', 'doctor').obs).toEqual(['BP 138/86'])

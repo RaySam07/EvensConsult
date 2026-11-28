@@ -190,12 +190,13 @@ function frequencyLabel(raw: string): string {
 }
 
 /** Dose and frequency immediately attached to this medicine mention, without crossing into another clause. */
-function dosageAfter(lower: string, d: Drug): string | undefined {
+function dosageAfter(lower: string, d: Drug, requireTarget = false): string | undefined {
   for (const name of d.names) {
     const re = new RegExp(`\\b${name.replace(/[-]/g, '[- ]?')}\\b`, 'g')
     for (const match of lower.matchAll(re)) {
       const after = lower.slice((match.index ?? 0) + match[0].length, (match.index ?? 0) + match[0].length + 72)
-      const dose = after.match(/^[\s,]*(\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b)/)
+      const dosePattern = requireTarget ? /^[\s,]*to\s+(\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b)/ : /^[\s,]*(\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b)/
+      const dose = after.match(dosePattern)
       if (!dose) continue
       const doseText = dose[1].replace(/(\d)(mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b/i, '$1 $2').replace(/\s+/g, ' ')
       const rest = after.slice(dose[0].length)
@@ -573,11 +574,16 @@ export class Extractor {
       const continued = new RegExp(`\\b(?:don't|do not|never)\\s+stop\\b[^.;!?]*\\b${name}\\b`).test(lower) || new RegExp(`\\b(?:continue|keep taking|keep on|stay on)\\b[^.;!?]*\\b${name}\\b`).test(lower)
       const stopInstruction = instructionApplies(lower, d, /\bstop\b/g)
       const startInstruction = instructionApplies(lower, d, /\b(?:take|use|start|try)\b/g)
+      const increaseInstruction = instructionApplies(lower, d, /\b(?:increase|raise)\b/g)
+      const decreaseInstruction = instructionApplies(lower, d, /\b(?:decrease|reduce|lower)\b/g)
       const dose = dosageAfter(lower, d)
+      const targetDose = dosageAfter(lower, d, true)
       const medicine = `${d.label.toLowerCase()}${dose ? ` ${dose}` : ''}`
       if (continued) out.plans.push(`Continue ${medicine}`)
       else if (stopInstruction || negativeUse) out.plans.push(`Stop ${d.label.toLowerCase()}`)
       else if (avoided) out.plans.push(`Avoid ${d.label.toLowerCase()}`)
+      else if (increaseInstruction) out.plans.push(`Increase ${d.label.toLowerCase()}${targetDose ? ` to ${targetDose}` : ''}`)
+      else if (decreaseInstruction) out.plans.push(`Reduce ${d.label.toLowerCase()}${targetDose ? ` to ${targetDose}` : ''}`)
       else if (prescribedMention(lower, d) || startInstruction) {
         out.plans.push(/\bif (you need|needed|required)\b/.test(lower) ? `${d.label}${dose ? ` ${dose}` : ''} if needed` : `Start ${medicine}`)
       }

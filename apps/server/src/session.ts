@@ -291,7 +291,7 @@ export class Session {
       const label = d.label.toLowerCase()
       const doctorUse = x.prescribedDrugs.some(p => p.id === d.id) || x.plans.some(plan => {
         const p = this.planParts(plan)
-        return (p.action === 'start' || p.action === 'continue' || p.action === 'prn') && p.key === label
+        return (p.action === 'start' || p.action === 'continue' || p.action === 'prn' || p.action === 'increase' || p.action === 'reduce') && p.key === label
       })
       if (speaker === 'doctor' && !doctorUse) continue
       confirmedDrugs.add(d.id)
@@ -388,7 +388,7 @@ export class Session {
   }
 
   private planParts(plan: string) {
-    const canonicalKey = (key: string) => key.replace(/\s+\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b.*$/i, '')
+    const canonicalKey = (key: string) => key.replace(/\s+(?:to\s+)?\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b.*$/i, '')
     if (/\s+if needed$/i.test(plan)) return { action: 'prn', key: canonicalKey(plan.replace(/\s+if needed$/i, '').toLowerCase()) }
     const [action = '', ...rest] = plan.split(' ')
     return { action: action.toLowerCase(), key: canonicalKey(rest.join(' ').toLowerCase()) }
