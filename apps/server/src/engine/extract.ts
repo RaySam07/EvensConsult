@@ -158,7 +158,13 @@ function exactTime(lower: string): string | undefined {
   const twentyFour = lower.match(/\bat\s+([01]?\d|2[0-3]):([0-5]\d)\b/)
   if (twentyFour) return `${Number(twentyFour[1])}:${twentyFour[2]}`
   const bareHour = lower.match(/\bat\s+(\d{1,2})\b/)
-  if (bareHour && Number(bareHour[1]) >= 8) return `${Number(bareHour[1])}:00`
+  if (bareHour) {
+    const hour = Number(bareHour[1])
+    // Clinic speech normally means the daytime hour; the close preview shows the exact result before approval.
+    if (hour >= 1 && hour <= 7) return `${hour}:00 pm`
+    if (hour >= 8 && hour <= 11) return `${hour}:00 am`
+    if (hour === 12) return '12:00 pm'
+  }
 }
 
 /** The time words Consult understands in "come back on Tuesday" and close-screen voice edits. */
