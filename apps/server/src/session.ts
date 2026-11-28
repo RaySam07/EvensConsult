@@ -267,7 +267,7 @@ export class Session {
   hear(speaker: Speaker, text: string, at = this.elapsed()) {
     if (this.screen === 'paused' || this.screen === 'sent' || this.screen === 'brief') return
     const r = recalibrate(text, { lexicon: this.lexicon, learned: this.services.memory.doctor.corrections, record: this.recordNames() })
-    if (this.screen === 'close' && this.closeCommand(r.text)) {
+    if (this.screen === 'close' && speaker === 'doctor' && this.closeCommand(r.text)) {
       this.emitClosePreview()
       this.push()
       return
@@ -678,23 +678,36 @@ export class Session {
 
     if (/^(move|change)\b/.test(lower) && /follow|appointment|visit|\bit\b/.test(lower)) {
       const when = parseFollowup(lower.replace(/^(move|change)(?: the)?(?: follow[- ]?up| appointment| visit| it)?(?: to)?/, ''))
-      if (when) {
-        this.followup = when
-        this.closeFollowup = when
-        this.closeOmissions.delete('followup')
-      }
+      if (!when) return false
+      this.followup = when
+      this.closeFollowup = when
+      this.closeOmissions.delete('followup')
       return true
     }
 
     if (/^(no|skip|cancel)\b/.test(lower)) {
-      if (/letter|patient/.test(lower)) this.closeOmissions.add('letter')
-      if (/follow/.test(lower)) this.closeOmissions.add('followup')
-      if (/order|ecg|cbc|blood|x-?ray/.test(lower)) this.closeOmissions.add('orders')
-      if (/note/.test(lower)) this.closeOmissions.add('note')
-      return true
+      let matched = false
+      if (/letter|patient/.test(lower)) {
+        this.closeOmissions.add('letter')
+        matched = true
+      }
+      if (/follow/.test(lower)) {
+        this.closeOmissions.add('followup')
+        matched = true
+      }
+      if (/order|ecg|cbc|blood tests?|bloods|blood count|fbc|x-?ray/.test(lower)) {
+        this.closeOmissions.add('orders')
+        matched = true
+      }
+      if (/note/.test(lower)) {
+        this.closeOmissions.add('note')
+        matched = true
+      }
+      return matched
     }
 
     if (/^add\b/.test(lower)) {
+      let matched = false
       const order = /\b(cbc|complete blood count)\b/.test(lower)
         ? 'CBC'
         : /\becg\b|\belectrocardiogram\b/.test(lower)
@@ -708,12 +721,19 @@ export class Session {
         this.closeAddedOrders.add(order)
         if (!this.orders.includes(order)) this.orders.push(order)
         this.closeOmissions.delete('orders')
+        matched = true
       }
-      if (/letter/.test(lower)) this.closeOmissions.delete('letter')
-      if (/follow/.test(lower)) this.closeOmissions.delete('followup')
-      return true
+      if (/letter/.test(lower)) {
+        this.closeOmissions.delete('letter')
+        matched = true
+      }
+      if (/follow/.test(lower)) {
+        this.closeOmissions.delete('followup')
+        matched = true
+      }
+      return matched
     }
-    return true
+    return false
   }
 
   private closeItems(): CloseItem[] {

@@ -129,7 +129,7 @@ describe('voice edits on the close screen', () => {
     expect(s.deliveries.find(d => d.id === 'orders')?.status).toBe('demo')
   })
 
-  it('command-looking sentences are gated only on close; outside close they remain transcript', () => {
+  it('command-looking sentences are gated by close state, recognized target and doctor speaker', () => {
     const s = new Session({}, services())
     sessions.push(s)
     s.start()
@@ -138,7 +138,30 @@ describe('voice edits on the close screen', () => {
     s.menu('end')
     const lines = s.utterances.length
     s.hear('patient', 'No chest pain now', 11)
-    expect(s.utterances).toHaveLength(lines)
+    expect(s.utterances).toHaveLength(lines + 1)
+    expect(s.utterances.at(-1)?.speaker).toBe('patient')
+    expect(s.utterances.at(-1)?.text).toBe('No chest pain now')
+    s.hear('doctor', 'No chest pain now', 12)
+    expect(s.utterances).toHaveLength(lines + 2)
+    expect(s.utterances.at(-1)?.text).toBe('No chest pain now')
+    s.hear('doctor', 'No blood in stool', 13)
+    expect(s.utterances).toHaveLength(lines + 3)
+    expect(s.closeWanted('orders')).toBe(true)
+
+    const close = closeSession()
+    expect(close.state().close?.some(i => i.id === 'letter')).toBe(true)
+    const closeLines = close.utterances.length
+    close.hear('patient', 'No letter', 70)
+    expect(close.utterances).toHaveLength(closeLines + 1)
+    expect(close.state().close?.some(i => i.id === 'letter')).toBe(true)
+    close.hear('patient', 'Add CBC', 71)
+    expect(close.state().close?.some(i => i.id === 'orders')).toBe(false)
+    close.hear('doctor', 'No letter', 72)
+    expect(close.utterances).toHaveLength(closeLines + 2)
+    expect(close.state().close?.some(i => i.id === 'letter')).toBe(false)
+    close.hear('doctor', 'Add letter and CBC', 73)
+    expect(close.state().close?.some(i => i.id === 'letter')).toBe(true)
+    expect(close.state().close?.find(i => i.id === 'orders')?.label).toBe('CBC order')
   })
 
   it('ending a replay early cancels the rest of the script but leaves the close screen live', () => {
