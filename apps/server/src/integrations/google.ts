@@ -280,9 +280,11 @@ export function resolveFollowup(when: string, now = new Date(), tz = 'Asia/Dubai
   }
   const pad = (n: number) => String(n).padStart(2, '0')
   const date = `${target.y}-${pad(target.m)}-${pad(target.d)}`
+  const endDay = hour === 23 ? addDays(target.y, target.m, target.d, 1) : target
+  const endDate = `${endDay.y}-${pad(endDay.m)}-${pad(endDay.d)}`
   return {
     start: { dateTime: `${date}T${pad(hour)}:${pad(minute)}:00`, timeZone: tz },
-    end: { dateTime: `${date}T${pad(hour + 1)}:${pad(minute)}:00`, timeZone: tz },
+    end: { dateTime: `${endDate}T${pad((hour + 1) % 24)}:${pad(minute)}:00`, timeZone: tz },
   }
 }
 
