@@ -102,6 +102,8 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'explicit symptom correction retracts red-flag symptom', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I have a sudden severe headache.' }, { speaker: 'patient', text: 'Sorry, I mean I do not have a headache.' }], note: false },
   { label: 'third-party red-flag symptom is not patient symptom', patient: 'nasser', speaker: 'patient', text: 'My son has the worst headache of his life.', note: false },
   { label: 'relative concern does not erase patient symptom', speaker: 'patient', text: 'My wife has been worried about my chest pain.', note: false },
+  { label: 'patient symptom question is not affirmative symptom', patient: 'nasser', speaker: 'patient', text: 'Could this be the worst headache?', note: false },
+  { label: 'uncertain symptom is neither positive nor denied', patient: 'nasser', speaker: 'patient', text: 'I am not sure if this is the worst headache.', note: false },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 
