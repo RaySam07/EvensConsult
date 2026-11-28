@@ -1,6 +1,6 @@
 # Local SMTP fallback sandbox proof
 
-Generated: 2026-11-28T00:35:46.707Z
+Generated: 2026-11-28T00:38:23.606Z
 Command: `node tools/smtp-fallback-sandbox.mjs` · replay speed 20x
 
 **This is not live validation.** The real Consult server ran with Google OAuth absent, Gmail transport forced to SMTP, a localhost SMTP server, and localhost Notion/Claude fakes. It proves the fallback path end-to-end without contacting Gmail, Google, Notion, Anthropic or any external network.

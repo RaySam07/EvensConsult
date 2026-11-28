@@ -157,11 +157,20 @@ describe('recalibration', () => {
     expect(s.state().suggestion?.verb).not.toBe('Note')
     s.correct(0, { text: 'I took some Brufen this week.' })
     expect(s.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
+    // A semantic edit is not a speech correction: moving Tuesday to Wednesday must not rewrite future Tuesdays.
+    s.hear('patient', 'I will come back on Tuesday morning.', 50)
+    s.correct(1, { text: 'I will come back on Wednesday morning.' })
+    s.hear('patient', 'I took 5 milligrams.', 55)
+    s.correct(2, { text: 'I took 10 milligrams.' })
     // next time the same mishearing is fixed before anyone sees it
     s.reset()
     s.start()
-    s.hear('patient', 'I took some Bruce fen again.', 5)
-    expect(s.utterances[0].text).toBe('I took some Brufen again.')
+    s.hear('patient', 'I will come back on Tuesday morning.', 4)
+    expect(s.utterances[0].text).toBe('I will come back on Tuesday morning.')
+    s.hear('patient', 'I took 5 milligrams.', 5)
+    expect(s.utterances[1].text).toBe('I took 5 milligrams.')
+    s.hear('patient', 'I took some Bruce fen again.', 6)
+    expect(s.utterances[2].text).toBe('I took some Brufen again.')
   })
 
   it('moves a line to the right speaker', () => {
