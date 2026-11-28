@@ -173,7 +173,26 @@ export function recalibrate(text: string, o: RecalibrateOpts): { text: string; f
   return { text: out, fixes: fixes.reverse() }
 }
 
-/** What changed between what was heard and what the doctor typed: short spans become learned fixes. */
+function plausibleLearnedFix(heard: string, correct: string) {
+  const flat = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const a = flat(heard)
+  const b = flat(correct)
+  if (!a || !b) return false
+  // A day, pronoun or ordinary phrase must never become a global future replacement.
+  const ordinary = (x: string) => {
+    const words = x.toLowerCase().match(/[a-z0-9]+/g) ?? []
+    return words.length > 0 && words.every(w => COMMON.has(w))
+  }
+  if ((COMMON.has(a) || ordinary(heard)) && (COMMON.has(b) || ordinary(correct))) return false
+  const ak = soundKey(a)
+  const bk = soundKey(b)
+  if (ak.length < 2 || bk.length < 2) return false
+  const sound = sim(ak, bk)
+  const spelling = sim(a, b)
+  return ak === bk || sound >= 0.72 || spelling >= 0.72 || (a.includes(b) || b.includes(a)) && Math.abs(a.length - b.length) <= 4
+}
+
+/** What changed between what was heard and what the doctor typed: short, speech-like spans become learned fixes. */
 export function learnFromEdit(before: string, after: string): { heard: string; correct: string }[] {
   const tok = (s: string) => s.match(/[A-Za-z0-9][A-Za-z0-9'-]*/g) ?? []
   const a = tok(before)
@@ -188,7 +207,11 @@ export function learnFromEdit(before: string, after: string): { heard: string; c
   let da: string[] = []
   let db: string[] = []
   const flush = () => {
-    if (da.length && db.length && da.length <= 4 && db.length <= 3) out.push({ heard: da.join(' '), correct: db.join(' ') })
+    if (da.length && db.length && da.length <= 4 && db.length <= 3) {
+      const heard = da.join(' ')
+      const correct = db.join(' ')
+      if (plausibleLearnedFix(heard, correct)) out.push({ heard, correct })
+    }
     da = []
     db = []
   }
