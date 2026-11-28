@@ -208,6 +208,12 @@ wss.on('connection', (ws: WebSocket) => {
       case 'replay':
         session.replay(msg.visit, msg.speed ?? 1)
         break
+      case 'hear':
+        if (typeof msg.text === 'string' && msg.text.trim() && msg.text.length <= 1000) {
+          if (msg.speaker) session.hear(msg.speaker, msg.text)
+          else session.heardLive(msg.text)
+        }
+        break
       case 'reset':
         session.reset(msg.patient)
         break
