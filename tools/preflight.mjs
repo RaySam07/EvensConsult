@@ -49,6 +49,7 @@ if (loopback) pass(`server binds to loopback host ${host}`)
 else if (has('CONSULT_TOKEN')) pass(`LAN host ${host} has a token gate`)
 else fail(`HOST=${host} requires CONSULT_TOKEN`)
 if (!has('CONSULT_TOKEN')) warn('CONSULT_TOKEN is unset; acceptable only for loopback zero-key/demo use')
+if ((env.CONSULT_ORIGINS ?? '').split(',').map(x => x.trim()).includes('*')) fail('CONSULT_ORIGINS must never include wildcard * for clinical state')
 else if ((env.CONSULT_TOKEN ?? '').length < 16) warn('CONSULT_TOKEN is short; use a strong random token for any real deployment')
 else pass('CONSULT_TOKEN is present')
 
