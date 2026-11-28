@@ -48,6 +48,8 @@ describe('extractor', () => {
     expect(noLeak.plans).toEqual(['Stop ibuprofen'])
     const keep = e.run("Don't stop your warfarin; keep taking it.", 'doctor')
     expect(keep.plans).toEqual(['Continue warfarin'])
+    const doNotStart = e.run('Do not start aspirin while this settles.', 'doctor')
+    expect(doNotStart.plans).toEqual(['Avoid aspirin'])
     const b = e.run("Your blood pressure is 138 over 86. I'd like an ECG today.", 'doctor')
     expect(b.obs).toEqual(['BP 138/86'])
     expect(b.orders).toEqual(['ECG'])
