@@ -199,6 +199,12 @@ describe('recalibration', () => {
     const contrasted = visit()
     contrasted.hear('doctor', "I'll prescribe paracetamol rather than prescribe ibuprofen.", 5)
     expect(contrasted.state().suggestion?.verb).not.toBe('Note')
+    const noChecklist = visit()
+    noChecklist.reset('nasser')
+    noChecklist.start()
+    noChecklist.hear('doctor', "I won't prescribe amoxicillin.", 5)
+    noChecklist.hear('doctor', 'Okay.', 12)
+    expect(noChecklist.state().suggestion).toBeUndefined()
     const reverse = candidates({
       now: 10,
       record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },
