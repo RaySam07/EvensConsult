@@ -16,6 +16,7 @@ export interface Extraction {
   followup?: string
   prescribing: boolean
   prescribedDrugs: Drug[]
+  allergies: string[]
   question: boolean
   /** "Actually it's been more like a week": a new duration for the last symptom, not a new symptom. */
   revise?: { duration: string }
@@ -167,8 +168,10 @@ export class Extractor {
   private lastQuestionDrugs: Drug[] = []
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], question: false }
     const lower = text.toLowerCase()
+    // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
+    if (/\b(?:allergic(?: reaction)? to|allergy to)\s+penicillin\b|\bpenicillin allergy\b/.test(lower)) out.allergies.push('penicillin')
     const mentionedDrugs = findDrugs(lower)
     out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
 

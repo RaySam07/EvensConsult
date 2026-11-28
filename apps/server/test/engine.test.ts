@@ -123,6 +123,12 @@ describe('safety rules', () => {
     s.hear('patient', 'I have a sore throat and a fever.', 5)
     s.hear('doctor', "I'll prescribe amoxicillin for a week.", 20)
     expect(s.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    const spoken = visit()
+    spoken.reset('nasser')
+    spoken.start()
+    spoken.hear('patient', 'I am allergic to penicillin.', 5)
+    spoken.hear('doctor', "I'll prescribe amoxicillin.", 10)
+    expect(spoken.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
   })
 
   it('stays quiet for a safe painkiller on warfarin', () => {
