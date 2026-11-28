@@ -199,12 +199,15 @@ export class Extractor {
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillin|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
-    const penicillinAllergy = lower.match(new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b`))
-    if (penicillinAllergy) {
-      const before = lower.slice(Math.max(0, (penicillinAllergy.index ?? 0) - 32), penicillinAllergy.index ?? 0)
-      if (/\b(?:no|not|denies|denied|without|never)\b[^.?!,;]*$/.test(before)) out.negatedAllergies.push('penicillin')
-      else out.allergies.push('penicillin')
+    const penicillinAllergy = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b`, 'g')
+    let allergyPolarity: 'positive' | 'negative' | undefined
+    for (const match of lower.matchAll(penicillinAllergy)) {
+      const before = lower.slice(Math.max(0, (match.index ?? 0) - 48), match.index ?? 0)
+      const clause = before.split(/[.?!,;]|\b(?:but|however|actually)\b/).pop() ?? before
+      allergyPolarity = /\b(?:no|not|denies|denied|without|never)\b/.test(clause) ? 'negative' : 'positive'
     }
+    if (allergyPolarity === 'positive') out.allergies.push('penicillin')
+    else if (allergyPolarity === 'negative') out.negatedAllergies.push('penicillin')
     const barePenicillinAnswer = new RegExp(`^\\s*(?:yes,\\s*)?(?:the\\s+)?${penicillinAgent}\\s*[.!?]?\\s*$`).test(lower)
     if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer && !out.allergies.includes('penicillin')) out.allergies.push('penicillin')
     const mentionedDrugs = findDrugs(lower)
