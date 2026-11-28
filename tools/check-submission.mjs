@@ -34,7 +34,7 @@ function numberWord(n) {
 
 for (const p of [
   'README.md', 'SAFETY.md', 'docs/SUBMISSION.md', 'docs/demo-script.md', 'docs/RELEASE.md',
-  'docs/proof/report.md', 'docs/proof/contact.png', 'docs/proof/menon.gif', 'docs/proof/adversarial-report.md',
+  'docs/proof/report.md', 'docs/proof/contact.png', 'docs/proof/menon.gif', 'docs/proof/adversarial-report.md', 'docs/proof/writer-validation.md', 'docs/proof/writer-validation.json',
   'docs/proof/integration-sandbox/report.md', 'docs/proof/integration-sandbox/requests.json', 'docs/proof/integration-sandbox/final-state.json',
   'docs/proof/smtp-fallback-sandbox/report.md', 'docs/proof/smtp-fallback-sandbox/messages.json', 'docs/proof/smtp-fallback-sandbox/final-state.json',
   'docs/media/even-consult-submission-cut.mp4', 'docs/media/submission-poster.jpg',
@@ -89,7 +89,8 @@ if (evidencePage) {
   })
   const rendered = file('apps/site/dist/evidence/proof/report.html')
   const adversarialRendered = file('apps/site/dist/evidence/proof/adversarial-report.html')
-  const renderedOk = existsSync(rendered) && !readFileSync(rendered, 'utf8').includes('Â') && existsSync(adversarialRendered) && !readFileSync(adversarialRendered, 'utf8').includes('Â')
+  const writerRendered = file('apps/site/dist/evidence/proof/writer-validation.html')
+  const renderedOk = existsSync(rendered) && !readFileSync(rendered, 'utf8').includes('Â') && existsSync(adversarialRendered) && !readFileSync(adversarialRendered, 'utf8').includes('Â') && existsSync(writerRendered) && !readFileSync(writerRendered, 'utf8').includes('Â')
   const guidedFile = file('docs/proof/guided-loop.json')
   const guided = existsSync(guidedFile) ? JSON.parse(readFileSync(guidedFile, 'utf8')) : undefined
   const guidedOk = guided?.result === 'pass' && guided?.checks?.reachedSent === true && guided?.checks?.exactFollowupVisible === true && guided?.checks?.honestDemoBoundaryVisible === true && guided?.screenshot === 'docs/proof/guided-loop-sent.png' && existsSync(file('docs/proof/guided-loop-sent.png'))
@@ -129,6 +130,24 @@ if (existsSync(file('docs/proof/integration-sandbox/requests.json'))) {
   if (has('google', 'POST', '/oauth2/v4/token') && has('google', 'POST', '/gmail/v1/users/me/messages/send') && has('google', 'POST', '/calendar/v3/calendars/primary/events') && has('notion', 'POST', '/pages') && has('claude', 'POST', '/v1/messages')) pass('integration sandbox recorded OAuth, Gmail, Calendar, Notion and Claude write requests')
   else fail('integration sandbox requests are missing an expected OAuth or Track 04 write')
 }
+
+if (existsSync(file('docs/proof/writer-validation.json'))) {
+  const writer = JSON.parse(readFileSync(file('docs/proof/writer-validation.json'), 'utf8'))
+  const writerReport = existsSync(file('docs/proof/writer-validation.md')) ? readFileSync(file('docs/proof/writer-validation.md'), 'utf8') : ''
+  const writerRows = (writerReport.match(/^\| \d+ \|/gm) ?? []).length
+  const writerFailRows = (writerReport.match(/\| \*\*fail\*\* \|/g) ?? []).length
+  const writerOk = writer.generatedAt
+    && writerReport.includes(`Generated: ${writer.generatedAt}`)
+    && writer.passed === writer.total
+    && writer.results?.length === writer.total
+    && writer.results.every((x) => x.pass)
+    && writerRows === writer.total
+    && writerFailRows === 0
+    && writerReport.includes(`| Writer-validation cases | ${writer.passed}/${writer.total} passing |`)
+    && evidencePage.includes(`<div class="metric">${writer.passed}/${writer.total}</div>`)
+  if (writerOk) pass(`writer-validation evidence is current and complete across ${writer.total} cases`)
+  else fail('writer-validation evidence is missing, stale, incomplete or has a failing case')
+} else fail('writer-validation evidence JSON is missing; run npm run evidence:writer')
 
 if (existsSync(file('eval/out/bench.json'))) {
   const bench = JSON.parse(readFileSync(file('eval/out/bench.json'), 'utf8'))
