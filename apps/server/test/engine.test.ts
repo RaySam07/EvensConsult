@@ -80,8 +80,8 @@ describe('the Menon visit', () => {
     const g = s.state().suggestion!
     expect(g.basis.heard).toContain('ibuprofen')
     expect(g.basis.at).toBe('00:40')
-    expect(g.basis.record).toBe('Warfarin 5 mg daily · INR 3.8 · 2026-11-26')
-    expect(g.basis.source).toBe('Warfarin label, INR monitoring · Gmail lab email 26 Nov')
+    expect(g.basis.record).toBe('Warfarin · INR 3.8 · 26 Nov')
+    expect(g.basis.source).toBe('Warfarin label · Gmail INR')
   })
 
   it('builds clean bullets and the one-tap outputs', () => {

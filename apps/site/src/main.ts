@@ -17,16 +17,10 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 // ---------- links to the working studio ----------
-const studio = (import.meta.env.VITE_STUDIO_URL as string | undefined) ?? `http://${location.hostname || 'localhost'}:5174`
-const studioLinks = $$<HTMLAnchorElement>('[data-studio]')
-{
-  const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), 1200)
-  fetch(studio, { mode: 'no-cors', signal: ctl.signal })
-    .then(() => studioLinks.forEach(a => { a.href = studio; a.textContent = 'Try it with your voice' }))
-    .catch(() => {})
-    .finally(() => clearTimeout(timer))
-}
+// Static hosting cannot detect whether a local Studio is running without producing
+// browser network errors, so voice links are enabled only when explicitly configured.
+const studio = import.meta.env.VITE_STUDIO_URL as string | undefined
+if (studio) $$<HTMLAnchorElement>('[data-studio]').forEach(a => { a.href = studio; a.textContent = 'Try it with your voice' })
 
 // ---------- nav ----------
 const menu = $<HTMLButtonElement>('#menu')

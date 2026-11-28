@@ -44,7 +44,13 @@ export function clock(sec: number) {
 }
 
 function quote(q: string) {
-  return `“${short(q.trim().replace(/[.?!]+$/, ''), 30)}”`
+  return `“${short(q.trim().replace(/[.?!]+$/, ''), 24)}”`
+}
+
+function shortIsoDate(iso: string) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const [, m, d] = iso.split('-')
+  return `${Number(d)} ${months[Number(m) - 1] ?? ''}`.trim()
 }
 
 function source(f: VisitFacts, cls: string): { drug: Drug; fromRecord: boolean; mention?: Mention } | undefined {
@@ -90,9 +96,9 @@ export function candidates(f: VisitFacts): Candidate[] {
           basis: {
             heard: quote(said.quote),
             at: clock(said.at),
-            record: `${f.record.texts.get(other.drug.id) ?? other.drug.label} · ${lab.name} ${lab.value} · ${lab.date}`,
+            record: `${other.drug.label} · ${lab.name} ${lab.value} · ${shortIsoDate(lab.date)}`,
             risk: labRule.risk,
-            source: `${labRule.source} · ${lab.source}`,
+            source: `${labRule.source.split(',')[0]} · Gmail ${lab.name}`,
           },
           priority: PRIORITY.Note + 0.1,
           createdAt: Math.max(said.at, other.mention?.at ?? 0, lab.knownAt),
