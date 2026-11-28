@@ -131,7 +131,10 @@ function prescribedMention(lower: string, d: Drug): boolean {
 function notTaken(lower: string, d: Drug): boolean {
   let mentioned = false
   for (const name of d.names) {
-    const re = new RegExp(`\\b${name.replace(/[-]/g, '[- ]?')}\\b`, 'g')
+    const escaped = name.replace(/[-]/g, '[- ]?')
+    const correctedStop = new RegExp(`\\b(?:actually|sorry|i mean|i meant)\\b[^.!?]*\\b(?:stopped taking|stopped|came off|not taking|avoid|never)\\b[^.!?]*\\b${escaped}\\b`).test(lower)
+    if (correctedStop) return true
+    const re = new RegExp(`\\b${escaped}\\b`, 'g')
     for (const match of lower.matchAll(re)) {
       mentioned = true
       const at = match.index ?? 0
@@ -146,7 +149,6 @@ function notTaken(lower: string, d: Drug): boolean {
   }
   return mentioned
 }
-
 function clauses(text: string): string[] {
   return text
     .toLowerCase()
