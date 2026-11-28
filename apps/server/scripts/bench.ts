@@ -85,6 +85,12 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'prescribed interacting medicine is exposure', speaker: 'doctor', text: "I'll prescribe ibuprofen.", note: true },
   { label: 'spoken allergy alias warns without a record allergy', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to amoxicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
   { label: 'denied allergy does not warn', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am not allergic to penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
+  { label: 'hypothetical medicine permission is not use', speaker: 'patient', text: 'Can I take ibuprofen?', note: false },
+  { label: 'third-party medicine use is not patient exposure', speaker: 'patient', text: 'My father takes ibuprofen.', note: false },
+  { label: 'third-party allergy is not patient allergy', patient: 'nasser', steps: [{ speaker: 'patient', text: 'My father is allergic to penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
+  { label: 'bare allergy answer warns', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Any allergies?' }, { speaker: 'patient', text: 'Penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
+  { label: 'corrected medicine use retracts exposure', steps: [{ speaker: 'patient', text: 'I took ibuprofen this week.' }, { speaker: 'patient', text: 'Sorry, I mean I stopped taking ibuprofen last month.' }], note: false },
+  { label: 'bare no answer retracts medicine use', steps: [{ speaker: 'patient', text: 'I took ibuprofen this week.' }, { speaker: 'doctor', text: 'Are you taking ibuprofen?' }, { speaker: 'patient', text: 'No.' }], note: false },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 
