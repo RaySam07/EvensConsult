@@ -26,7 +26,7 @@ Target length: **2:45**. Use large type, no terminal noise, and keep the phone/s
 
 **Action:** on close, show the exact output preview, then say or type “move follow-up to Wednesday at 10:30 am” and “add CBC”. Show the close list and preview changing. Do not send yet.
 
-**Narration:** “Even after the close list exists, the doctor can edit it with short gated commands. Commands change the outputs; they never become transcript facts. Nothing leaves before the tap.”
+**Narration:** “Even after the close list exists, the doctor can edit it with short gated commands. Only recognized doctor commands change the outputs; they never become transcript facts. Patient or clinical sentences beginning with the same words are not commands. Nothing leaves before the tap.”
 
 ## 1:15-1:40 — one tap and honest delivery
 
@@ -90,7 +90,7 @@ Use this with `docs/media/even-consult-submission-cut.mp4`. The mp4 is intention
 
 **0:39-0:44** “At close, the exact note, follow-up, letter and orders are previewed before any delivery leaves.”
 
-**0:44-0:48** “A short gated voice edit updates the preview without becoming a transcript fact.”
+**0:44-0:48** “A short doctor-attributed voice edit updates the preview without becoming a transcript fact.”
 
 **0:48-0:54** “One tap closes the visit. In zero-key mode the delivery is honestly labelled demo; real writes require configured clinic accounts.”
 
