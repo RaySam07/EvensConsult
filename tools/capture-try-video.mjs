@@ -19,10 +19,10 @@ const chromeCandidates = [
   '/usr/bin/google-chrome',
   '/usr/bin/chromium',
   '/usr/bin/chromium-browser',
-  'C:Program FilesGoogleChromeApplicationchrome.exe',
-  'C:Program Files (x86)GoogleChromeApplicationchrome.exe',
-  'C:Program Files (x86)MicrosoftEdgeApplicationmsedge.exe',
-  'C:Program FilesMicrosoftEdgeApplicationmsedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/MicrosoftEdge/Application/msedge.exe',
+  'C:/Program Files/MicrosoftEdge/Application/msedge.exe',
 ].filter(Boolean)
 const chrome = chromeCandidates.find(existsSync)
 if (!chrome) throw new Error('Chrome/Chromium not found; set CHROME_PATH')
@@ -58,10 +58,23 @@ const browser = spawn(chrome, [
 ], { stdio: 'ignore' })
 
 async function cleanup() {
-  try { browser.kill('SIGTERM') } catch {}
-  try { siteProcess?.kill('SIGTERM') } catch {}
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
-  rmSync(frameDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
+  if (process.platform === 'win32') {
+    // Chrome spawns helper processes that hold profile locks; kill the whole tree
+    // and wait for the exit before removing the profile directory.
+    const { spawnSync } = await import('node:child_process')
+    if (browser.pid) spawnSync('taskkill', ['/pid', String(browser.pid), '/T', '/F'], { stdio: 'ignore' })
+    if (siteProcess?.pid) spawnSync('taskkill', ['/pid', String(siteProcess.pid), '/T', '/F'], { stdio: 'ignore' })
+  } else {
+    try { browser.kill('SIGTERM') } catch {}
+    try { siteProcess?.kill('SIGTERM') } catch {}
+  }
+  await Promise.allSettled([
+    browser.exitCode == null ? new Promise(r => browser.once('exit', r)) : null,
+    siteProcess && siteProcess.exitCode == null ? new Promise(r => siteProcess.once('exit', r)) : null,
+    sleep(1500),
+  ])
+  rmSync(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 })
+  rmSync(frameDir, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 })
 }
 process.on('SIGINT', async () => { await cleanup(); process.exit(130) })
 process.on('SIGTERM', async () => { await cleanup(); process.exit(143) })
