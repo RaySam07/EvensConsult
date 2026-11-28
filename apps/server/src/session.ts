@@ -388,7 +388,7 @@ export class Session {
   }
 
   private planParts(plan: string) {
-    const canonicalKey = (key: string) => key.replace(/\s+(?:to\s+)?\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b.*$/i, '')
+    const canonicalKey = (key: string) => key.replace(/\s+(?:to\s+)?\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b.*$/i, '').replace(/\s+(?:once daily|twice daily|three times daily|four times daily|every morning|every night|at night|at bedtime|every \d+ hours)(?:\s+for\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:days?|weeks?|months?))?\s*$/i, '')
     if (/\s+if needed$/i.test(plan)) return { action: 'prn', key: canonicalKey(plan.replace(/\s+if needed$/i, '').toLowerCase()) }
     const [action = '', ...rest] = plan.split(' ')
     return { action: action.toLowerCase(), key: canonicalKey(rest.join(' ').toLowerCase()) }

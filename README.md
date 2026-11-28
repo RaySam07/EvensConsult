@@ -59,7 +59,7 @@ These are reproducible repository checks, not marketing estimates:
 | Check | Current result |
 |---|---:|
 | Vitest suite | **74/74 passing** across 6 files |
-| Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **109/109** adversarial medication/allergy/red-flag language checks |
+| Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **112/112** adversarial medication/allergy/red-flag language checks |
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
 | Scripted misheard visits | **7/7 corrected to the same lens** |
