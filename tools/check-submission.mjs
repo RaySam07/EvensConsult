@@ -94,6 +94,7 @@ if (evidencePage) {
   const guidedFile = file('docs/proof/guided-loop.json')
   const guided = existsSync(guidedFile) ? JSON.parse(readFileSync(guidedFile, 'utf8')) : undefined
   const guidedOk = guided?.result === 'pass'
+    && guided?.serving === 'production vite preview'
     && guided?.checks?.reachedSent === true
     && guided?.checks?.exactFollowupVisible === true
     && guided?.checks?.honestDemoBoundaryVisible === true
