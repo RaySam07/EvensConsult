@@ -117,9 +117,11 @@ describe('integration request shapes', () => {
 })
 
 describe('fake-fetch real reads', () => {
-  function readFetch() {
+  function readFetch(calendarCalls?: { count: number }) {
     return async (url: string) => {
       if (url.includes('/calendar/v3/calendars/primary/events?')) {
+        if (calendarCalls) calendarCalls.count++
+        await new Promise(resolve => setTimeout(resolve, 5))
         return json({ items: [{ summary: 'Consult · R. Menon', description: 'Reason: Chest tightness', start: { dateTime: '2026-11-28T05:30:00Z' } }] })
       }
       if (url.includes('/gmail/v1/users/me/messages?')) return json({ messages: [{ id: 'm1' }] })
@@ -138,7 +140,13 @@ describe('fake-fetch real reads', () => {
   }
 
   it('reads Calendar, Gmail INR and Notion history into the integration cache', async () => {
-    const cache = await refreshIntegrationReads(env, [patients[0]], readFetch())
+    const calendarCalls = { count: 0 }
+    const fetcher = readFetch(calendarCalls)
+    const [cache] = await Promise.all([
+      refreshIntegrationReads(env, [patients[0]], fetcher),
+      refreshIntegrationReads(env, [patients[0]], fetcher),
+    ])
+    expect(calendarCalls.count).toBe(1)
     expect(cache.errors).toEqual([])
     expect(cache.calendar[0]).toMatchObject({ patientName: 'R. Menon', slot: '09:30', reason: 'Chest tightness', source: 'Calendar' })
     expect(cache.labs.menon).toEqual([{ name: 'INR', value: 3.8, date: '2026-11-26', source: 'Gmail lab email 26 Nov' }])
