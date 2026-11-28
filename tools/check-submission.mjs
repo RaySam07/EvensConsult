@@ -34,7 +34,7 @@ function numberWord(n) {
 
 for (const p of [
   'README.md', 'SAFETY.md', 'docs/SUBMISSION.md', 'docs/demo-script.md', 'docs/RELEASE.md',
-  'docs/proof/report.md', 'docs/proof/contact.png', 'docs/proof/menon.gif',
+  'docs/proof/report.md', 'docs/proof/contact.png', 'docs/proof/menon.gif', 'docs/proof/adversarial-report.md',
   'docs/proof/integration-sandbox/report.md', 'docs/proof/integration-sandbox/requests.json', 'docs/proof/integration-sandbox/final-state.json',
   'docs/proof/smtp-fallback-sandbox/report.md', 'docs/proof/smtp-fallback-sandbox/messages.json', 'docs/proof/smtp-fallback-sandbox/final-state.json',
   'docs/media/even-consult-submission-cut.mp4', 'docs/media/submission-poster.jpg',
@@ -88,7 +88,8 @@ if (evidencePage) {
     return !existsSync(file(local))
   })
   const rendered = file('apps/site/dist/evidence/proof/report.html')
-  const renderedOk = existsSync(rendered) && !readFileSync(rendered, 'utf8').includes('Â')
+  const adversarialRendered = file('apps/site/dist/evidence/proof/adversarial-report.html')
+  const renderedOk = existsSync(rendered) && !readFileSync(rendered, 'utf8').includes('Â') && existsSync(adversarialRendered) && !readFileSync(adversarialRendered, 'utf8').includes('Â')
   const guidedFile = file('docs/proof/guided-loop.json')
   const guided = existsSync(guidedFile) ? JSON.parse(readFileSync(guidedFile, 'utf8')) : undefined
   const guidedOk = guided?.result === 'pass' && guided?.checks?.reachedSent === true && guided?.checks?.exactFollowupVisible === true && guided?.checks?.honestDemoBoundaryVisible === true && guided?.screenshot === 'docs/proof/guided-loop-sent.png' && existsSync(file('docs/proof/guided-loop-sent.png'))
@@ -136,6 +137,15 @@ if (existsSync(file('eval/out/bench.json'))) {
   if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 34 && r?.clean === 34 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 34/34')
   else fail('bench correction evidence does not match 16/16 fixed and 34/34 untouched')
   const adv = bench.adversarialLanguage
+  const adversarialReport = existsSync(file('docs/proof/adversarial-report.md')) ? readFileSync(file('docs/proof/adversarial-report.md'), 'utf8') : ''
+  const adversarialRows = (adversarialReport.match(/^\| \d+ \|/gm) ?? []).length
+  const adversarialFailRows = (adversarialReport.match(/\| \*\*fail\*\* \|/g) ?? []).length
+  const adversarialReportOk = adversarialReport.includes(`Bench evidence date: ${bench.date}`)
+    && adversarialReport.includes(`| Adversarial language cases | ${adv?.passed}/${adv?.total} passing`)
+    && adversarialRows === adv?.total
+    && adversarialFailRows === (adv?.total ?? 0) - (adv?.passed ?? 0)
+  if (adversarialReportOk) pass(`adversarial evidence report is current and complete across ${adv.total} cases`)
+  else fail('adversarial evidence report is missing, stale, incomplete or does not preserve failure rows')
   const portable = existsSync(file('docs/proof/bench.json')) ? JSON.parse(readFileSync(file('docs/proof/bench.json'), 'utf8')) : undefined
   const portableOk = portable?.adversarialLanguage?.passed === adv?.passed && portable?.summary?.catches === s?.catches && portable?.recalibration?.fixed === r?.fixed
   const readme = existsSync(file('README.md')) ? readFileSync(file('README.md'), 'utf8') : ''

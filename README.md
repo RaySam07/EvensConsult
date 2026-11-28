@@ -77,7 +77,7 @@ These are reproducible repository checks, not marketing estimates:
 
 [![Captioned Even Consult submission cut](docs/media/submission-poster.jpg)](docs/media/even-consult-submission-cut.mp4)
 
-The static site also publishes `/evidence/`, a judge-facing index linking the simulator screenshots, reports, bench output and redacted integration-sandbox requests. `docs/media/even-consult-submission-cut.mp4` is an 85-second silent captioned cut: product promise, the real `/try` engine loop, simulator evidence, measured checks, safety model and honest integration status. Rebuild it with `npm run video:submission` after `npm run video` and `npm run proof` have generated their source assets. It does not claim live external writes. The raw 45-second browser-only walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with its optional voiceover draft in `docs/demo-script.md`.
+The static site also publishes `/evidence/`, a judge-facing index linking the simulator screenshots, reports, bench output, a complete human-readable adversarial case report and redacted integration-sandbox requests. `docs/media/even-consult-submission-cut.mp4` is an 85-second silent captioned cut: product promise, the real `/try` engine loop, simulator evidence, measured checks, safety model and honest integration status. Rebuild it with `npm run video:submission` after `npm run video` and `npm run proof` have generated their source assets. It does not claim live external writes. The raw 45-second browser-only walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with its optional voiceover draft in `docs/demo-script.md`.
 
 ### Zero-install browser demo
 
@@ -184,7 +184,8 @@ docs/         proof evidence, media, submission material
 | `npm test` | 74 Vitest tests |
 | `npm run typecheck --prefix apps/server` | server TypeScript check |
 | `npm run build` | builds glasses, Studio and site; includes browser-graph leak gate |
-| `npm run bench` | safety, correction and latency benchmark |
+| `npm run bench` | safety, correction and latency benchmark; also refreshes the portable bench evidence and adversarial report |
+| `npm run evidence:adversarial` | render the complete adversarial-language matrix as a human-readable report |
 | `npm run proof` | real simulator evidence for all scenarios |
 | `npm run smoke` | fresh-clone install, tests, build and server health check |
 | `npm run verify` | tests, build, bench, integration sandbox and fresh-clone smoke in one chain |
