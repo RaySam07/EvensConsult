@@ -1,23 +1,23 @@
 # Hash-chained audit proof
 
-Generated: 2026-11-28T01:03:10.686Z
+Generated: 2026-11-28T01:12:50.902Z
 
 This is the local sandbox audit trail rendered for inspection. It records consent, preview writer provenance, doctor approval, retries and delivery metadata. It deliberately contains no transcript, SOAP text, letter body or patient message content. Each row's hash commits to the row and the previous row hash; the first row uses `genesis`. Chain valid: **yes** across 13 events.
 
 | Time (UTC) | Event | Writer/delivery | Status/answer | Detail | Hash prefix |
 | --- | --- | --- | --- | --- | --- |
-| 2026-11-28T01:03:06.363Z | consent |  | false |  | `a76650ca7a84` |
-| 2026-11-28T01:03:06.716Z | consent |  | true |  | `a0ec717a6922` |
-| 2026-11-28T01:03:10.321Z | close-preview | deterministic |  |  | `cfd181d5b1fd` |
-| 2026-11-28T01:03:10.325Z | close-preview | claude |  |  | `83e0bf0fff34` |
-| 2026-11-28T01:03:10.371Z | approve | claude |  |  | `301a5a2baff6` |
-| 2026-11-28T01:03:10.378Z | delivery | followup | sent | Google Calendar | `1efc6372afd6` |
-| 2026-11-28T01:03:10.380Z | delivery | letter | failed | provider error detail withheld | `3858e3bb864c` |
-| 2026-11-28T01:03:10.380Z | delivery | orders | failed | provider error detail withheld | `9b5970e6480e` |
-| 2026-11-28T01:03:10.381Z | delivery | note | failed | provider error detail withheld | `b348cf8b3584` |
-| 2026-11-28T01:03:10.527Z | retry |  |  |  | `bbffcaa9ad78` |
-| 2026-11-28T01:03:10.529Z | delivery | note | sent | Gmail sent · Notion page | `9957c00779e2` |
-| 2026-11-28T01:03:10.529Z | delivery | letter | sent | Gmail sent | `a04290c20e5e` |
-| 2026-11-28T01:03:10.530Z | delivery | orders | sent | Gmail sent | `8c5854bb2cc1` |
+| 2026-11-28T01:12:46.569Z | consent |  | false |  | `151b30faeff1` |
+| 2026-11-28T01:12:46.923Z | consent |  | true |  | `018dab1a1970` |
+| 2026-11-28T01:12:50.527Z | close-preview | deterministic |  |  | `8cae722d345e` |
+| 2026-11-28T01:12:50.531Z | close-preview | claude |  |  | `adc137132150` |
+| 2026-11-28T01:12:50.584Z | approve | claude |  |  | `f3ff2b23d768` |
+| 2026-11-28T01:12:50.591Z | delivery | followup | sent | Google Calendar | `088a851441ac` |
+| 2026-11-28T01:12:50.593Z | delivery | letter | failed | provider error detail withheld | `d28f9c33e7e0` |
+| 2026-11-28T01:12:50.593Z | delivery | orders | failed | provider error detail withheld | `1bbaf9911225` |
+| 2026-11-28T01:12:50.594Z | delivery | note | failed | provider error detail withheld | `a2bf2e0a2d7c` |
+| 2026-11-28T01:12:50.740Z | retry |  |  |  | `72a75b68b8c5` |
+| 2026-11-28T01:12:50.742Z | delivery | note | sent | Gmail sent · Notion page | `90941e579c6e` |
+| 2026-11-28T01:12:50.743Z | delivery | letter | sent | Gmail sent | `22d15120cfc8` |
+| 2026-11-28T01:12:50.743Z | delivery | orders | sent | Gmail sent | `25be26f81401` |
 
 Raw artifact: `audit.jsonl`.
