@@ -9,6 +9,7 @@ export interface Extraction {
   tags: string[]
   negated: string[]
   drugs: Drug[]
+  negatedDrugs: Drug[]
   bullets: string[]
   plans: string[]
   orders: string[]
@@ -193,7 +194,7 @@ export class Extractor {
   private lastQuestionAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], question: false }
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillin|amoxicillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
@@ -205,6 +206,7 @@ export class Extractor {
     const barePenicillinAnswer = new RegExp(`^\\s*(?:yes,\\s*)?(?:the\\s+)?${penicillinAgent}\\s*[.!?]?\\s*$`).test(lower)
     if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer && !out.allergies.includes('penicillin')) out.allergies.push('penicillin')
     const mentionedDrugs = findDrugs(lower)
+    if (speaker === 'patient') out.negatedDrugs = mentionedDrugs.filter(d => notTaken(lower, d))
     out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
     if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer) out.drugs = out.drugs.filter(d => !d.classes.includes('penicillin'))
 

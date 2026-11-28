@@ -297,6 +297,12 @@ export class Session {
         this.provisional.delete(d.id)
       }
     }
+    // A later patient correction can retract earlier use: "Sorry, I mean I stopped it last month."
+    if (speaker === 'patient') {
+      for (const d of x.negatedDrugs) {
+        if (!confirmedDrugs.has(d.id)) this.facts.spokenDrugs.delete(d.id)
+      }
+    }
     // A live partial is provisional: if the finished sentence does not confirm that medicine
     // as use, the early fact must not survive as a false interaction alert.
     for (const id of [...this.provisional]) {
