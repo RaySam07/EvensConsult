@@ -213,10 +213,13 @@ describe('the lens keeps up', () => {
     expect(s.coded.some(c => c.text === 'Paracetamol (said)')).toBe(true)
   })
 
-  it('does not treat an allergy or a refusal as taking a medicine', () => {
+  it('does not treat an allergy, refusal or stopped medicine as current use', () => {
     const s = visit()
     s.hear('patient', "I never take ibuprofen, and I'm allergic to penicillin.", 5)
     expect(s.state().suggestion?.verb).not.toBe('Note')
+    const stopped = visit()
+    stopped.hear('patient', 'I stopped taking ibuprofen last month.', 5)
+    expect(stopped.state().suggestion?.verb).not.toBe('Note')
   })
 })
 
