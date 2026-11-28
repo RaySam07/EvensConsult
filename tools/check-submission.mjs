@@ -124,8 +124,8 @@ if (existsSync(file('eval/out/bench.json'))) {
   const bench = JSON.parse(readFileSync(file('eval/out/bench.json'), 'utf8'))
   const r = bench.recalibration
   const s = bench.summary
-  if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 34 && r?.clean === 34 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 48/48')
-  else fail('bench correction evidence does not match 16/16 fixed and 48/48 untouched')
+  if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 34 && r?.clean === 34 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 34/34')
+  else fail('bench correction evidence does not match 16/16 fixed and 34/34 untouched')
   const adv = bench.adversarialLanguage
   const portable = existsSync(file('docs/proof/bench.json')) ? JSON.parse(readFileSync(file('docs/proof/bench.json'), 'utf8')) : undefined
   const portableOk = portable?.adversarialLanguage?.passed === adv?.passed && portable?.summary?.catches === s?.catches && portable?.recalibration?.fixed === r?.fixed
