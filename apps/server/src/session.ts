@@ -197,7 +197,7 @@ export class Session {
       record: {
         drugs: recDrugs,
         texts: new Map(this.patient.medicines.map(m => [m.drug, m.text])),
-        allergies: this.patient.allergies,
+        allergies: [...this.patient.allergies],
         labs,
       },
       spokenDrugs: new Map(),
@@ -304,6 +304,7 @@ export class Session {
       this.facts.spokenDrugs.delete(id)
       this.provisional.delete(id)
     }
+    for (const allergy of x.allergies) if (!this.facts.record.allergies.includes(allergy)) this.facts.record.allergies.push(allergy)
     if (speaker === 'doctor') {
       this.facts.doctor.push({ quote: text, at })
       this.plans.push(...x.plans.filter(p => !this.plans.includes(p)))
