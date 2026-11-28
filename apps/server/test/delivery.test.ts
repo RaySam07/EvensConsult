@@ -49,6 +49,7 @@ describe('delivery', () => {
     expect(state.sentTitle).toBe('Demo · nothing sent')
     expect(state.sent!.length).toBeLessThanOrEqual(4)
     for (const line of state.sent!) expect(line.length).toBeLessThanOrEqual(36)
+    expect(state.sent!.some(line => line.includes('…'))).toBe(false)
   })
 
   it('turns a rejected sink into a failed delivery without losing the others', async () => {

@@ -291,6 +291,7 @@
 
 .lens-frame {
   position: relative;
+  box-sizing: border-box;
   width: min(100%, 720px);
   margin: 1.2rem auto 0.75rem;
   padding: clamp(0.8rem, 2vw, 1.35rem);
@@ -623,8 +624,15 @@
 .output-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.6rem;
+}
+
+.output-head b {
+  flex: 1 1 11rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .preview-badge {
