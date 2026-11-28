@@ -166,6 +166,15 @@ describe('recalibration', () => {
     const prescribed = visit()
     prescribed.hear('doctor', "I'll prescribe ibuprofen.", 5)
     expect(prescribed.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
+    // Bleeding on a blood thinner matters even when the medicine was only said aloud this visit.
+    const spokenWarfarin = candidates({
+      now: 10,
+      record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
+      spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 4 }]]),
+      tags: new Map([['black_stool', { quote: 'My stools have turned black.', at: 8 }]]),
+      doctor: [],
+    })
+    expect(spokenWarfarin.find(c => c.id === 'rf-bleed-anticoag')?.text).toBe('blood count today')
     const reverse = candidates({
       now: 10,
       record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },
