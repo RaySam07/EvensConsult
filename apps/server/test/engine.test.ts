@@ -250,6 +250,20 @@ describe('recalibration', () => {
       doctor: [],
     })
     expect(reverse.find(c => c.id.startsWith('anticoag-nsaid:'))?.text).toBe('Ibuprofen + warfarin · avoid NSAIDs')
+    const oxycodone = drugById.get('oxycodone')!
+    const alprazolam = drugById.get('alprazolam')!
+    const exactNames = candidates({
+      now: 10,
+      record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
+      spokenAllergies: new Map(),
+      spokenDrugs: new Map([
+        ['oxycodone', { drug: oxycodone, quote: 'I take oxycodone.', at: 3 }],
+        ['alprazolam', { drug: alprazolam, quote: 'I took alprazolam last night.', at: 4 }],
+      ]),
+      tags: new Map(),
+      doctor: [],
+    })
+    expect(exactNames.find(c => c.id === 'opioid-benzo:oxycodone:alprazolam')?.text).toBe('Oxycodone + alprazolam · opioid + benzo')
   })
 
   it('leaves ordinary sentences alone', () => {
