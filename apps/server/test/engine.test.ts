@@ -159,6 +159,13 @@ describe('recalibration', () => {
     // The pair is not directional: an NSAID already on record still matters when warfarin is said aloud.
     const ibuprofen = drugById.get('ibuprofen')!
     const warfarin = drugById.get('warfarin')!
+    // Rejected alternatives are not exposure: only the prescribed medicine counts.
+    const choice = visit()
+    choice.hear('doctor', "I'll prescribe paracetamol rather than ibuprofen.", 5)
+    expect(choice.state().suggestion?.verb).not.toBe('Note')
+    const prescribed = visit()
+    prescribed.hear('doctor', "I'll prescribe ibuprofen.", 5)
+    expect(prescribed.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
     const reverse = candidates({
       now: 10,
       record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },

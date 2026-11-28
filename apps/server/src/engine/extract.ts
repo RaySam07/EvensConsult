@@ -15,6 +15,7 @@ export interface Extraction {
   obs: string[]
   followup?: string
   prescribing: boolean
+  prescribedDrugs: Drug[]
   question: boolean
   /** "Actually it's been more like a week": a new duration for the last symptom, not a new symptom. */
   revise?: { duration: string }
@@ -100,6 +101,24 @@ export function findDrugs(text: string): Drug[] {
   return found
 }
 
+/** Which mentioned medicine is actually being prescribed, so " prescribe paracetamol rather than ibuprofen" does not expose the patient to both. */
+function prescribedMention(lower: string, d: Drug): boolean {
+  for (const name of d.names) {
+    const re = new RegExp(`\\b${name.replace(/[-]/g, '[- ]?')}\\b`, 'g')
+    for (const match of lower.matchAll(re)) {
+      const at = match.index ?? 0
+      const before = lower.slice(Math.max(0, at - 90), at)
+      const verbs = [...before.matchAll(/\b(?:prescrib\w*|give you|start you on|put you on)\b/g)]
+      const verb = verbs.at(-1)
+      if (!verb) continue
+      const between = before.slice((verb.index ?? 0) + verb[0].length)
+      if (/\b(?:not|don't|do not|never|avoid|rather than|instead of|or)\b/.test(between)) continue
+      return true
+    }
+  }
+  return false
+}
+
 /** "I never take ibuprofen", "I stopped taking ibuprofen", "I'm allergic to penicillin": mentioned, but not currently taken. */
 function notTaken(lower: string, d: Drug): boolean {
   let mentioned = false
@@ -148,7 +167,7 @@ export class Extractor {
   private lastQuestionDrugs: Drug[] = []
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], question: false }
     const lower = text.toLowerCase()
     const mentionedDrugs = findDrugs(lower)
     out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
@@ -290,5 +309,6 @@ export class Extractor {
     const back = lower.match(/\bcome back\b([^.]*)/) ?? lower.match(/\bsee you\b([^.]*)/)
     if (back) out.followup = parseFollowup(back[1])
     out.prescribing = /\b(prescrib\w*|i'll give you|start you on|put you on)\b/.test(lower)
+    out.prescribedDrugs = out.prescribing ? out.drugs.filter(d => prescribedMention(lower, d)) : []
   }
 }
