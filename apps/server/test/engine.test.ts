@@ -150,6 +150,20 @@ describe('safety rules', () => {
     alias.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(alias.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
 
+    const sameSentenceCorrection = visit()
+    sameSentenceCorrection.reset('nasser')
+    sameSentenceCorrection.start()
+    sameSentenceCorrection.hear('patient', 'I am allergic to penicillin, but actually I am not allergic to penicillin.', 5)
+    sameSentenceCorrection.hear('doctor', "I'll prescribe amoxicillin.", 10)
+    expect(sameSentenceCorrection.state().suggestion?.verb).not.toBe('Note')
+
+    const reversedCorrection = visit()
+    reversedCorrection.reset('nasser')
+    reversedCorrection.start()
+    reversedCorrection.hear('patient', 'I am not allergic to penicillin, but actually I am allergic to penicillin.', 5)
+    reversedCorrection.hear('doctor', "I'll prescribe amoxicillin.", 10)
+    expect(reversedCorrection.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+
     const british = visit()
     british.reset('nasser')
     british.start()
