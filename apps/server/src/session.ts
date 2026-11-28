@@ -203,6 +203,7 @@ export class Session {
       spokenDrugs: new Map(),
       noncurrentDrugs: new Map(),
       spokenAllergies: new Map(),
+      deniedAllergies: new Map(),
       tags: new Map(),
       doctor: [],
       askDelay,
@@ -323,10 +324,18 @@ export class Session {
       this.facts.spokenDrugs.delete(id)
       this.provisional.delete(id)
     }
-    for (const allergy of x.allergies) this.facts.spokenAllergies.set(allergy, { quote: text, at })
+    for (const allergy of x.allergies) {
+      this.facts.spokenAllergies.set(allergy, { quote: text, at })
+      this.facts.deniedAllergies.delete(allergy)
+      this.removeBullet(`No ${allergy} allergy`)
+    }
     for (const allergy of x.negatedAllergies) {
       this.facts.spokenAllergies.delete(allergy)
       if (allergy === 'penicillin') this.removeBullet('Penicillin allergy')
+      if (speaker === 'patient' && this.facts.record.allergies.includes(allergy)) {
+        this.facts.deniedAllergies.set(allergy, { quote: text, at })
+        this.addBullet(`No ${allergy} allergy`)
+      }
     }
     if (speaker === 'doctor') {
       this.facts.doctor.push({ quote: text, at })
