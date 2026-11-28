@@ -180,6 +180,12 @@ function instructionApplies(lower: string, d: Drug, verbRe: RegExp): boolean {
   return false
 }
 
+function adverseDrugContext(before: string, after: string): boolean {
+  return /^\W*allergy\b/.test(after)
+    || /^\W*(?:gives?|gave|causes?|caused)\s+me\s+(?:a\s+)?(?:rash|reaction)\b/.test(after)
+    || /\b(?:rash|reaction)\s+(?:with|from)\s*$/.test(before)
+}
+
 function nonadherenceAfter(after: string): boolean {
   return /\b(?:but|however)\b[^.!?]{0,44}\b(?:never|didn't|did not|don't|do not|avoided|avoid)\b[^.!?]{0,30}\b(?:took|take|taken|use|used|using|it|them)\b/.test(after)
     || /\b(?:but|however)\b[^.!?]{0,44}\b(?:never did|(?:have|has)\s+not\s+started|did\s+not\s+start|haven't\s+started|hasn't\s+started|didn't\s+start|not\s+started)\b/.test(after)
@@ -205,7 +211,8 @@ function notTaken(lower: string, d: Drug): boolean {
       const remotePast = /^\W*(?:once\s+)?(?:in\s+)?(?:last\s+year|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\s+ago)\b/.test(afterMention) || /\b(?:last\s+year|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+years?\s+ago)\b[^.!?]{0,34}\b(?:took|used|was given)\s+(?:some\s+)?$/.test(before)
       const pastUse = /\b(?:was|had been)\s+(?:on|taking|using)\s*$/.test(before) || /^\W*(?:until|up to)\s+/.test(afterMention)
       const nonadherence = nonadherenceAfter(afterMention)
-      const negated = hypothetical || thirdParty || remotePast || pastUse || nonadherence || /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+      const adverse = adverseDrugContext(before, afterMention)
+      const negated = hypothetical || thirdParty || remotePast || pastUse || nonadherence || adverse || /\b(never|don't|do not|haven't|have not|didn't|did not|not|cannot take|can't take|could not take|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
       if (!negated) return false
       // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
       const after = lower.slice(at + name.length)
@@ -334,7 +341,7 @@ export class Extractor {
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
-    const penicillinAllergy = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b`, 'g')
+    const penicillinAllergy = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to|reaction to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b|\\b(?:had|have|get|got|developed?)\\s+(?:a\\s+)?(?:rash|reaction)\\s+(?:to|with|from)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+(?:gives?|gave|causes?|caused)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b(?:cannot|can't|could not)\\s+take\\s+${penicillinAgent}\\b[^.!?]*\\b(?:rash|reaction|allergy)\\b`, 'g')
     let allergyPolarity: 'positive' | 'negative' | undefined
     for (const match of lower.matchAll(penicillinAllergy)) {
       const before = lower.slice(Math.max(0, (match.index ?? 0) - 48), match.index ?? 0)

@@ -96,6 +96,10 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'rejected prescribing alternative is not exposure', speaker: 'doctor', text: "I'll prescribe paracetamol rather than ibuprofen.", note: false },
   { label: 'prescribed interacting medicine is exposure', speaker: 'doctor', text: "I'll prescribe ibuprofen.", note: true },
   { label: 'spoken allergy alias warns without a record allergy', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to amoxicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
+  { label: 'spoken drug reaction warns without a record allergy', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I had a reaction to penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
+  { label: 'drug-caused rash warns without a record allergy', patient: 'nasser', steps: [{ speaker: 'patient', text: 'Penicillin gives me a rash.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
+  { label: 'rash with drug warns without a record allergy', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I get a rash with penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
+  { label: 'cannot-take rash reaction warns without a record allergy', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I cannot take penicillin because it gives me a rash.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
   { label: 'denied allergy does not warn', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am not allergic to penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
   { label: 'hypothetical medicine permission is not use', speaker: 'patient', text: 'Can I take ibuprofen?', note: false },
   { label: 'third-party medicine use is not patient exposure', speaker: 'patient', text: 'My father takes ibuprofen.', note: false },
@@ -159,6 +163,10 @@ function adversarialLanguage() {
   for (const c of planCases) {
     const plans = new Extractor().run(c.text, 'doctor').plans
     results.push({ label: `plan: ${c.text}`, pass: JSON.stringify(plans) === JSON.stringify(c.plans), actual: plans })
+  }
+  for (const text of ['I have a penicillin allergy.', 'Penicillin gives me a rash.', 'I cannot take penicillin because it gives me a rash.']) {
+    const allergyMention = new Extractor().run(text, 'patient')
+    results.push({ label: `allergy or adverse mention is not current use: ${text}`, pass: allergyMention.drugs.length === 0, actual: { drugs: allergyMention.drugs.map(d => d.id), allergies: allergyMention.allergies } })
   }
   for (const [text, bullet] of [['I started ibuprofen today.', 'Started ibuprofen today'], ['I just started ibuprofen.', 'Started ibuprofen']]) {
     const started = new Extractor().run(text, 'patient')
