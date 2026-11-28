@@ -41,6 +41,14 @@ function deliveryState(d: Delivery) {
   return d.status === 'sent' ? 'done' : d.status === 'drafted' ? 'draft' : d.status === 'pending' ? '…' : d.status
 }
 
+const SAFE_AUDIT_DELIVERY_DETAIL = /^(Gmail draft|SMTP sent|Gmail sent)( · Notion page)?$|^SMTP \.ics invite$|^Google Calendar$|^No follow-up$|^No letter$/
+
+/** Audit metadata must not mirror provider errors: they can echo endpoints, recipients or payload fragments. */
+function auditDeliveryDetail(detail?: string) {
+  if (!detail) return undefined
+  return SAFE_AUDIT_DELIVERY_DETAIL.test(detail) ? detail : 'provider error detail withheld'
+}
+
 function briefName(p: Patient) {
   const base = `${p.name}, ${p.age}`
   if (!p.allergies.length) return fit(base, 36)
@@ -651,7 +659,7 @@ export class Session {
         d.status = next.status
         d.detail = next.detail
         d.url = next.url
-        this.audit({ type: 'delivery', delivery: d.id, status: d.status, detail: d.detail })
+        this.audit({ type: 'delivery', delivery: d.id, status: d.status, detail: auditDeliveryDetail(d.detail) })
         this.emit({ type: 'deliveries', items: this.deliveries })
         this.push()
       }),
