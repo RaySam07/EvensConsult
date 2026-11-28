@@ -1,15 +1,20 @@
 {
-  "generatedAt": "2026-11-28T06:17:08.404Z",
+  "generatedAt": "2026-11-28T06:35:19.288Z",
   "screenshot": "docs/proof/guided-loop-sent.png",
   "url": "http://127.0.0.1:5175/try?guided=1",
   "result": "pass",
-  "elapsedMs": 25936,
+  "elapsedMs": 26004,
   "checks": {
     "reachedSent": true,
     "exactFollowupVisible": true,
     "honestDemoBoundaryVisible": true,
     "guidedLoopCanRestartAfterStop": true,
-    "guidedLoopStatusVisible": true
+    "guidedLoopStatusVisible": true,
+    "zeroExternalNetworkRequests": true
+  },
+  "network": {
+    "localRequestCount": 38,
+    "externalRequests": []
   },
   "restartChecks": {
     "secondStarted": true,
