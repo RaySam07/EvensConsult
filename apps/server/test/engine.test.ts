@@ -149,6 +149,13 @@ describe('safety rules', () => {
     alias.hear('patient', 'I am allergic to amoxicillin.', 5)
     alias.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(alias.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+
+    const british = visit()
+    british.reset('nasser')
+    british.start()
+    british.hear('patient', 'I am allergic to amoxycillin.', 5)
+    british.hear('doctor', "I'll prescribe amoxycillin.", 10)
+    expect(british.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
     const denied = visit()
     denied.reset('nasser')
     denied.start()
