@@ -11,7 +11,17 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const outFile = join(root, 'docs/proof/guided-loop.json')
 const screenshotFile = join(root, 'docs/proof/guided-loop-sent.png')
 const demoUrl = process.env.TRY_URL ?? 'http://127.0.0.1:5176/try?guided=1'
-const chromeCandidates = [process.env.CHROME_PATH, '/opt/.devin/chrome/chrome/linux-156.0.8078.47/chrome-linux64/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean)
+const chromeCandidates = [
+  process.env.CHROME_PATH,
+  '/opt/.devin/chrome/chrome/linux-156.0.8078.47/chrome-linux64/chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+].filter(Boolean)
 const chrome = chromeCandidates.find(existsSync)
 if (!chrome) throw new Error('Chrome/Chromium not found; set CHROME_PATH')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -22,7 +32,7 @@ let siteProcess
 if (!(await reachable(demoUrl))) {
   if (process.env.TRY_URL) throw new Error(`TRY_URL ${demoUrl} is not reachable; start that server before demo:check`)
   if (!existsSync(join(root, 'apps/site/dist/try.html'))) throw new Error('apps/site/dist/try.html is missing; run npm run build before demo:check')
-  siteProcess = spawn('npm', ['run', 'preview', '--prefix', 'apps/site', '--', '--port', '5176'], { cwd: root, stdio: 'ignore' })
+  siteProcess = spawn(process.execPath, [join(root, 'apps/site/node_modules/vite/bin/vite.js'), 'preview', '--port', '5176', '--host', '127.0.0.1'], { cwd: join(root, 'apps/site'), stdio: 'ignore' })
   const started = Date.now()
   while (!(await reachable(demoUrl))) {
     if (Date.now() - started > 12000) throw new Error(`Timed out waiting for ${demoUrl}`)
@@ -163,7 +173,20 @@ try {
   if (result.result !== 'pass') process.exitCode = 1
 } finally {
   try { ws.close() } catch {}
-  browser.kill('SIGTERM')
-  siteProcess?.kill('SIGTERM')
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
+  if (process.platform === 'win32') {
+    // Chrome spawns helper processes that hold profile locks; kill the whole tree
+    // and wait for the exit before removing the profile directory.
+    const { spawnSync } = await import('node:child_process')
+    if (browser.pid) spawnSync('taskkill', ['/pid', String(browser.pid), '/T', '/F'], { stdio: 'ignore' })
+    if (siteProcess?.pid) spawnSync('taskkill', ['/pid', String(siteProcess.pid), '/T', '/F'], { stdio: 'ignore' })
+  } else {
+    browser.kill('SIGTERM')
+    siteProcess?.kill('SIGTERM')
+  }
+  await Promise.allSettled([
+    browser.exitCode == null ? new Promise(r => browser.once('exit', r)) : null,
+    siteProcess && siteProcess.exitCode == null ? new Promise(r => siteProcess.once('exit', r)) : null,
+    sleep(1500),
+  ])
+  rmSync(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 })
 }

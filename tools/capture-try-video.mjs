@@ -19,6 +19,10 @@ const chromeCandidates = [
   '/usr/bin/google-chrome',
   '/usr/bin/chromium',
   '/usr/bin/chromium-browser',
+  'C:Program FilesGoogleChromeApplicationchrome.exe',
+  'C:Program Files (x86)GoogleChromeApplicationchrome.exe',
+  'C:Program Files (x86)MicrosoftEdgeApplicationmsedge.exe',
+  'C:Program FilesMicrosoftEdgeApplicationmsedge.exe',
 ].filter(Boolean)
 const chrome = chromeCandidates.find(existsSync)
 if (!chrome) throw new Error('Chrome/Chromium not found; set CHROME_PATH')
@@ -39,7 +43,7 @@ async function reachable(url) {
 
 let siteProcess
 if (!(await reachable(demoUrl))) {
-  siteProcess = spawn('npm', ['run', 'dev', '--prefix', 'apps/site'], { cwd: root, stdio: 'ignore' })
+  siteProcess = spawn(process.execPath, [join(root, 'apps/site/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5175', '--strictPort'], { cwd: join(root, 'apps/site'), stdio: 'ignore' })
   const started = Date.now()
   while (!(await reachable(demoUrl))) {
     if (Date.now() - started > 12000) throw new Error(`Timed out waiting for ${demoUrl}`)

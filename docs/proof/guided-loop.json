@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-28T06:47:59.937Z",
+  "generatedAt": "2026-11-28T08:32:38.940Z",
   "screenshot": "docs/proof/guided-loop-sent.png",
   "url": "http://127.0.0.1:5176/try?guided=1",
   "serving": "production vite preview",
   "result": "pass",
-  "elapsedMs": 25983,
+  "elapsedMs": 26218,
   "checks": {
     "reachedSent": true,
     "exactFollowupVisible": true,
@@ -14,7 +14,7 @@
     "zeroExternalNetworkRequests": true
   },
   "network": {
-    "localRequestCount": 38,
+    "localRequestCount": 5,
     "externalRequests": []
   },
   "restartChecks": {
