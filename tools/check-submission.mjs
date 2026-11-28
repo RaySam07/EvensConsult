@@ -233,7 +233,8 @@ if (existsSync(zipPath)) {
     if (names.some(n => /(?:^|\/)(?:\.git|node_modules|\.env(?!\.example)|\.local)(?:\/|$)/.test(n))) fail('archive contains forbidden state or dependency paths')
     else pass('archive exclusion guard is clean')
   }
-  const manifest = spawnSync('unzip', ['-p', zipPath, 'SUBMISSION_MANIFEST.txt'], { encoding: 'utf8' })
+  const manifestEntry = (listing.stdout || '').split('\n').find(n => n.endsWith('SUBMISSION_MANIFEST.txt'))?.trim() || 'SUBMISSION_MANIFEST.txt'
+  const manifest = spawnSync('unzip', ['-p', zipPath, manifestEntry], { encoding: 'utf8' })
   const zipCommit = manifest.stdout.match(/^commit: ([0-9a-f]{40})$/m)?.[1]
   const head = git(['rev-parse', 'HEAD'])
   if (zipCommit === head) pass('submission archive was built from current HEAD')
