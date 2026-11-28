@@ -331,7 +331,8 @@ export class Session {
     }
     for (const allergy of x.negatedAllergies) {
       this.facts.spokenAllergies.delete(allergy)
-      if (allergy === 'penicillin') this.removeBullet('Penicillin allergy')
+      const label = allergy === 'penicillin' ? 'Penicillin' : drugById.get(allergy)?.label ?? allergy
+      this.removeBullet(`${label} allergy`)
       if (speaker === 'patient' && this.facts.record.allergies.includes(allergy)) {
         this.facts.deniedAllergies.set(allergy, { quote: text, at })
         this.addBullet(`No ${allergy} allergy`)

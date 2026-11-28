@@ -1,7 +1,7 @@
 // Rule-based extraction: what was said → symptom tags, medicines, bullets, plans.
 // Deterministic and offline. Claude can replace or enrich it, but the safety
 // engine only ever trusts these structured facts, never free model text.
-import { drugs, type Drug } from './rules-data'
+import { drugById, drugs, type Drug } from './rules-data'
 
 export type Speaker = 'doctor' | 'patient'
 
@@ -210,6 +210,44 @@ function dosageAfter(lower: string, d: Drug, requireTarget = false): string | un
   return undefined
 }
 
+function escapeName(name: string): string {
+  return name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/-/g, '[- ]?')
+}
+
+function allergyKey(d: Drug): string {
+  return d.classes.includes('penicillin') ? 'penicillin' : d.id
+}
+
+function allergyLabel(key: string): string {
+  return key === 'penicillin' ? 'Penicillin' : drugById.get(key)?.label ?? cap(key)
+}
+
+const allergyReCache = new Map<string, RegExp>()
+function allergyRe(d: Drug): RegExp {
+  const cached = allergyReCache.get(d.id)
+  if (cached) return cached
+  const agent = `(?:${d.names.map(escapeName).join('|')})`
+  const re = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to|reaction to)\\s+(?:the\\s+)?${agent}\\b|\\b${agent}\\s+allergy\\b|\\b(?:had|have|get|got|developed?)\\s+(?:a\\s+)?(?:rash|reaction)\\s+(?:to|with|from)\\s+(?:the\\s+)?${agent}\\b|\\b${agent}\\s+(?:gives?|gave|causes?|caused)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b${agent}\\s+(?:did not|didn't|does not|doesn't|do not|don't)\\s+(?:give|cause)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b(?:cannot|can't|could not)\\s+take\\s+${agent}\\b[^.!?]*\\b(?:rash|reaction|allergy)\\b`, 'g')
+  allergyReCache.set(d.id, re)
+  return re
+}
+
+function drugAllergyPolarity(lower: string, d: Drug): 'positive' | 'negative' | undefined {
+  let polarity: 'positive' | 'negative' | undefined
+  for (const match of lower.matchAll(allergyRe(d))) {
+    const before = lower.slice(Math.max(0, (match.index ?? 0) - 48), match.index ?? 0)
+    const clause = before.split(/[.?!,;]|\b(?:but|however|actually)\b/).pop() ?? before
+    const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:is|was|has|had)(?:\s+been)?(?:\s+a)?\s*$/.test(clause)
+    if (thirdParty) continue
+    polarity = /\b(?:no|not|denies|denied|without|never|didn't|don't|doesn't)\b/.test(clause) || /\b(?:did not|didn't|does not|doesn't|do not|don't)\b/.test(match[0]) ? 'negative' : 'positive'
+  }
+  return polarity
+}
+
+function bareDrugAnswer(lower: string, d: Drug): boolean {
+  return d.names.some(name => new RegExp(`^\\s*(?:yes,\\s*)?(?:the\\s+)?${escapeName(name)}\\s*[.!?]?\\s*$`).test(lower))
+}
+
 function adverseDrugContext(before: string, after: string): boolean {
   return /^\W*allergy\b/.test(after)
     || /^\W*(?:gives?|gave|causes?|caused)\s+me\s+(?:a\s+)?(?:rash|reaction)\b/.test(after)
@@ -369,31 +407,37 @@ export class Extractor {
   private lastQuestionTags: string[] = []
   private lastQuestionDrugs: Drug[] = []
   private lastQuestionAllergy = false
+  private lastQuestionAllergyDrugs: Drug[] = []
   private lastQuestionPenicillinAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
     const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], cancelledOrders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], cancelledFollowup: false, allergies: [], negatedAllergies: [], question: false }
     const lower = text.toLowerCase()
-    // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
-    const penicillinAgent = '(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
-    const penicillinAllergy = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to|reaction to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b|\\b(?:had|have|get|got|developed?)\\s+(?:a\\s+)?(?:rash|reaction)\\s+(?:to|with|from)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+(?:gives?|gave|causes?|caused)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b${penicillinAgent}\\s+(?:did not|didn't|does not|doesn't|do not|don't)\\s+(?:give|cause)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b(?:cannot|can't|could not)\\s+take\\s+${penicillinAgent}\\b[^.!?]*\\b(?:rash|reaction|allergy)\\b`, 'g')
-    let allergyPolarity: 'positive' | 'negative' | undefined
-    for (const match of lower.matchAll(penicillinAllergy)) {
-      const before = lower.slice(Math.max(0, (match.index ?? 0) - 48), match.index ?? 0)
-      const clause = before.split(/[.?!,;]|\b(?:but|however|actually)\b/).pop() ?? before
-      const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:is|was|has|had)(?:\s+been)?(?:\s+a)?\s*$/.test(clause)
-      if (thirdParty) continue
-      allergyPolarity = /\b(?:no|not|denies|denied|without|never|didn't|don't|doesn't)\b/.test(clause) || /\b(?:did not|didn't|does not|doesn't|do not|don't)\b/.test(match[0]) ? 'negative' : 'positive'
+    // Known-medicine allergies are structured exactly as spoken. Class-level penicillin
+    // allergy keeps its deterministic cross-agent rule; other exact drug allergies still
+    // become reviewable facts without inventing a broader class reaction.
+    const allergyStates = new Map<string, 'positive' | 'negative'>()
+    for (const d of drugs) {
+      const polarity = drugAllergyPolarity(lower, d)
+      if (polarity) allergyStates.set(allergyKey(d), polarity)
     }
     if (speaker === 'patient') {
-      if (allergyPolarity === 'positive') out.allergies.push('penicillin')
-      else if (allergyPolarity === 'negative') out.negatedAllergies.push('penicillin')
+      for (const [key, polarity] of allergyStates) {
+        if (polarity === 'positive' && !out.allergies.includes(key)) out.allergies.push(key)
+        if (polarity === 'negative' && !out.negatedAllergies.includes(key)) out.negatedAllergies.push(key)
+      }
     }
-    const barePenicillinAnswer = new RegExp(`^\\s*(?:yes,\\s*)?(?:the\\s+)?${penicillinAgent}\\s*[.!?]?\\s*$`).test(lower)
-    if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer && !out.allergies.includes('penicillin')) out.allergies.push('penicillin')
-    if (speaker === 'patient' && this.lastQuestionPenicillinAllergy) {
-      if (/^\s*(?:yes|yeah|yep)\s*[.!?]?\s*$/.test(lower) && !out.allergies.includes('penicillin')) out.allergies.push('penicillin')
-      if (/^\s*(?:no|nope)\s*[.!?]?\s*$/.test(lower) && !out.negatedAllergies.includes('penicillin')) out.negatedAllergies.push('penicillin')
+    if (speaker === 'patient' && this.lastQuestionAllergy) {
+      const bareDrug = drugs.find(d => bareDrugAnswer(lower, d))
+      if (bareDrug) {
+        const key = allergyKey(bareDrug)
+        if (!out.allergies.includes(key)) out.allergies.push(key)
+      }
+      if (this.lastQuestionAllergyDrugs.length === 1) {
+        const key = allergyKey(this.lastQuestionAllergyDrugs[0])
+        if (/^\s*(?:yes|yeah|yep)\s*[.!?]?\s*$/.test(lower) && !out.allergies.includes(key)) out.allergies.push(key)
+        if (/^\s*(?:no|nope)\s*[.!?]?\s*$/.test(lower) && !out.negatedAllergies.includes(key)) out.negatedAllergies.push(key)
+      }
     }
     const mentionedDrugs = findDrugs(lower)
     if (speaker === 'patient') {
@@ -401,7 +445,13 @@ export class Extractor {
       out.noncurrentDrugs = mentionedDrugs.filter(d => statedNoncurrent(lower, d) && !(d.classes.includes('penicillin') && out.allergies.includes('penicillin')))
     }
     out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
-    if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer) out.drugs = out.drugs.filter(d => !d.classes.includes('penicillin'))
+    if (speaker === 'patient' && this.lastQuestionAllergy) {
+      const bareDrug = drugs.find(d => bareDrugAnswer(lower, d))
+      if (bareDrug) {
+        const key = allergyKey(bareDrug)
+        out.drugs = out.drugs.filter(d => allergyKey(d) !== key)
+      }
+    }
 
     if (speaker === 'doctor') {
       this.doctor(lower, out)
@@ -466,7 +516,7 @@ export class Extractor {
       const verb = /\bstarted\b/.test(lower) ? 'Started' : /\b(took|taken|used)\b/.test(lower) ? 'Took' : 'Takes'
       out.bullets.push(short(`${verb} ${d.label.toLowerCase()}${when ? ' ' + when[1] : ''}`))
     }
-    if (out.allergies.includes('penicillin')) out.bullets.push('Penicillin allergy')
+    for (const allergy of out.allergies) out.bullets.push(`${allergyLabel(allergy)} allergy`)
     for (const d of out.noncurrentDrugs) out.bullets.push(short(`Not taking ${d.label.toLowerCase()}`))
     for (const t of out.negated) {
       if (t === 'radiation_arm_jaw') out.bullets.push('No spread to arm or jaw')
@@ -528,6 +578,7 @@ export class Extractor {
     if (out.question) {
       this.lastQuestionDrugs = out.drugs
       this.lastQuestionAllergy = /\ballerg/.test(lower)
+      this.lastQuestionAllergyDrugs = this.lastQuestionAllergy ? out.drugs : []
       this.lastQuestionPenicillinAllergy = this.lastQuestionAllergy && /\b(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)\b/.test(lower)
       const q: string[] = []
       if (/\b(arm|jaw|spread|radiat)/.test(lower)) q.push('radiation_arm_jaw')
