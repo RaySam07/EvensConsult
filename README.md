@@ -194,6 +194,7 @@ docs/         proof evidence, media, submission material
 | `npm run submission` | write `dist/EvenConsult-hackathon-submission.zip` from committed files plus the generated `.ehpk` |
 | `npm run preflight` | secret-safe credential, network and file-permission setup check |
 | `npm run submission:check` | audit proof artifacts, integration sandbox, bench evidence, archive contents, video duration, Track-04 copy and secret hygiene |
+| `npm run audit:verify` | validate a local audit log hash chain and print privacy-safe event counts |
 | `npm run handoff:bundle` | scan reachable history for high-confidence secrets, then write and verify a complete-history recovery bundle in `dist/` |
 | `npm run pack` | generate the Even Hub `.ehpk` package |
 | `npm run codes` | rebuild terminology data from NLM sources |
