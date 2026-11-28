@@ -19,9 +19,9 @@ async function reachable(url) {
 }
 let siteProcess
 if (!(await reachable(demoUrl))) {
-  if (!process.env.TRY_URL && !existsSync(join(root, 'apps/site/dist/try.html'))) throw new Error('apps/site/dist/try.html is missing; run npm run build before demo:check')
-  const args = process.env.TRY_URL ? ['run', 'dev', '--prefix', 'apps/site'] : ['run', 'preview', '--prefix', 'apps/site', '--', '--port', '5176']
-  siteProcess = spawn('npm', args, { cwd: root, stdio: 'ignore' })
+  if (process.env.TRY_URL) throw new Error(`TRY_URL ${demoUrl} is not reachable; start that server before demo:check`)
+  if (!existsSync(join(root, 'apps/site/dist/try.html'))) throw new Error('apps/site/dist/try.html is missing; run npm run build before demo:check')
+  siteProcess = spawn('npm', ['run', 'preview', '--prefix', 'apps/site', '--', '--port', '5176'], { cwd: root, stdio: 'ignore' })
   const started = Date.now()
   while (!(await reachable(demoUrl))) {
     if (Date.now() - started > 12000) throw new Error(`Timed out waiting for ${demoUrl}`)
