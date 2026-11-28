@@ -63,7 +63,7 @@ These are reproducible repository checks, not marketing estimates:
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
 | Scripted misheard visits | **7/7 corrected to the same lens** |
-| Engine cost per sentence | **2.74-3.12 ms median · 6.44-7.37 ms p95** across repeated local runs |
+| Engine cost per sentence | **&lt;5 ms median · &lt;15 ms p95** in the checked-in local bench |
 | Simulator proof | **5/5 scenarios pass**, with screenshots committed under `docs/proof/` |
 | Browser/server equivalence | **5/5 scenarios identical** through the shared `LensState` sequence |
 
