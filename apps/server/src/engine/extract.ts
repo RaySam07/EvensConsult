@@ -182,6 +182,7 @@ function instructionApplies(lower: string, d: Drug, verbRe: RegExp): boolean {
 
 function nonadherenceAfter(after: string): boolean {
   return /\b(?:but|however)\b[^.!?]{0,44}\b(?:never|didn't|did not|don't|do not|avoided|avoid)\b[^.!?]{0,30}\b(?:took|take|taken|use|used|using|it|them)\b/.test(after)
+    || /\b(?:but|however)\b[^.!?]{0,44}\b(?:never did|(?:have|has)\s+not\s+started|did\s+not\s+start|haven't\s+started|hasn't\s+started|didn't\s+start|not\s+started)\b/.test(after)
     || /\b(?:but|however)\b[^.!?]{0,44}\bnot\s+(?:taking|using)\s+(?:it|them)\b/.test(after)
     || /\b(?:but|however)\b[^.!?]{0,44}\b(?:don't|do not)\s*$/.test(after.trim())
 }
@@ -417,10 +418,11 @@ export class Extractor {
     }
 
     for (const d of out.drugs) {
-      const took = /\b(took|taken|been taking|was taking|i take|i'm taking|i am taking|using|used)\b/.test(lower)
+      const took = /\b(took|taken|been taking|was taking|i take|i'm taking|i am taking|using|used|started)\b/.test(lower)
       if (!took) continue
       const when = lower.match(/\b(this week|today|yesterday|last night|this morning|every day|daily)\b/)
-      out.bullets.push(short(`${/\b(took|taken|used)\b/.test(lower) ? 'Took' : 'Takes'} ${d.label.toLowerCase()}${when ? ' ' + when[1] : ''}`))
+      const verb = /\bstarted\b/.test(lower) ? 'Started' : /\b(took|taken|used)\b/.test(lower) ? 'Took' : 'Takes'
+      out.bullets.push(short(`${verb} ${d.label.toLowerCase()}${when ? ' ' + when[1] : ''}`))
     }
     if (out.allergies.includes('penicillin')) out.bullets.push('Penicillin allergy')
     for (const d of out.noncurrentDrugs) out.bullets.push(short(`Not taking ${d.label.toLowerCase()}`))
