@@ -409,6 +409,32 @@ describe('safety rules', () => {
     classSafe.hear('doctor', "I'll prescribe paracetamol.", 8)
     expect(classSafe.state().suggestion?.text).not.toBe('NSAID allergy · paracetamol is an NSAID')
 
+    const sulfa = visit()
+    sulfa.reset('nasser')
+    sulfa.start()
+    sulfa.hear('patient', 'I am allergic to sulfa.', 4)
+    expect(sulfa.bullets.map(b => b.text)).toContain('Sulfa allergy')
+    sulfa.hear('doctor', "I'll prescribe co-trimoxazole.", 8)
+    expect(sulfa.state().suggestion?.text).toBe('Sulfa allergy · co-trimoxazole has sulfa')
+
+    const sulfaBrand = visit()
+    sulfaBrand.reset('nasser')
+    sulfaBrand.start()
+    sulfaBrand.hear('patient', 'I am allergic to sulfa.', 4)
+    sulfaBrand.hear('doctor', "I'll prescribe Septrin.", 8)
+    expect(sulfaBrand.state().suggestion?.text).toBe('Sulfa allergy · co-trimoxazole has sulfa')
+
+    const plainTrimethoprim = visit()
+    plainTrimethoprim.reset('nasser')
+    plainTrimethoprim.start()
+    plainTrimethoprim.hear('patient', 'I am allergic to sulfa.', 4)
+    plainTrimethoprim.hear('doctor', "I'll prescribe trimethoprim.", 8)
+    expect(plainTrimethoprim.state().suggestion?.verb).not.toBe('Note')
+
+    const combinationPlan = visit()
+    combinationPlan.hear('doctor', "I'll prescribe co-trimoxazole twice daily for five days.", 8)
+    expect(combinationPlan.plans).toEqual(['Start co-trimoxazole twice daily for five days'])
+
     const denied = visit()
     denied.reset('nasser')
     denied.start()

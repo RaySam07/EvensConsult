@@ -315,6 +315,9 @@ function drugAllergyPolarity(lower: string, d: Drug): 'positive' | 'negative' | 
   for (const match of lower.matchAll(allergyRe(d))) {
     const before = lower.slice(Math.max(0, (match.index ?? 0) - 48), match.index ?? 0)
     const clause = before.split(/[.?!,;]|\b(?:but|however|actually)\b/).pop() ?? before
+    if (/^\s*(?:do|does|did|am|is|are|can|could|should|would)\b/.test(clause)) continue
+    if (/^\s*if\b|\b(?:not sure|unsure|uncertain|maybe|perhaps|might)\b/.test(clause)) continue
+    if (/\bfamily history\b/.test(clause)) continue
     const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:is|was|has|had)(?:\s+been)?(?:\s+a)?\s*$/.test(clause)
     if (thirdParty) continue
     polarity = /\b(?:no|not|denies|denied|without|never|didn't|don't|doesn't)\b/.test(clause) || /\b(?:did not|didn't|does not|doesn't|do not|don't)\b/.test(match[0]) ? 'negative' : 'positive'

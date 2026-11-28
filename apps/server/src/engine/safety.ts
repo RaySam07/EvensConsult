@@ -211,7 +211,7 @@ export function candidates(f: VisitFacts): Candidate[] {
     const fromRecord = f.record.allergies.includes(key)
     const spokenAllergy = f.spokenAllergies.get(key)
     const label = allergyClass?.label ?? drug!.label
-    const relation = allergyClass ? `${said.drug.label.toLowerCase()} is an ${allergyClass.label}` : 'same medicine'
+    const relation = allergyClass ? `${said.drug.label.toLowerCase()} ${allergyClass.relation}` : 'same medicine'
     out.push({
       id: `exact-allergy:${key}:${said.drug.id}`,
       verb: 'Note',

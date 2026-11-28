@@ -41,6 +41,8 @@ export interface AllergyClass {
   key: string
   label: string
   names: string[]
+  /** Concise lens-safe relation phrase used after a matching medicine. */
+  relation: string
 }
 
 export interface AllergyRule {
@@ -130,7 +132,8 @@ export const patients = (patientsJson as unknown as { patients: Patient[] }).pat
 
 /** Drug-class allergy words Consult can structure without treating the class itself as a medicine. */
 export const allergyClasses: AllergyClass[] = [
-  { key: 'nsaid', label: 'NSAID', names: ['nsaid', 'nsaids', 'nonsteroidal anti-inflammatory', 'nonsteroidal anti inflammatory', 'non-steroidal anti-inflammatory', 'non steroidal anti inflammatory'] },
+  { key: 'nsaid', label: 'NSAID', names: ['nsaid', 'nsaids', 'nonsteroidal anti-inflammatory', 'nonsteroidal anti inflammatory', 'non-steroidal anti-inflammatory', 'non steroidal anti inflammatory'], relation: 'is an NSAID' },
+  { key: 'sulfa', label: 'Sulfa', names: ['sulfa', 'sulpha', 'sulfa drug', 'sulfa drugs', 'sulfonamide', 'sulfonamides', 'sulphonamide', 'sulphonamides'], relation: 'has sulfa' },
 ]
 
 export const drugById = new Map(drugs.map(d => [d.id, d]))
