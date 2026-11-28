@@ -72,12 +72,13 @@ const scenarios: Scenario[] = [
 ]
 
 
-const interactionCases: { label: string; speaker: 'doctor' | 'patient'; text: string; note: boolean }[] = [
+type InteractionStep = { speaker: 'doctor' | 'patient'; text: string }
+const interactionCases: { label: string; speaker?: 'doctor' | 'patient'; text?: string; steps?: InteractionStep[]; note: boolean }[] = [
   { label: 'doctor question is not use', speaker: 'doctor', text: 'Are you taking ibuprofen?', note: false },
   { label: 'stopped medicine is not current use', speaker: 'patient', text: 'I stopped taking ibuprofen last month.', note: false },
   { label: 'past medicine is not current use', speaker: 'patient', text: 'I used to take ibuprofen years ago.', note: false },
   { label: 'avoidance is not current use', speaker: 'patient', text: 'I was told to avoid ibuprofen.', note: false },
-  { label: 'positive use is caught', speaker: 'patient', text: 'I took ibuprofen this week.', note: true },
+  { label: 'natural yes/sometimes answer confirms the doctor question medicine', steps: [{ speaker: 'doctor', text: 'Are you taking ibuprofen?' }, { speaker: 'patient', text: 'Sometimes, when my knee hurts.' }], note: true },
   { label: 'contrastive current use is caught', speaker: 'patient', text: 'I stopped taking ibuprofen last month, but I took some today.', note: true },
   { label: 'repeated positive mention is caught', speaker: 'patient', text: 'I stopped taking ibuprofen last month. Later I took ibuprofen today.', note: true },
 ]
@@ -94,7 +95,8 @@ function adversarialLanguage() {
   for (const c of interactionCases) {
     const session = new Session()
     session.start()
-    session.hear(c.speaker, c.text, 5)
+    const steps = c.steps ?? [{ speaker: c.speaker!, text: c.text! }]
+    for (const step of steps) session.hear(step.speaker, step.text, 5)
     const note = session.state().suggestion?.verb === 'Note'
     results.push({ label: c.label, pass: note === c.note, actual: session.state().suggestion?.text ?? 'none' })
     session.reset()

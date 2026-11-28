@@ -145,6 +145,7 @@ export function parseFollowup(rest: string): string | undefined {
 /** One extractor per visit: it remembers the doctor's last question so a bare "No" can answer it. */
 export class Extractor {
   private lastQuestionTags: string[] = []
+  private lastQuestionDrugs: Drug[] = []
 
   run(text: string, speaker: Speaker): Extraction {
     const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, question: false }
@@ -155,6 +156,13 @@ export class Extractor {
     if (speaker === 'doctor') {
       this.doctor(lower, out)
       return out
+    }
+
+    // "Are you taking ibuprofen?" — "Yes, I took some this week." The pronoun carries the medicine.
+    if (!out.drugs.length && this.lastQuestionDrugs.length === 1) {
+      const affirmative = /^(yes|yeah|yep|sometimes|occasionally|often|daily|every day|only when\b)/.test(lower.trim()) || /\b(?:took|take|taken|use|using|taking)\s+(?:some|it|them)\b/.test(lower) || /\b(?:was|been)\s+taking\s+(?:it|them)\b/.test(lower)
+      const denied = /^(no|nope)\b/.test(lower.trim()) || /\b(?:don't|do not|never|stopped|avoid|no longer)\b/.test(lower) || /\b(?:haven't|hasn't|hadn't|wasn't|weren't|didn't)\b/.test(lower) || /\b(?:am|was|were|have|had|did)\s+not\b/.test(lower)
+      if (affirmative && !denied) out.drugs = [...this.lastQuestionDrugs]
     }
 
     for (const clause of clauses(text)) {
@@ -219,6 +227,7 @@ export class Extractor {
     out.tags = [...new Set(out.tags)]
     out.bullets = [...new Set(out.bullets)]
     this.lastQuestionTags = []
+    this.lastQuestionDrugs = []
     return out
   }
 
@@ -252,6 +261,7 @@ export class Extractor {
   private doctor(lower: string, out: Extraction) {
     out.question = lower.includes('?') || /^(does|do|is|are|any|have|has|did|can|could|how|when|where|what)\b/.test(lower)
     if (out.question) {
+      this.lastQuestionDrugs = out.drugs
       const q: string[] = []
       if (/\b(arm|jaw|spread|radiat)/.test(lower)) q.push('radiation_arm_jaw')
       if (/\bbreath/.test(lower)) q.push('breathless')
