@@ -198,7 +198,7 @@ export class Extractor {
     const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], negatedAllergies: [], question: false }
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
-    const penicillinAgent = '(?:penicillin|amoxicillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
+    const penicillinAgent = '(?:penicillin|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
     const penicillinAllergy = lower.match(new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b`))
     if (penicillinAllergy) {
       const before = lower.slice(Math.max(0, (penicillinAllergy.index ?? 0) - 32), penicillinAllergy.index ?? 0)
