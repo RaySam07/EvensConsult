@@ -8,7 +8,10 @@ import { Stt } from './stt'
 import { patients } from './engine/rules-data'
 import { exchangeGoogleCode, googleAuthUrl, googleOAuthConfigured, oauthRedirectUri } from './integrations/google'
 import { integrationReads, refreshIntegrationReads } from './integrations/runtime'
-import { readAuditEntries, verifyAudit } from './node-services'
+import { onReports, readAuditEntries, reportDesk, verifyAudit } from './node-services'
+import { MAX_REPORT_BYTES, REPORT_TYPES } from './reports-desk'
+import { deepseekReady } from './integrations/deepseek'
+import { startTelegramIntake, telegramIntakeReady } from './integrations/telegram-intake'
 
 const PORT = Number(process.env.PORT ?? 8787)
 const HOST = process.env.HOST ?? '127.0.0.1'
@@ -23,6 +26,28 @@ if (process.env.INTEGRATIONS !== 'off') await refreshIntegrationReads(process.en
 
 const session = new Session({ replay: REPLAY || undefined, speed: SPEED, requireConsent: !REPLAY })
 const clients = new Set<WebSocket>()
+
+// Reports: earlier uploads on this machine, the invented demo reports, then Telegram intake when a bot token is set.
+reportDesk.restore()
+if (process.env.REPORTS_DEMO !== 'off') reportDesk.loadDemo()
+onReports(view => session.setReports(view))
+if (telegramIntakeReady(process.env)) startTelegramIntake({ env: process.env, fetchImpl: fetch, desk: reportDesk, patients, log: line => console.log(line) })
+
+function readBody(req: import('node:http').IncomingMessage, limit: number): Promise<Buffer> {
+  return new Promise((resolveBody, reject) => {
+    const chunks: Buffer[] = []
+    let size = 0
+    req.on('data', (c: Buffer) => {
+      size += c.length
+      if (size > limit) {
+        reject(new Error('report is larger than 15 MB'))
+        req.destroy()
+      } else chunks.push(c)
+    })
+    req.on('end', () => resolveBody(Buffer.concat(chunks)))
+    req.on('error', reject)
+  })
+}
 
 async function pollIntegrationReads() {
   if (process.env.INTEGRATIONS === 'off') return
@@ -85,7 +110,11 @@ const http = createServer(async (req, res) => {
   const origin = req.headers.origin
   // Never wildcard clinical state: a malicious website should not be able to read a local consultation.
   if (origin && configuredOrigins.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin)
-  if ((url.pathname === '/health' || url.pathname === '/state' || url.pathname === '/outputs' || url.pathname === '/deliveries' || url.pathname === '/integrations' || url.pathname === '/audit') && !authorized(url)) {
+  if (req.method === 'OPTIONS' && url.pathname === '/reports') {
+    res.writeHead(204, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, x-report-title', 'access-control-max-age': '600' }).end()
+    return
+  }
+  if ((url.pathname === '/health' || url.pathname === '/state' || url.pathname === '/outputs' || url.pathname === '/deliveries' || url.pathname === '/integrations' || url.pathname === '/audit' || url.pathname.startsWith('/reports') || url.pathname === '/patients') && !authorized(url)) {
     res.writeHead(401, { 'content-type': 'text/plain' }).end('token required')
     return
   }
@@ -99,6 +128,8 @@ const http = createServer(async (req, res) => {
         google: reads.googleActive ? 'connected' : 'demo',
         notion: reads.notionActive ? 'connected' : 'demo',
         claude: process.env.ANTHROPIC_API_KEY ? 'configured' : 'demo',
+        deepseek: deepseekReady(process.env) ? 'configured' : 'off',
+        telegram: telegramIntakeReady(process.env) ? 'listening' : 'off',
       },
     }))
     return
@@ -149,6 +180,39 @@ const http = createServer(async (req, res) => {
   if (url.pathname === '/integrations') {
     const reads = integrationReads()
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ google: reads.googleActive ? 'connected' : 'demo', notion: reads.notionActive ? 'connected' : 'demo', errors: reads.errors }))
+    return
+  }
+  if (url.pathname === '/reports' && req.method === 'POST') {
+    // The studio files a report: raw bytes, the patient in the query, an optional title header.
+    try {
+      const patient = url.searchParams.get('patient') ?? session.patient.id
+      const mime = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
+      if (!REPORT_TYPES[mime]) throw new Error('send a photo (JPEG, PNG, WebP), a PDF or text')
+      const bytes = await readBody(req, MAX_REPORT_BYTES)
+      const title = decodeURIComponent(String(req.headers['x-report-title'] ?? '')).slice(0, 60)
+      const file = reportDesk.add(patient, bytes, mime, 'studio', title || undefined)
+      res.writeHead(202, { 'content-type': 'application/json' }).end(JSON.stringify(file))
+    } catch (error) {
+      res.writeHead(400, { 'content-type': 'text/plain' }).end(error instanceof Error ? error.message : String(error))
+    }
+    return
+  }
+  if (url.pathname === '/reports') {
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(reportDesk.view(url.searchParams.get('patient') ?? session.patient.id)))
+    return
+  }
+  if (url.pathname === '/patients') {
+    // Invented demo patients: id, name and booking reason for the studio's report picker.
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(patients.map(p => ({ id: p.id, name: p.name, reason: p.reason }))))
+    return
+  }
+  if (url.pathname === '/reports/file') {
+    const file = reportDesk.bytes(url.searchParams.get('id') ?? '')
+    if (!file) {
+      res.writeHead(404).end()
+      return
+    }
+    res.writeHead(200, { 'content-type': file.mime, 'cache-control': 'private, max-age=600', 'x-content-type-options': 'nosniff' }).end(file.bytes)
     return
   }
   if (url.pathname === '/audit') {
@@ -239,7 +303,7 @@ wss.on('connection', (ws: WebSocket) => {
 })
 
 http.listen(PORT, HOST, () => {
-  console.log(`consult server on http://${HOST}:${PORT} (ws /ws) · speech-to-text=${STT_ON ? 'local whisper' : 'off'} · replay=${REPLAY || 'off'} · speaker=${session.speaker}`)
+  console.log(`consult server on http://${HOST}:${PORT} (ws /ws) · speech-to-text=${STT_ON ? 'local whisper' : 'off'} · replay=${REPLAY || 'off'} · speaker=${session.speaker} · reports=${deepseekReady(process.env) ? 'DeepSeek' : 'rules only'}${telegramIntakeReady(process.env) ? ' · telegram intake on' : ''}`)
 })
 
 process.on('SIGINT', () => {

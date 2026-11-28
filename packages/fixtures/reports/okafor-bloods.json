@@ -1,0 +1,85 @@
+{
+  "title": "Blood results",
+  "kind": "blood",
+  "date": "2026-11-21",
+  "nameOnReport": "Daniel Okafor",
+  "values": [
+    {
+      "name": "Haemoglobin",
+      "value": "11.8",
+      "unit": "g/dL",
+      "range": "13.0-17.0",
+      "flag": "low"
+    },
+    {
+      "name": "White cell count",
+      "value": "7.9",
+      "unit": "x10^9/L",
+      "range": "4.0-11.0",
+      "flag": "normal"
+    },
+    {
+      "name": "Platelets",
+      "value": "412",
+      "unit": "x10^9/L",
+      "range": "150-400",
+      "flag": "high"
+    },
+    {
+      "name": "Sodium",
+      "value": "129",
+      "unit": "mmol/L",
+      "range": "135-145",
+      "flag": "low"
+    },
+    {
+      "name": "Potassium",
+      "value": "4.6",
+      "unit": "mmol/L",
+      "range": "3.5-5.3",
+      "flag": "normal"
+    },
+    {
+      "name": "Creatinine",
+      "value": "88",
+      "unit": "umol/L",
+      "range": "60-110",
+      "flag": "normal"
+    },
+    {
+      "name": "eGFR",
+      "value": "78",
+      "unit": "mL/min/1.73m2",
+      "range": ">60",
+      "flag": "normal"
+    },
+    {
+      "name": "Adjusted calcium",
+      "value": "2.71",
+      "unit": "mmol/L",
+      "range": "2.20-2.60",
+      "flag": "high"
+    },
+    {
+      "name": "Alkaline phosphatase",
+      "value": "160",
+      "unit": "U/L",
+      "range": "30-130",
+      "flag": "high"
+    },
+    {
+      "name": "ALT",
+      "value": "28",
+      "unit": "U/L",
+      "range": "0-41",
+      "flag": "normal"
+    },
+    {
+      "name": "CRP",
+      "value": "6",
+      "unit": "mg/L",
+      "range": "<5",
+      "flag": "high"
+    }
+  ]
+}

@@ -1,0 +1,356 @@
+// Reports: what the patient's blood tests and scan reports say, and what the doctor might do about it.
+// DeepSeek reads and reasons; this file holds the prompts, the plain-rules fallback and the grounding checks.
+// Isomorphic: no fs, no network. The model never decides a safety note; its cues are the quietest prompts.
+import type { Possibility, ReportCue, ReportFile, ReportInsight, ReportValue } from '../../../../packages/protocol/index'
+import { drugs, type Patient } from './rules-data'
+import { short } from './extract'
+
+// ---------- prompts ----------
+
+export const READ_SYSTEM = `You read one medical document for a doctor's assistant: a photo, scan or text of a lab result or an imaging report. Copy what is printed; never interpret.
+Return one JSON object:
+{"kind":"blood|imaging|scan|other","title":"short name, e.g. Full blood count or Chest X-ray report","date":"YYYY-MM-DD printed on the report, or null","nameOnReport":"patient name as printed, or null","values":[{"name":"as printed","value":"as printed","unit":"or null","range":"reference range as printed, or null","flag":"high|low|critical|normal or null"}],"impression":"imaging only: the findings and impression sentences copied word for word, else null"}
+Rules:
+- One entry per result row, exactly as printed. Leave out any row you cannot read with certainty; never guess a digit.
+- flag: high or low when the report marks it (H, L, *, arrows, bold) or the value sits outside the printed range; critical only when the report says critical or panic; normal when inside the range.
+- If the picture is the scan itself (an X-ray, CT, MRI or ultrasound image) with no written report, return kind "scan", empty values and null impression. Do not describe or interpret the image.
+- JSON only, no commentary.`
+
+export const REASON_SYSTEM = `You are the clinical reasoning layer of Even Consult, a doctor's assistant on smart glasses. The doctor is about to see this patient. You get the record (age, medicines, allergies, why they booked) and the reports the patient sent.
+Think like a careful senior physician: connect the abnormal results to each other, to the medicines and to the reason for the visit; build a short differential that includes the dangerous thing to rule out; decide what the doctor should ask or check; and describe the likely course honestly and kindly.
+Return one JSON object:
+{"headline":"at most 30 characters for the glasses: the key finding(s) with numbers as printed, e.g. RUL nodule · Na 129 · Ca 2.71",
+"findings":["at most 90 characters each: one abnormal result and what it means, citing the value as printed"],
+"possibilities":[{"condition":"name","likelihood":"likely|possible|rule out","why":"at most 140 characters citing the values it rests on","ask":"optional question for the patient","check":"optional exam or test"}],
+"links":["at most 110 characters: how a result relates to a recorded medicine, allergy or the reason for the visit"],
+"outlook":"two sentences a doctor could say to a worried patient: honest about uncertainty, warm, no false reassurance, no percentages unless a report prints them",
+"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"at most 32 characters for the lens","why":"at most 110 characters citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["words the doctor would say once it is handled"]}]}
+Rules:
+- 2 to 5 possibilities, most important first. 2 to 6 cues; a cue appears on the lens only when the patient says one of its words, so pick symptoms and history that would change what the doctor does.
+- Use only numbers printed in the reports or the record. Name only medicines on the record. Never invent a result, a dose or a new prescription.
+- These are suggestions for the doctor, never a diagnosis and never instructions to the patient.
+- If nothing is abnormal, say so: headline "Reports normal", no possibilities, no cues.
+- Plain words, no markdown. JSON only.`
+
+// ---------- values ----------
+
+const ABBREV: [RegExp, string][] = [
+  [/^(sodium|na\+?)$/i, 'Na'],
+  [/^(potassium|k\+?)$/i, 'K'],
+  [/^(adjusted |corrected )?calcium( \(adjusted\)| \(corrected\))?$/i, 'Ca'],
+  [/^(ha?emoglobin|hb|hgb)$/i, 'Hb'],
+  [/^(c-? ?reactive protein|crp)$/i, 'CRP'],
+  [/^(alkaline phosphatase|alp)$/i, 'ALP'],
+  [/^(alanine (amino)?transaminase|alt)$/i, 'ALT'],
+  [/^(white (blood )?cell( count)?|wbc|wcc)$/i, 'WBC'],
+  [/^(platelets?|plt)$/i, 'Plt'],
+  [/^(creatinine|creat)$/i, 'Creat'],
+  [/^(egfr|estimated gfr)$/i, 'eGFR'],
+  [/^(ferritin)$/i, 'Ferritin'],
+  [/^(hba1c|glycated ha?emoglobin)$/i, 'HbA1c'],
+  [/^(tsh|thyroid stimulating hormone)$/i, 'TSH'],
+  [/^(inr)$/i, 'INR'],
+  [/^(troponin( [it])?|hs-?troponin)$/i, 'Trop'],
+  [/^(d-?dimer)$/i, 'D-dimer'],
+]
+
+export function abbrev(name: string) {
+  const n = name.trim()
+  return ABBREV.find(([re]) => re.test(n))?.[1] ?? n
+}
+
+const num = (s: string | undefined) => {
+  const m = s?.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/)
+  return m ? Number(m[0]) : NaN
+}
+
+/** high / low / normal from the printed range, when the report did not mark it. */
+export function flagFor(v: ReportValue): ReportValue['flag'] {
+  if (v.flag) return v.flag
+  const x = num(v.value)
+  const r = v.range?.replace(/,/g, '').replace(/[–—]/g, '-').trim()
+  if (Number.isNaN(x) || !r) return
+  const between = r.match(/^(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/)
+  if (between) return x < Number(between[1]) ? 'low' : x > Number(between[2]) ? 'high' : 'normal'
+  const below = r.match(/^(?:<|≤|<=|up to)\s*(\d+(?:\.\d+)?)/i)
+  if (below) return x > Number(below[1]) ? 'high' : 'normal'
+  const above = r.match(/^(?:>|≥|>=)\s*(\d+(?:\.\d+)?)/)
+  if (above) return x < Number(above[1]) ? 'low' : 'normal'
+}
+
+const clean = (s: unknown, max = 200) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : '')
+
+/** Coerces a reader reply into report fields. Anything missing or odd is dropped, never invented. */
+export function coerceRead(raw: Record<string, unknown>): Pick<ReportFile, 'kind' | 'title' | 'date' | 'nameOnReport' | 'values' | 'impression'> {
+  const kind = (['blood', 'imaging', 'scan', 'other'] as const).find(k => k === raw.kind) ?? 'other'
+  const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : undefined
+  const values: ReportValue[] = (Array.isArray(raw.values) ? raw.values : [])
+    .map((v: Record<string, unknown>) => ({
+      name: clean(v?.name, 60),
+      value: clean(typeof v?.value === 'number' ? String(v.value) : v?.value, 24),
+      unit: clean(v?.unit, 20) || undefined,
+      range: clean(v?.range, 30) || undefined,
+      flag: (['high', 'low', 'critical', 'normal'] as const).find(f => f === v?.flag),
+    }))
+    .filter(v => v.name && v.value)
+    .slice(0, 60)
+    .map(v => ({ ...v, flag: flagFor(v) }))
+  return {
+    kind,
+    title: clean(raw.title, 60) || (kind === 'blood' ? 'Blood test' : kind === 'imaging' ? 'Imaging report' : kind === 'scan' ? 'Scan image' : 'Report'),
+    date,
+    nameOnReport: clean(raw.nameOnReport, 60) || undefined,
+    values: kind === 'scan' ? [] : values,
+    impression: kind === 'imaging' ? clean(raw.impression, 1200) || undefined : undefined,
+  }
+}
+
+/** Typed or PDF text of a lab report, read without a model: "Sodium 129 mmol/L 135-145 L". */
+export function parseReportText(text: string): Pick<ReportFile, 'kind' | 'title' | 'values' | 'impression' | 'date'> {
+  const values: ReportValue[] = []
+  const row = /^\s*([A-Za-z][A-Za-z0-9 ()\-+/]{0,40}?)\s*[:\s]\s*(-?\d+(?:\.\d+)?)\s*([A-Za-zµ%/0-9^.³×]+(?:\/[A-Za-z0-9]+)?)?\s*(?:\(?\s*((?:<|>|≤|≥)?\s*\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?)\s*\)?)?(?:\s+(H|L|HIGH|LOW|\*))?\s*$/i
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(row)
+    if (!m || /^(date|page|age|dob|id|ref|tel|phone)$/i.test(m[1].trim())) continue
+    const flag = m[5] ? (/^(h|high|\*)$/i.test(m[5]) ? 'high' : 'low') : undefined
+    const v: ReportValue = { name: m[1].trim(), value: m[2], unit: m[3] || undefined, range: m[4]?.replace(/\s+/g, '') || undefined, flag }
+    values.push({ ...v, flag: flagFor(v) })
+  }
+  const impression = text.match(/(?:impression|conclusion|findings)\s*[:\-]\s*([\s\S]{10,800})/i)?.[1]?.replace(/\s+/g, ' ').trim()
+  const iso = text.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/)
+  const imaging = !values.length && !!impression
+  return {
+    kind: values.length ? 'blood' : imaging ? 'imaging' : 'other',
+    title: values.length ? 'Blood test' : imaging ? 'Imaging report' : 'Report',
+    values,
+    impression: imaging ? impression : undefined,
+    date: iso ? iso[0] : undefined,
+  }
+}
+
+export function nameMatches(onReport: string | undefined, patient: Patient): boolean | undefined {
+  if (!onReport) return
+  const words = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 2)
+  const surname = words(patient.name).at(-1)
+  return !!surname && words(onReport).includes(surname)
+}
+
+// ---------- reasoning input and the rules fallback ----------
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const shortDay = (iso?: string) => (iso ? `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1] ?? ''}`.trim() : '')
+
+/** What DeepSeek is told. No name, no email, no ids: age, the booking reason, medicines, allergies and the reports. */
+export function reasoningInput(patient: Patient, files: ReportFile[], today: string) {
+  return {
+    today,
+    patient: {
+      age: patient.age,
+      reason: patient.reason,
+      medicines: patient.medicines.map(m => m.text),
+      allergies: patient.allergies,
+    },
+    reports: usable(files).map(f => ({
+      title: f.title,
+      kind: f.kind,
+      date: f.date ?? null,
+      values: f.values.map(v => ({ name: v.name, value: v.value, unit: v.unit ?? null, range: v.range ?? null, flag: v.flag ?? null })),
+      impression: f.impression ?? null,
+    })),
+  }
+}
+
+/** Only reports that were read and carry this patient's name (or no name at all). */
+export const usable = (files: ReportFile[]) => files.filter(f => f.status === 'read' && f.nameMatches !== false)
+
+const abnormal = (f: ReportFile) => f.values.filter(v => v.flag === 'high' || v.flag === 'low' || v.flag === 'critical')
+
+/** Without a model: the abnormal values, plainly, and no differential. */
+export function rulesInsight(files: ReportFile[], at = new Date().toISOString()): ReportInsight | undefined {
+  const read = usable(files)
+  if (!read.length) return
+  const off = read.flatMap(f => abnormal(f).map(v => ({ f, v }))).sort((a, b) => deviation(b.v) - deviation(a.v))
+  const imaging = read.find(f => f.impression)
+  const parts = off.map(({ v }) => `${abbrev(v.name)} ${v.value} ${v.flag === 'critical' ? 'crit' : v.flag}`)
+  const headline = parts.length ? fitLine(parts, 30) : imaging ? short(impressionLine(imaging.impression!), 30) : 'Reports normal'
+  return {
+    by: 'rules',
+    headline,
+    findings: [
+      ...off.map(({ f, v }) => `${v.name} ${v.value}${v.unit ? ` ${v.unit}` : ''} is ${v.flag}${v.range ? ` (range ${v.range})` : ''} · ${f.title}${f.date ? ` ${shortDay(f.date)}` : ''}`),
+      ...read.filter(f => f.impression).map(f => `${f.title}: ${short(f.impression!, 160)}`),
+    ],
+    possibilities: [],
+    links: [],
+    cues: [],
+    rejected: [],
+    at,
+  }
+}
+
+/** How far outside its range a value sits, as a share of the range: the furthest leads the headline. */
+export function deviation(v: ReportValue) {
+  if (v.flag === 'critical') return 99
+  const x = num(v.value)
+  const r = v.range?.replace(/,/g, '').replace(/[–—]/g, '-').trim() ?? ''
+  const between = r.match(/^(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/)
+  if (between && !Number.isNaN(x)) {
+    const lo = Number(between[1])
+    const hi = Number(between[2])
+    const width = Math.max(hi - lo, 1e-9)
+    return x < lo ? (lo - x) / width : x > hi ? (x - hi) / width : 0
+  }
+  const bound = num(r)
+  return !Number.isNaN(x) && !Number.isNaN(bound) && bound ? Math.abs(x - bound) / Math.abs(bound) : 0.01
+}
+
+/** The impression sentence of an imaging report, or its first sentence. Decimals like 2.1 do not end a sentence. */
+export function impressionLine(text: string) {
+  const imp = text.match(/impression\s*[:\-]\s*(.+)/i)?.[1] ?? text
+  return imp.split(/(?<!\d)\.(?!\d)|;/)[0].trim()
+}
+
+function fitLine(parts: string[], max: number) {
+  let line = ''
+  for (const p of parts) {
+    const next = line ? `${line} · ${p}` : p
+    if (next.length > max) break
+    line = next
+  }
+  return line || short(parts[0], max)
+}
+
+// ---------- grounding: the model's words must rest on the reports and the record ----------
+
+const KNOWN_MEDICINES = [...new Set(drugs.flatMap(d => [d.label, ...d.names]).map(x => x.toLowerCase()))].filter(n => n.length > 3)
+
+const numbersIn = (s: string) => s.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) ?? []
+
+export function groundingSets(patient: Patient, files: ReportFile[]) {
+  const text = [
+    String(patient.age),
+    ...patient.medicines.map(m => m.text),
+    ...usable(files).flatMap(f => [f.date ?? '', shortDay(f.date), f.impression ?? '', ...f.values.flatMap(v => [v.value, v.range ?? '', v.unit ?? ''])]),
+  ].join(' ')
+  const numbers = new Set(numbersIn(text).flatMap(n => [n, String(Number(n))]))
+  const lower = text.toLowerCase()
+  const medicines = new Set(KNOWN_MEDICINES.filter(m => patient.medicines.some(x => x.text.toLowerCase().includes(m) || x.drug === m) || lower.includes(m)))
+  return { numbers, medicines }
+}
+
+/** The reason a sentence is refused, or undefined when it is grounded. */
+export function ungrounded(sentence: string, sets: ReturnType<typeof groundingSets>): string | undefined {
+  for (const n of numbersIn(sentence)) {
+    const small = Number.isInteger(Number(n)) && Number(n) <= 12
+    if (!small && !sets.numbers.has(n) && !sets.numbers.has(String(Number(n)))) return `number ${n} is not in the reports`
+  }
+  const lower = sentence.toLowerCase()
+  for (const m of KNOWN_MEDICINES) {
+    if (new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower) && !sets.medicines.has(m)) return `${m} is not on the record`
+  }
+}
+
+const phrase = (s: unknown) => clean(s, 40).toLowerCase().replace(/[^a-z0-9 '-]/g, '').trim()
+
+/** Keeps only what the reports and record support, fitted to the lens. Everything refused is listed. */
+export function groundInsight(raw: Record<string, unknown>, patient: Patient, files: ReportFile[], model: string, at = new Date().toISOString()): ReportInsight {
+  const sets = groundingSets(patient, files)
+  const rejected: string[] = []
+  const keep = (s: string) => {
+    const why = s && ungrounded(s, sets)
+    if (why) rejected.push(`${short(s, 80)} (${why})`)
+    return !!s && !why
+  }
+  const list = (v: unknown, max: number, n: number) => (Array.isArray(v) ? v : []).map(x => clean(x, max)).filter(keep).slice(0, n)
+
+  const possibilities: Possibility[] = (Array.isArray(raw.possibilities) ? raw.possibilities : [])
+    .map((p: Record<string, unknown>) => ({
+      condition: clean(p?.condition, 60),
+      likelihood: (['likely', 'possible', 'rule out'] as const).find(l => l === p?.likelihood) ?? 'possible',
+      why: clean(p?.why, 160),
+      ask: clean(p?.ask, 110) || undefined,
+      check: clean(p?.check, 110) || undefined,
+    }))
+    .filter(p => p.condition && p.why && keep(`${p.condition}. ${p.why}`))
+    .map(p => ({ ...p, ask: p.ask && keep(p.ask) ? p.ask : undefined, check: p.check && keep(p.check) ? p.check : undefined }))
+    .slice(0, 5)
+
+  const cues: ReportCue[] = (Array.isArray(raw.cues) ? raw.cues : [])
+    .map((c: Record<string, unknown>, i: number) => ({
+      id: `cue${i + 1}`,
+      words: (Array.isArray(c?.words) ? c.words : []).map(phrase).filter(w => w.length > 2 && w.split(' ').length <= 3).slice(0, 8),
+      verb: c?.verb === 'Check' ? ('Check' as const) : ('Ask' as const),
+      text: short(clean(c?.text, 60), 32),
+      why: clean(c?.why, 130),
+      source: short(clean(c?.source, 30) || 'Reports', 20),
+      resolve: (Array.isArray(c?.resolve) ? c.resolve : []).map(phrase).filter(w => w.length > 2).slice(0, 8),
+    }))
+    .filter(c => c.words.length && c.text && c.why && keep(`${c.text}. ${c.why}`))
+    .slice(0, 6)
+
+  const headline = clean(raw.headline, 60)
+  const outlook = clean(raw.outlook, 400)
+  const fallback = rulesInsight(files, at)
+  return {
+    by: 'deepseek',
+    model,
+    headline: headline && keep(headline) ? short(headline, 30) : fallback?.headline ?? 'Reports read',
+    findings: list(raw.findings, 120, 8),
+    possibilities,
+    links: list(raw.links, 140, 5),
+    outlook: outlook && keep(outlook) ? outlook : undefined,
+    cues,
+    rejected,
+    at,
+  }
+}
+
+// ---------- cues on the lens ----------
+
+export interface CueUtterance {
+  speaker: 'doctor' | 'patient'
+  text: string
+  at: number
+}
+
+const NEGATION = /\b(no|not|never|without|none|denies|haven't|hasn't|didn't|don't)\b(?:\W+\w+){0,2}\W*$/i
+
+/** The first patient sentence that says one of the cue's words, unless it is denied ("no weight loss"). */
+export function cueHit(cue: ReportCue, said: CueUtterance[]): { quote: string; at: number } | undefined {
+  for (const u of said) {
+    if (u.speaker !== 'patient') continue
+    const text = ` ${u.text.toLowerCase().replace(/[^a-z0-9' -]/g, ' ').replace(/\s+/g, ' ')} `
+    for (const w of cue.words) {
+      const i = text.indexOf(` ${w} `)
+      if (i < 0) continue
+      if (NEGATION.test(text.slice(0, i + 1))) continue
+      return { quote: u.text, at: u.at }
+    }
+  }
+}
+
+export interface CueCandidate {
+  id: string
+  verb: 'Ask' | 'Check'
+  text: string
+  basis: { heard: string; at: number; risk: string; source: string; record?: string }
+  createdAt: number
+  resolve: string[]
+}
+
+/** Cues the patient has now triggered. The session ranks them below every rule-based prompt. */
+export function cueCandidates(insight: ReportInsight | undefined, said: CueUtterance[]): CueCandidate[] {
+  if (!insight) return []
+  return insight.cues.flatMap(cue => {
+    const hit = cueHit(cue, said)
+    if (!hit) return []
+    return [{
+      id: `report-${cue.id}`,
+      verb: cue.verb,
+      text: cue.text,
+      basis: { heard: hit.quote, at: hit.at, risk: cue.why, source: `${insight.by === 'deepseek' ? 'DeepSeek' : 'Rules'} · ${cue.source}`, record: insight.headline },
+      createdAt: hit.at,
+      resolve: cue.resolve,
+    }]
+  })
+}

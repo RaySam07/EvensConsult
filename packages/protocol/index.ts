@@ -128,6 +128,83 @@ export interface VisitOutputs {
   preview?: boolean
 }
 
+
+// ---------- Reports: blood tests and scan reports the patient (or the clinic) sends before the visit ----------
+
+export type ReportKind = 'blood' | 'imaging' | 'scan' | 'other'
+
+export interface ReportValue {
+  name: string // as printed, e.g. "Sodium"
+  value: string // as printed, e.g. "129"
+  unit?: string
+  range?: string // reference range as printed, e.g. "135-145"
+  flag?: 'high' | 'low' | 'critical' | 'normal'
+}
+
+export interface ReportFile {
+  id: string
+  patient: string
+  title: string // e.g. "Chest X-ray report"
+  kind: ReportKind
+  date?: string // ISO day printed on the report
+  from: 'telegram' | 'studio' | 'demo'
+  mime: string
+  status: 'reading' | 'read' | 'scan-only' | 'failed'
+  readBy?: 'deepseek' | 'text' | 'fixture'
+  values: ReportValue[]
+  /** Imaging: the radiologist's findings and impression, copied as written. */
+  impression?: string
+  nameOnReport?: string
+  /** False when the name printed on the report is not the booked patient. */
+  nameMatches?: boolean
+  error?: string
+}
+
+/** A question or check that waits for the patient to mention something the reports make important. */
+export interface ReportCue {
+  id: string
+  words: string[] // what the patient might say, lower case
+  verb: 'Ask' | 'Check'
+  text: string // lens text, short
+  why: string // one plain sentence that cites the report
+  source: string // e.g. "X-ray 20 Nov"
+  resolve: string[] // doctor words that close it
+}
+
+export interface Possibility {
+  condition: string
+  likelihood: 'likely' | 'possible' | 'rule out'
+  why: string // cites the report values it rests on
+  ask?: string
+  check?: string
+}
+
+export interface ReportInsight {
+  by: 'deepseek' | 'rules'
+  model?: string
+  /** One lens line for the brief, e.g. "RUL nodule · Na 129 · Ca 2.71". */
+  headline: string
+  findings: string[]
+  possibilities: Possibility[]
+  /** Links to the record: medicines, allergies, the reason for the visit. */
+  links: string[]
+  /** Likely course, in words a doctor could say to a worried patient. */
+  outlook?: string
+  cues: ReportCue[]
+  /** Model sentences the grounding checks refused (numbers or medicines that are not in the reports or record). */
+  rejected: string[]
+  at: string
+}
+
+export interface ReportsView {
+  patient: string
+  files: ReportFile[]
+  insight?: ReportInsight
+  ai: 'deepseek' | 'off'
+  thinking?: boolean
+  error?: string
+}
+
 export type ServerMsg =
   | { type: 'state'; state: LensState }
   | { type: 'live'; info: LiveInfo }
@@ -138,4 +215,5 @@ export type ServerMsg =
   | { type: 'memory'; memory: MemoryView }
   | { type: 'outputs'; outputs: VisitOutputs }
   | { type: 'deliveries'; items: Delivery[] }
+  | { type: 'reports'; reports: ReportsView }
   | { type: 'error'; message: string }

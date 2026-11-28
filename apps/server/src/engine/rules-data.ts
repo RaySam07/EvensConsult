@@ -16,6 +16,7 @@ import missingJson from '../../../../eval/visits/missing.json'
 import missingMisheardJson from '../../../../eval/visits/missing-misheard.json'
 import controlJson from '../../../../eval/visits/control.json'
 import controlMisheardJson from '../../../../eval/visits/control-misheard.json'
+import okaforJson from '../../../../eval/visits/okafor.json'
 import menonInrJson from '../../../../packages/fixtures/inbox/menon-inr.json'
 import menonNewsletterJson from '../../../../packages/fixtures/inbox/menon-newsletter.json'
 
@@ -158,6 +159,7 @@ export const visits: Record<string, VisitScript> = {
   'missing-misheard': missingMisheardJson as unknown as VisitScript,
   control: controlJson as unknown as VisitScript,
   'control-misheard': controlMisheardJson as unknown as VisitScript,
+  okafor: okaforJson as unknown as VisitScript,
 }
 
 /** Demo inbox fixtures keyed by patient, in the Gmail users.messages.get shape. */

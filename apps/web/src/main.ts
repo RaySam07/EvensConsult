@@ -7,7 +7,7 @@ import '@fontsource/oxanium/300.css'
 import '@fontsource/oxanium/400.css'
 import '@fontsource/doto/700.css'
 import './style.css'
-import type { ClientMsg, Coded, Delivery, LensState, LiveInfo, MemoryView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { ClientMsg, Coded, Delivery, LensState, LiveInfo, MemoryView, ReportFile, ReportsView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
 interface AuditEntry {
@@ -68,6 +68,7 @@ app.innerHTML = `
     <div class="ph"><h2>Transcript</h2><span class="k" id="tcount"></span></div>
     <div class="tlist" id="tlist"></div>
   </section>
+  <section class="tile panel reports" id="reports" aria-label="The patient's reports"></section>
   <section class="tile panel outputs" aria-label="What one tap wrote">
     <div class="ph"><h2>One tap wrote</h2><span class="k">Notion · Calendar · Gmail</span></div>
     <div class="cards" id="outputs"></div>
@@ -97,6 +98,18 @@ let audit: AuditEntry[] = []
 let auditVerification: { valid?: boolean; count?: number } | undefined
 let auditRequested = 0
 let ws: WebSocket | undefined
+let reports: ReportsView | undefined
+let reportPick: string | undefined
+let reportNote = ''
+let roster: { id: string; name: string; reason: string }[] = []
+
+const API = ((import.meta.env.VITE_SERVER_URL as string | undefined) || `http://${location.hostname || 'localhost'}:8787`).replace(/\/+$/, '')
+const tokenQ = (sep: '?' | '&') => {
+  const token = import.meta.env.VITE_CONSULT_TOKEN as string | undefined
+  return token ? `${sep}token=${encodeURIComponent(token)}` : ''
+}
+/** The scripted visit for each invented patient, so the sample button plays the one on the brief. */
+const SAMPLE: Record<string, string> = { menon: 'menon', patel: 'allergy', nasser: 'redflag', chen: 'missing', ali: 'control', okafor: 'okafor' }
 
 function send(m: ClientMsg) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m))
@@ -113,7 +126,7 @@ async function loadAudit() {
   try {
     const token = import.meta.env.VITE_CONSULT_TOKEN as string | undefined
     const q = token ? `?token=${encodeURIComponent(token)}` : ''
-    const r = await fetch(`http://${location.hostname || 'localhost'}:8787/audit${q}`)
+    const r = await fetch(`${API}/audit${q}`)
     if (!r.ok) return
     const body = (await r.json()) as { entries?: AuditEntry[]; verification?: { valid?: boolean; count?: number } }
     audit = body.entries ?? []
@@ -125,7 +138,7 @@ async function loadAudit() {
 }
 
 function connect() {
-  const base = `ws://${location.hostname || 'localhost'}:8787/ws`
+  const base = `${API.replace(/^http/, 'ws')}/ws`
   const token = import.meta.env.VITE_CONSULT_TOKEN as string | undefined
   ws = new WebSocket(token ? `${base}?token=${encodeURIComponent(token)}` : base)
   ws.binaryType = 'arraybuffer'
@@ -177,6 +190,10 @@ function connect() {
       case 'deliveries':
         deliveries = m.items
         void loadAudit()
+        break
+      case 'reports':
+        if (m.reports.patient !== reports?.patient) reportPick = undefined
+        reports = m.reports
         break
     }
     render()
@@ -238,7 +255,8 @@ function controls(): Btn[] {
   const g = (x: ClientMsg) => () => send(x)
   switch (state.screen) {
     case 'brief': {
-      const sample = { label: 'Play the sample visit', act: () => send({ type: 'replay', visit: 'menon', speed: 1 }) }
+      const visit = SAMPLE[reports?.patient ?? ''] ?? 'menon'
+      const sample = { label: 'Play the sample visit', act: () => send({ type: 'replay', visit, speed: 1 }) }
       if (state.consent === 'needed' || state.consent === 'declined') {
         return [
           { label: 'Patient agrees', primary: true, act: g({ type: 'consent', ok: true }) },
@@ -468,12 +486,136 @@ function render() {
   renderUnderstood()
   renderTranscript()
   renderOutputs()
+  renderReports()
   renderAudit()
   renderCaption()
   const m = $('mic')
   m.classList.toggle('on', mic.on)
   $('micText').textContent = mic.on ? 'Mic on' : 'Mic off'
   m.setAttribute('aria-pressed', String(mic.on))
+}
+
+// ---------- reports: what the patient sent, and DeepSeek's reading of it ----------
+const LIKELY: Record<string, string> = { likely: 'Likely', possible: 'Possible', 'rule out': 'Rule out' }
+const STATUS: Record<ReportFile['status'], string> = { reading: 'Reading…', read: 'Read', 'scan-only': 'Scan image only', failed: 'Could not read' }
+const FROM: Record<ReportFile['from'], string> = { telegram: 'Telegram', studio: 'Uploaded', demo: 'Demo' }
+const READER: Record<string, string> = { deepseek: 'read by DeepSeek', text: 'read from the text', fixture: 'demo data, not read by AI' }
+const unit = (u = '') => u.replace(/x10\^?(\d+)/i, (_, n: string) => `×10${[...n].map(d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]).join('')}`).replace(/umol/, 'µmol').replace(/m2$/, 'm²')
+const day = (iso?: string) => (iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '')
+
+function fileThumb(f: ReportFile) {
+  return f.mime.startsWith('image/')
+    ? `<img src="${API}/reports/file?id=${encodeURIComponent(f.id)}${tokenQ('&')}" alt="" loading="lazy" />`
+    : `<span class="doc-ic">${f.mime === 'application/pdf' ? 'PDF' : 'TXT'}</span>`
+}
+
+function fileDetail(f: ReportFile | undefined) {
+  if (!f) return `<div class="empty">Nothing yet. Reports appear here the moment they arrive.</div>`
+  const head = `<div class="rv-head"><b>${esc(f.title)}</b><span class="k">${esc([day(f.date), f.readBy ? READER[f.readBy] : STATUS[f.status]].filter(Boolean).join(' · '))}</span></div>`
+  const warn = f.nameMatches === false ? `<p class="rwarn">The name on this report, ${esc(f.nameOnReport ?? '')}, is not the booked patient. It is left out of the reading.</p>` : ''
+  if (f.status === 'reading') return `${head}<div class="thinking"><i></i>Reading the page…</div>`
+  if (f.status === 'failed') return `${head}<p class="rwarn">${esc(f.error ?? 'Could not read this file.')}</p>`
+  if (f.status === 'scan-only') return `${head}<p class="rnote">This is the scan itself, with no written report. Consult does not interpret scan images: send the radiologist's report.</p>`
+  const off = f.values.filter(v => v.flag && v.flag !== 'normal')
+  const ok = f.values.filter(v => !v.flag || v.flag === 'normal')
+  const row = (v: ReportFile['values'][number]) =>
+    `<tr class="${v.flag && v.flag !== 'normal' ? 'off' : ''}"><td>${esc(v.name)}</td><td class="n">${esc(v.value)}${v.flag && v.flag !== 'normal' ? `<i>${v.flag === 'high' ? 'H' : v.flag === 'low' ? 'L' : '!!'}</i>` : ''}</td><td class="u">${esc(unit(v.unit))}</td><td class="r">${esc(v.range ?? '')}</td></tr>`
+  return `${head}${warn}
+    ${f.impression ? `<blockquote>${esc(f.impression)}</blockquote>` : ''}
+    ${f.values.length ? `<table class="vals"><tbody>${[...off, ...ok].map(row).join('')}</tbody></table>` : ''}`
+}
+
+function insightView(r: ReportsView) {
+  const i = r.insight
+  const by = r.thinking ? `<div class="thinking"><i></i>DeepSeek is reasoning over ${r.files.length === 1 ? 'the report' : `${r.files.length} reports`}…</div>` : ''
+  if (!i) return by || `<div class="empty">${r.files.length ? 'The reading appears once a report is read.' : 'No reports for this patient yet.'}</div>`
+  const who = i.by === 'deepseek' ? `DeepSeek · ${esc(i.model ?? 'reasoning')}` : r.ai === 'off' ? 'Rules only · add DEEPSEEK_API_KEY for the full reading' : 'Rules only'
+  return `
+    ${by}
+    <div class="ri-lens"><span class="k">${who}</span><b>${esc(i.headline)}</b></div>
+    ${r.error ? `<p class="rwarn">DeepSeek: ${esc(r.error)}. Showing the plain reading.</p>` : ''}
+    ${i.possibilities.length ? `<div class="sec"><h3>Possibilities</h3>${i.possibilities.map(p => `
+      <div class="poss"><span class="lk ${p.likelihood.replace(' ', '-')}">${LIKELY[p.likelihood]}</span><div><b>${esc(p.condition)}</b><p>${esc(p.why)}</p>${p.ask ? `<small>Ask · ${esc(p.ask)}</small>` : ''}${p.check ? `<small>Check · ${esc(p.check)}</small>` : ''}</div></div>`).join('')}</div>` : ''}
+    ${!i.possibilities.length && i.findings.length ? `<div class="sec"><h3>Out of range</h3>${i.findings.map(f => `<div class="row"><div>${esc(f)}</div></div>`).join('')}</div>` : ''}
+    ${i.links.length ? `<div class="sec"><h3>Linked to the record</h3>${i.links.map(l => `<div class="row"><div>${esc(l)}</div></div>`).join('')}</div>` : ''}
+    ${i.outlook ? `<div class="sec"><h3>In words for the patient</h3><p class="outlook">${esc(i.outlook)}</p></div>` : ''}
+    ${i.cues.length ? `<div class="sec"><h3>Listening for</h3><div class="cues">${i.cues.map(c => `<span title="${esc(c.why)}"><em>${esc(c.words.slice(0, 3).join(' · '))}</em>${esc(c.verb)} · ${esc(c.text)}</span>`).join('')}</div></div>` : ''}
+    ${i.rejected.length ? `<details class="refused"><summary>${i.rejected.length} model line${i.rejected.length === 1 ? '' : 's'} refused: not in the reports or the record</summary>${i.rejected.map(x => `<p>${esc(x)}</p>`).join('')}</details>` : ''}
+    <p class="fine-r">Suggestions for the doctor, not a diagnosis. Check every value against the report.</p>`
+}
+
+function renderReports() {
+  const box = $('reports')
+  const r = reports
+  const files = r?.files ?? []
+  const pick = files.find(f => f.id === reportPick) ?? files[0]
+  const status = !r ? '' : r.ai === 'deepseek' ? 'DeepSeek reads and reasons' : 'Rules only · DeepSeek off'
+  const options = roster.map(p => `<option value="${esc(p.id)}"${p.id === r?.patient ? ' selected' : ''}>${esc(p.name)} · ${esc(p.reason)}</option>`).join('')
+  const focus = document.activeElement?.id
+  box.innerHTML = `
+    <div class="ph"><h2>Reports</h2><span class="k">${status}</span></div>
+    <div class="rp">
+      <div class="rp-files">
+        ${roster.length ? `<select id="rpatient" aria-label="Patient"${state.screen === 'brief' ? '' : ' disabled'}>${options}</select>` : ''}
+        ${files.map(f => `<button type="button" class="rfile${f.id === pick?.id ? ' on' : ''}" data-rid="${esc(f.id)}">${fileThumb(f)}<span><b>${esc(f.title)}</b><small>${esc([day(f.date), FROM[f.from], STATUS[f.status]].filter(Boolean).join(' · '))}</small></span></button>`).join('')}
+        <label class="drop" id="drop"><input id="rinput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" multiple hidden /><b>Add a report</b><small>Blood test or scan report · photo, PDF or text. Patients can also send it to the clinic's Telegram bot.</small></label>
+        ${reportNote ? `<p class="rwarn">${esc(reportNote)}</p>` : ''}
+      </div>
+      <div class="rp-values">${fileDetail(pick)}</div>
+      <div class="rp-read">${r ? insightView(r) : ''}</div>
+    </div>`
+  if (focus === 'rpatient') $('rpatient')?.focus()
+}
+
+async function upload(list: FileList | File[]) {
+  const patientId = reports?.patient
+  for (const file of [...list]) {
+    reportNote = ''
+    try {
+      const res = await fetch(`${API}/reports?patient=${encodeURIComponent(patientId ?? '')}${tokenQ('&')}`, {
+        method: 'POST',
+        headers: { 'content-type': file.type || 'application/octet-stream', 'x-report-title': encodeURIComponent(file.name.replace(/\.[^.]+$/, '')) },
+        body: file,
+      })
+      if (!res.ok) reportNote = await res.text()
+      else reportPick = ((await res.json()) as ReportFile).id
+    } catch {
+      reportNote = 'The Consult server is not reachable.'
+    }
+    renderReports()
+  }
+}
+
+$('reports').addEventListener('click', e => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rid]')
+  if (!b) return
+  reportPick = b.dataset.rid
+  renderReports()
+})
+$('reports').addEventListener('change', e => {
+  const t = e.target as HTMLInputElement | HTMLSelectElement
+  if (t.id === 'rinput' && (t as HTMLInputElement).files?.length) void upload((t as HTMLInputElement).files!)
+  if (t.id === 'rpatient') send({ type: 'reset', patient: t.value })
+})
+$('reports').addEventListener('dragover', e => {
+  e.preventDefault()
+  $('reports').classList.add('dragging')
+})
+$('reports').addEventListener('dragleave', () => $('reports').classList.remove('dragging'))
+$('reports').addEventListener('drop', e => {
+  e.preventDefault()
+  $('reports').classList.remove('dragging')
+  if (e.dataTransfer?.files.length) void upload(e.dataTransfer.files)
+})
+
+async function loadRoster() {
+  try {
+    const r = await fetch(`${API}/patients${tokenQ('?')}`)
+    if (r.ok) roster = (await r.json()) as typeof roster
+    renderReports()
+  } catch {
+    setTimeout(() => void loadRoster(), 3000)
+  }
 }
 
 // ---------- fixing a line: words or speaker ----------
@@ -522,5 +664,6 @@ window.addEventListener('keydown', e => {
 
 render()
 connect()
+void loadRoster()
 void loadAudit()
 setInterval(() => void loadAudit(), 5000)

@@ -6,10 +6,11 @@
 //   memory         the patient's past visits feed the brief and the lens; the visit is written at close;
 //                  the doctor's fixes and habits are kept between visits
 //   instant        a safety note can fire from the live partial, before the sentence ends
-import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, ReportsView, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, parseFollowup, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
 import type { LabResult } from './engine/labs'
+import { cueCandidates } from './engine/reports'
 import { allergyClasses, askRules, drugById, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { shortDate } from './memory-core'
@@ -155,6 +156,8 @@ export class Session {
   private deliveryRun = 0
   private closeWriteRun = 0
   private consentOk?: boolean
+  /** Reports the patient sent before the visit, and DeepSeek's reading of them. */
+  reports?: ReportsView
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
@@ -169,6 +172,7 @@ export class Session {
     if (this.utterances.length) fn({ type: 'transcript', utterances: this.utterances })
     if (this.outputs) fn({ type: 'outputs', outputs: this.outputs })
     if (this.deliveries.length) fn({ type: 'deliveries', items: this.deliveries })
+    if (this.reports) fn({ type: 'reports', reports: this.reports })
     return () => this.listeners.delete(fn)
   }
 
@@ -205,9 +209,21 @@ export class Session {
     this.current = undefined
     this.pausedTotal = 0
     this.lexicon = new Lexicon([...this.services.memory.doctor.terms])
+    this.reports = this.services.readReports?.(this.patient.id)
     this.clearFacts()
     this.writeSttPrompt()
     this.emit({ type: 'memory', memory: this.memoryView() })
+    if (this.reports) this.emit({ type: 'reports', reports: this.reports })
+    this.push()
+  }
+
+  /** New reports or a new reading for a patient. Only this visit's patient changes the lens. */
+  setReports(view: ReportsView) {
+    if (view.patient !== this.patient.id) return
+    this.reports = view
+    this.emit({ type: 'reports', reports: view })
+    if (this.screen === 'sent') return
+    this.evaluate()
     this.push()
   }
 
@@ -588,11 +604,25 @@ export class Session {
 
   private evaluate() {
     this.facts.now = Math.max(this.elapsed(), this.utterances.at(-1)?.at ?? 0)
-    const pending = candidates(this.facts).filter(c => !this.handled.has(c.id) && !isResolved(c, this.facts.doctor))
+    const pending = [...candidates(this.facts), ...this.reportCandidates()].filter(c => !this.handled.has(c.id) && !isResolved(c, this.facts.doctor))
     const next = choose(pending, this.current)
     if (this.current && next?.id !== this.current.id && this.screen === 'basis') this.screen = 'listen'
     this.current = next
     if (next) this.shown.add(next.id)
+  }
+
+  /** Report cues the patient has triggered, ranked below every rule-based Ask, Check and Note. */
+  private reportCandidates(): Candidate[] {
+    if (this.screen === 'brief' || this.screen === 'close' || this.screen === 'sent') return []
+    return cueCandidates(this.reports?.insight, this.utterances).map(c => ({
+      id: c.id,
+      verb: c.verb,
+      text: c.text,
+      basis: { heard: `“${c.basis.heard.replace(/[.?!]+$/, '').slice(0, 60)}”`, at: clock(c.basis.at), record: c.basis.record, risk: c.basis.risk, source: c.basis.source },
+      priority: c.verb === 'Check' ? 0.8 : 0.5,
+      createdAt: c.createdAt,
+      resolve: c.resolve,
+    }))
   }
 
   private tick() {
@@ -917,8 +947,9 @@ export class Session {
             ['When', `${schedule.slot} · ${schedule.reason}`, schedule.source],
             ['Takes', takesLine(this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug)), 'Record'],
             ...(lab ? [['Lab', lab[0], lab[1]?.startsWith('Gmail') ? 'Gmail' : 'Record'] as [string, string, string]] : []),
+            ...this.reportRow(),
             ...(last ? [['Last', last.line, last.source] as [string, string, string]] : []),
-          ],
+          ].slice(0, 4) as [string, string, string][],
         }
         break
       }
@@ -945,6 +976,16 @@ export class Session {
         break
     }
     return s
+  }
+
+  /** One brief row for the reports: a name that does not match comes first, then the reading. */
+  private reportRow(): [string, string, string][] {
+    const r = this.reports
+    if (!r?.files.length) return []
+    if (r.files.some(f => f.nameMatches === false)) return [['Report', 'Name differs · check it', 'Report']]
+    if (r.insight) return [['Report', r.insight.headline, r.insight.by === 'deepseek' ? 'DeepSeek' : 'Report']]
+    if (r.files.some(f => f.status === 'reading')) return [['Report', 'Reading…', 'Report']]
+    return []
   }
 
   get replaying() {

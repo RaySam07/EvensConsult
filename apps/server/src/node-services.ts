@@ -9,6 +9,8 @@ import { patients } from './engine/rules-data'
 import { nodeDemoSinks } from './delivery-node'
 import { cachedLabs, cachedLastVisit, cachedSchedule, integrationSinks } from './integrations/runtime'
 import { Memory } from './memory'
+import { ReportDesk } from './reports-desk'
+import type { ReportsView } from '../../../packages/protocol/index'
 import type { AuditEvent, SessionServices } from './services'
 
 /** The prompt file the Whisper worker re-reads: this patient's medicines and the doctor's own words. */
@@ -101,6 +103,18 @@ function sharedMemory() {
   return memory
 }
 
+const reportListeners = new Set<(view: ReportsView) => void>()
+
+/** One desk per server: Telegram, the studio and the demo fixtures all file into it. */
+export const reportDesk = new ReportDesk(process.env, fetch, view => {
+  for (const fn of reportListeners) fn(view)
+})
+
+export function onReports(fn: (view: ReportsView) => void) {
+  reportListeners.add(fn)
+  return () => reportListeners.delete(fn)
+}
+
 export function nodeServices(): SessionServices {
   const memoryOn = process.env.MEMORY !== 'off'
   return {
@@ -110,6 +124,7 @@ export function nodeServices(): SessionServices {
       const patient = patients.find(p => p.id === patientId)
       return patient ? cachedLabs(patient, process.env) : demoLabsFor(patientId, process.env.LAB_SENDER || DEMO_LAB_SENDER)
     },
+    readReports: patientId => reportDesk.view(patientId),
     readSchedule: patient => cachedSchedule(patient),
     readLastVisit: patient => cachedLastVisit(patient),
     demoSinks: nodeDemoSinks,

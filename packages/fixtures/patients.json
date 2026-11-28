@@ -58,6 +58,20 @@
       "reason": "Ankle injury",
       "medicines": [],
       "allergies": []
+    },
+    {
+      "id": "okafor",
+      "name": "D. Okafor",
+      "age": 64,
+      "email": "d.okafor@example.com",
+      "language": "English",
+      "slot": "11:10",
+      "reason": "Cough, 6 weeks",
+      "medicines": [
+        { "drug": "ramipril", "text": "Ramipril 5 mg daily" },
+        { "drug": "atorvastatin", "text": "Atorvastatin 20 mg nightly" }
+      ],
+      "allergies": []
     }
   ]
 }
