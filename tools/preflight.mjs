@@ -53,12 +53,15 @@ else if ((env.CONSULT_TOKEN ?? '').length < 16) warn('CONSULT_TOKEN is short; us
 else pass('CONSULT_TOKEN is present')
 
 if (env.GMAIL_TRANSPORT === 'smtp') {
-  for (const key of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'CLINIC_EMAIL', 'NURSE_EMAIL']) {
-    if (!has(key)) fail(`SMTP fallback requires ${key}`)
-  }
-  if (!failures.length) pass('SMTP fallback fields are present')
+  const missing = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'CLINIC_EMAIL', 'NURSE_EMAIL'].filter(key => !has(key))
+  for (const key of missing) fail(`SMTP fallback requires ${key}`)
+  if (!missing.length) pass('SMTP fallback fields are present')
+  if (has('GOOGLE_CLIENT_ID') && has('GOOGLE_CLIENT_SECRET')) warn('GMAIL_TRANSPORT=smtp forces SMTP even when Google OAuth is connected; unset it to exercise the Gmail API path')
   if (!has('PATIENT_EMAIL_OVERRIDE')) warn('PATIENT_EMAIL_OVERRIDE is unset; patient letters would use fixture addresses in a demo configuration')
-} else pass('Gmail API transport selected or demo mode remains active')
+} else {
+  pass('Gmail API transport selected or demo mode remains active')
+  if (has('SMTP_USER') && has('SMTP_PASS')) pass('SMTP fallback credentials are available if Google OAuth is absent')
+}
 
 const tokenFile = env.GOOGLE_TOKEN_FILE ?? resolve(root, '.local/google.json')
 if (existsSync(tokenFile)) {
