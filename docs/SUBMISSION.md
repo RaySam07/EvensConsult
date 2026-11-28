@@ -77,7 +77,7 @@ The static site exposes `/evidence/` as a judge-facing artifact index: simulator
 - 4/4 expected scenario catches; zero control false alarms.
 - 16/16 planted mishearings corrected; 34/34 ordinary sentences untouched.
 - 5/5 browser/server LensState equivalence scenarios.
-- 172/172 adversarial clinical-language cases, with every case row inspectable in `docs/proof/adversarial-report.md`.
+- 178/178 adversarial clinical-language cases, with every case row inspectable in `docs/proof/adversarial-report.md`.
 - 25/25 zero-network Claude writer-validation cases, covering compliant rewrites, protocol failure, transcript laundering, negation/number drift, clinical directives, critical-letter-line tampering and injection content.
 - 5/5 official-simulator proof scenarios passing, with screenshots in `docs/proof/`.
 - `npm run proof` is state-driven and reports failures rather than hiding them.
