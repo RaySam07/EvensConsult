@@ -182,6 +182,7 @@ function instructionApplies(lower: string, d: Drug, verbRe: RegExp): boolean {
       if (negatedPrescriptionPrefix(clause.slice(0, verb.index ?? 0))) continue
       const between = clause.slice((verb.index ?? 0) + verb[0].length)
       if (/\b(?:not|rather than|instead of|or)\b/.test(between)) continue
+      if (/\b(?:take|use|start|try|stop|continue|keep|increase|raise|decrease|reduce|lower)\b/.test(between)) continue
       return true
     }
   }
