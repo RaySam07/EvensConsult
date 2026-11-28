@@ -14,7 +14,7 @@ Track 04 · AI Assistants & Work · **Claude, Gmail, Google Calendar and Notion*
 
 1. Open **`/try`** on the site for the zero-install demo. It runs the same `Session` engine and the same G2 `layout.ts` geometry in the browser. No server, no install, no keys, invented patients only.
 2. Choose **Menon INR + ibuprofen**, tap **Start visit**, then use the gesture buttons. At the warfarin/NSAID moment the lens shows one quiet Note; swipe down for its heard/record/source basis.
-3. Correct a transcript line and watch memory learn it; end the visit; use a close-screen voice edit such as **“move follow-up to Wednesday”** or **“add CBC”**; tap once to close.
+3. Correct a transcript line and watch memory learn it; end the visit; use a close-screen voice edit such as **“move follow-up to Wednesday at 10:30 am”** or **“add CBC”**; tap once to close.
 4. For the full glasses loop, run `npm run setup && npm run demo`. One command starts the replay server, glasses app and official simulator.
 5. Verify the capture evidence with `npm run proof`. It drives the real simulator through all five scenarios and writes `docs/proof/report.md`, per-screen PNGs, a contact sheet and `menon.gif`.
 

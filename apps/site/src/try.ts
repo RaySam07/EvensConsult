@@ -366,7 +366,7 @@ async function playGuidedLoop() {
     session.menu('end')
     await waitForState(s => s?.screen === 'close', token)
     await sleep(1200)
-    session.hear('doctor', 'move follow-up to Wednesday afternoon')
+    session.hear('doctor', 'move follow-up to Wednesday at 10:30 am')
     await sleep(1100)
     gesture('tap')
     await waitForState(s => s?.screen === 'sent', token)
