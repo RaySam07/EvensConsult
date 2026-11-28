@@ -162,6 +162,7 @@ if (existsSync(file('docs/proof/writer-validation.json'))) {
     && evidencePage.includes(`<div class="metric">${writer.passed}/${writer.total}</div>`)
     && readFileSync(file('tools/build-submission-video.mjs'), 'utf8').includes(`${writer.passed}/${writer.total} Claude writer guard cases`)
     && readFileSync(file('apps/site/index.html'), 'utf8').includes(`<dt>${writer.passed}/${writer.total}</dt><dd>zero-network Claude writer-validation cases pass before doctor preview</dd>`)
+    && readFileSync(file('apps/site/index.html'), 'utf8').includes('production guided browser loop makes zero external HTTP(S) requests')
   if (writerOk) pass(`writer-validation evidence is current and complete across ${writer.total} cases`)
   else fail('writer-validation evidence is missing, stale, incomplete or has a failing case')
 } else fail('writer-validation evidence JSON is missing; run npm run evidence:writer')
