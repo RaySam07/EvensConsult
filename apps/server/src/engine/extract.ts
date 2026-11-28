@@ -158,6 +158,16 @@ function clauses(text: string): string[] {
     .filter(Boolean)
 }
 
+function orderedTest(lower: string, re: RegExp): boolean {
+  const match = lower.match(re)
+  if (!match) return false
+  const before = lower.slice(0, match.index ?? 0)
+  const clause = before.split(/[.!?;]/).pop() ?? before
+  if (/^\s*(?:should|shall|can|could|would|do|did|does|have|has|is|are)\b/.test(clause)) return false
+  if (/\b(?:don't|do not|not|no need|never|avoid|without)\b/.test(clause)) return false
+  return /\b(?:order|arrange|book|send for|do|perform|get|run|add|need|want|like)\b/.test(clause)
+}
+
 function exactTime(lower: string): string | undefined {
   const meridiem = lower.match(/\b(?:at\s+)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm)\b/)
   if (meridiem) {
@@ -335,10 +345,10 @@ export class Extractor {
       if (/\bfever|temperature\b/.test(lower)) q.push('fever')
       this.lastQuestionTags = q
     }
-    if (/\becg\b|\belectrocardiogram\b/.test(lower)) out.orders.push('ECG')
-    if (/\b(cbc|complete blood count)\b/.test(lower)) out.orders.push('CBC')
-    if (/\b(blood tests?|bloods|blood count|fbc)\b/.test(lower)) out.orders.push('Blood tests')
-    if (/\bx-?ray\b/.test(lower)) out.orders.push('X-ray')
+    if (orderedTest(lower, /\becg\b|\belectrocardiogram\b/)) out.orders.push('ECG')
+    if (orderedTest(lower, /\b(cbc|complete blood count)\b/)) out.orders.push('CBC')
+    if (orderedTest(lower, /\b(blood tests?|bloods|blood count|fbc)\b/)) out.orders.push('Blood tests')
+    if (orderedTest(lower, /\bx-?ray\b/)) out.orders.push('X-ray')
     const bp = lower.match(/\b(\d{2,3})\s*(?:over|\/)\s*(\d{2,3})\b/)
     if (bp && /\b(blood pressure|bp)\b/.test(lower)) out.obs.push(`BP ${bp[1]}/${bp[2]}`)
     for (const d of out.drugs) {
