@@ -72,13 +72,16 @@ if (evidencePage) {
     let local = target.split('#')[0].split('?')[0]
     if (local.startsWith('/evidence/proof/')) local = `docs/proof/${local.slice('/evidence/proof/'.length)}`
     else if (local === '/evidence/bench.json') local = 'eval/out/bench.json'
-    else if (local === '/evidence/LIVE-VALIDATION.md') local = 'docs/LIVE-VALIDATION.md'
+    else if (local === '/evidence/LIVE-VALIDATION.md' || local === '/evidence/LIVE-VALIDATION.html') local = 'docs/LIVE-VALIDATION.md'
     else if (local.startsWith('/media/')) local = `apps/site/public/media/${local.slice('/media/'.length)}`
     else return false
+    if (local.endsWith('.html') && local.startsWith('docs/proof/')) local = local.replace(/\.html$/, '.md')
     return !existsSync(file(local))
   })
-  if (evidenceTargets.length >= 10 && missingEvidence.length === 0) pass(`all ${evidenceTargets.length} evidence-page artifact links resolve`)
-  else fail(`evidence-page artifact links missing: ${missingEvidence.join(', ') || 'too few links found'}`)
+  const rendered = file('apps/site/dist/evidence/proof/report.html')
+  const renderedOk = existsSync(rendered) && !readFileSync(rendered, 'utf8').includes('Â')
+  if (evidenceTargets.length >= 10 && missingEvidence.length === 0 && renderedOk) pass(`all ${evidenceTargets.length} evidence-page artifact links resolve and markdown renders as UTF-8 HTML`)
+  else fail(`evidence-page artifact links missing or markdown HTML invalid: ${missingEvidence.join(', ') || 'too few links found or HTML missing'}`)
 }
 
 
