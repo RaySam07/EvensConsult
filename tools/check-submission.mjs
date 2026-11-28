@@ -71,8 +71,8 @@ if (existsSync(file('docs/proof/smtp-fallback-sandbox/final-state.json'))) {
 }
 
 const evidencePage = existsSync(file('apps/site/public/evidence/index.html')) ? readFileSync(file('apps/site/public/evidence/index.html'), 'utf8') : ''
+const sandboxPasses = (sandboxReport.match(/^\| [^|]+ \| pass \|$/gm) ?? []).length
 if (evidencePage) {
-  const sandboxPasses = (sandboxReport.match(/^\| [^|]+ \| pass \|$/gm) ?? []).length
   if (sandboxPasses && evidencePage.includes(`<div class="metric">${sandboxPasses}/`)) pass(`evidence index matches ${sandboxPasses} integration sandbox checks`)
   else fail('evidence index integration sandbox metric is stale')
   const evidenceTargets = [...evidencePage.matchAll(/(?:href|src)="(\/(?:evidence|media)\/[^"]+)"/g)].map(m => m[1])
@@ -151,6 +151,8 @@ if (existsSync(file('eval/out/bench.json'))) {
     && evidencePage.includes(`${untouchedWords} ordinary sentences untouched`)
     && evidencePage.includes(`passes ${adversarialWords} medication-use`)
     && siteIndex.includes(`${adversarialWords} adversarial clinical-language checks`)
+    && siteIndex.includes(`<dt>${sandboxPasses}/${sandboxPasses}</dt>`)
+    && siteIndex.includes(`${numberWord(sandboxPasses)} OAuth-to-delivery`)
   if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === 58 && adv?.total === 58 && adv?.results?.every((x) => x.pass) && portableOk && copyOk) pass('bench safety evidence and published metrics match 4/4, zero false alarms, 5/5 equivalence, 58/58 adversarial language and archive fallback')
   else fail('bench safety summary, archive fallback or published metric copy does not match the evidence')
   if ((bench.engineMs?.p95 ?? Infinity) < 20) pass(`engine p95 is ${bench.engineMs.p95} ms`)
