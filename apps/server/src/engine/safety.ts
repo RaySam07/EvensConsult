@@ -18,7 +18,7 @@ export interface VisitLab extends LabResult {
 export interface VisitFacts {
   now: number
   record: { drugs: Drug[]; texts: Map<string, string>; allergies: string[]; labs: VisitLab[] }
-  spokenDrugs: Map<string, Mention & { drug: Drug }>
+  spokenDrugs: Map<string, Mention & { drug: Drug; speaker?: string }>
   noncurrentDrugs: Map<string, Mention & { drug: Drug }>
   spokenAllergies: Map<string, Mention>
   deniedAllergies: Map<string, Mention>

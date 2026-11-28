@@ -73,7 +73,7 @@ const scenarios: Scenario[] = [
 
 
 type InteractionStep = { speaker: 'doctor' | 'patient'; text: string }
-const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 'patient'; text?: string; steps?: InteractionStep[]; note: boolean; verb?: string; expectedText?: string }[] = [
+const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 'patient'; text?: string; steps?: InteractionStep[]; note: boolean; verb?: string; expectedText?: string; expectedPlans?: string[] }[] = [
   { label: 'doctor question is not use', speaker: 'doctor', text: 'Are you taking ibuprofen?', note: false },
   { label: 'stopped medicine is not current use', speaker: 'patient', text: 'I stopped taking ibuprofen last month.', note: false },
   { label: 'past medicine is not current use', speaker: 'patient', text: 'I used to take ibuprofen years ago.', note: false },
@@ -104,6 +104,8 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'relative concern does not erase patient symptom', speaker: 'patient', text: 'My wife has been worried about my chest pain.', note: false },
   { label: 'patient symptom question is not affirmative symptom', patient: 'nasser', speaker: 'patient', text: 'Could this be the worst headache?', note: false },
   { label: 'uncertain symptom is neither positive nor denied', patient: 'nasser', speaker: 'patient', text: 'I am not sure if this is the worst headache.', note: false },
+  { label: 'later stop replaces earlier start plan', steps: [{ speaker: 'doctor', text: 'Start ibuprofen.' }, { speaker: 'doctor', text: 'Stop ibuprofen.' }], note: false, expectedPlans: ['Stop ibuprofen'] },
+  { label: 'cancelled prescription retracts start plan', steps: [{ speaker: 'doctor', text: "I'll prescribe ibuprofen." }, { speaker: 'doctor', text: "Sorry, I won't prescribe ibuprofen." }], note: false, expectedPlans: [] },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 
@@ -129,8 +131,9 @@ function adversarialLanguage() {
     for (const step of steps) session.hear(step.speaker, step.text, 5)
     const suggestion = session.state().suggestion
     const note = suggestion?.verb === 'Note'
-    const pass = c.verb ? suggestion?.verb === c.verb && (!c.expectedText || suggestion?.text === c.expectedText) : note === c.note
-    results.push({ label: c.label, pass, actual: suggestion ? `${suggestion.verb}: ${suggestion.text}` : 'none' })
+    const semanticPass = c.verb ? suggestion?.verb === c.verb && (!c.expectedText || suggestion?.text === c.expectedText) : note === c.note
+    const pass = semanticPass && (!c.expectedPlans || JSON.stringify(session.plans) === JSON.stringify(c.expectedPlans))
+    results.push({ label: c.label, pass, actual: { suggestion: suggestion ? `${suggestion.verb}: ${suggestion.text}` : 'none', plans: session.plans } })
     session.reset()
   }
   for (const c of planCases) {

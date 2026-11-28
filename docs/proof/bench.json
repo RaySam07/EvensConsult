@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-28T03:34:10.227Z",
+  "date": "2026-11-28T03:39:35.602Z",
   "recalibration": {
     "planted": 16,
     "fixed": 16,
@@ -37,19 +37,19 @@
           "Paracetamol if needed"
         ],
         "ms": [
-          6.041948999999988,
-          8.97112100000004,
-          2.761905000000013,
-          8.399970999999994,
-          5.519526000000042,
-          6.328457000000014,
-          5.960371000000009,
-          2.140199999999993,
-          4.63659899999999,
-          5.217636999999968,
-          3.6475849999999923,
-          4.409312999999997,
-          0.5991669999999658
+          6.188081000000011,
+          8.115955999999983,
+          2.314517999999964,
+          7.3896799999999985,
+          4.777813000000037,
+          6.035721999999964,
+          4.5185579999999845,
+          1.7465610000000424,
+          4.783493999999962,
+          5.674295000000029,
+          3.8089050000000384,
+          4.827538999999945,
+          0.5022780000000466
         ],
         "fixes": 0
       },
@@ -80,19 +80,19 @@
           "Paracetamol if needed"
         ],
         "ms": [
-          2.9849890000000414,
-          4.2097140000000195,
-          1.9286839999999756,
-          5.63519100000002,
-          3.8642679999999814,
-          5.320707000000027,
-          3.750699999999995,
-          1.7808379999999602,
-          5.000386999999989,
-          6.395046000000036,
-          3.0814300000000117,
-          4.308995999999979,
-          0.4121250000000032
+          2.990895000000023,
+          4.259999999999991,
+          2.1029980000000137,
+          5.917079000000001,
+          4.261939999999981,
+          5.350407000000018,
+          4.072852000000012,
+          1.8216639999999984,
+          5.487760999999978,
+          6.954735000000028,
+          3.2559349999999654,
+          4.5331129999999575,
+          0.4377969999999891
         ],
         "fixes": 3
       },
@@ -121,12 +121,12 @@
           "Stop amoxicillin"
         ],
         "ms": [
-          2.997710999999981,
-          3.6936469999999986,
-          1.6780559999999696,
-          4.011539999999968,
-          4.408540999999957,
-          0.41104500000000144
+          3.0450850000000287,
+          4.064376000000038,
+          1.6197369999999864,
+          4.044805999999994,
+          4.42473700000005,
+          0.4307900000000018
         ],
         "fixes": 0
       },
@@ -145,12 +145,12 @@
           "Stop amoxicillin"
         ],
         "ms": [
-          2.8362209999999664,
-          3.9101830000000177,
-          1.6863399999999729,
-          5.948901000000035,
-          3.833820000000003,
-          0.6796850000000063
+          2.95358200000004,
+          3.7544879999999807,
+          1.6757860000000164,
+          5.837109999999996,
+          3.7263229999999794,
+          0.37062600000001567
         ],
         "fixes": 1
       },
@@ -179,12 +179,12 @@
         ],
         "plans": [],
         "ms": [
-          2.876166000000012,
-          3.445083000000011,
-          2.365130000000022,
-          3.069182000000012,
-          2.982484999999997,
-          0.6536570000000097
+          3.0419140000000198,
+          3.531738999999959,
+          2.2991759999999886,
+          3.0549540000000093,
+          2.768507999999997,
+          0.6315700000000106
         ],
         "fixes": 0
       },
@@ -203,12 +203,12 @@
         ],
         "plans": [],
         "ms": [
-          2.979884000000027,
-          3.9425220000000536,
-          6.469540000000052,
-          4.68234700000005,
-          2.7436800000000403,
-          0.5104919999999993
+          3.061844000000008,
+          3.7528619999999933,
+          4.52675499999998,
+          6.16493399999996,
+          2.8866329999999607,
+          0.5043630000000121
         ],
         "fixes": 1
       },
@@ -236,13 +236,13 @@
         ],
         "plans": [],
         "ms": [
-          2.546295999999984,
-          2.4240690000000313,
-          2.311290999999983,
-          0.3528969999999845,
-          2.7388070000000653,
-          2.2157829999999876,
-          0.40905000000009295
+          8.106142000000034,
+          2.75161700000001,
+          2.383432999999968,
+          0.37432699999999386,
+          3.1422210000000064,
+          2.2142819999999688,
+          0.4417789999999968
         ],
         "fixes": 0
       },
@@ -260,13 +260,13 @@
         ],
         "plans": [],
         "ms": [
-          2.5044149999999945,
-          2.2605329999998958,
-          4.395853000000102,
-          0.397734000000014,
-          2.887389999999982,
-          2.0098619999999983,
-          0.3481769999999642
+          2.6601689999999962,
+          2.5315950000000385,
+          4.851842000000033,
+          0.38148599999999533,
+          3.140431000000035,
+          2.4069430000000693,
+          0.3575550000000476
         ],
         "fixes": 1
       },
@@ -288,13 +288,13 @@
         "notes": [],
         "plans": [],
         "ms": [
-          2.487771000000066,
-          2.2979950000000144,
-          3.081209999999942,
-          1.8464310000000523,
-          2.910299999999893,
-          2.495296999999937,
-          0.34644200000002456
+          3.1983900000000176,
+          4.4084100000000035,
+          3.865550999999982,
+          4.052204999999958,
+          2.7515240000000176,
+          2.702070000000049,
+          0.37694199999998546
         ],
         "fixes": 0
       },
@@ -306,13 +306,13 @@
         "notes": [],
         "plans": [],
         "ms": [
-          2.32166600000005,
-          2.3570309999998926,
-          5.520974999999908,
-          1.8505519999999933,
-          2.822183999999993,
-          2.525413999999955,
-          0.343148000000042
+          2.5837440000000242,
+          2.4604530000000295,
+          6.743721999999934,
+          2.0369579999999132,
+          2.8933370000000878,
+          2.4332379999999603,
+          0.7262080000000424
         ],
         "fixes": 1
       },
@@ -321,163 +321,292 @@
     }
   },
   "adversarialLanguage": {
-    "passed": 41,
-    "total": 41,
+    "passed": 43,
+    "total": 43,
     "results": [
       {
         "label": "doctor question is not use",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "stopped medicine is not current use",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "past medicine is not current use",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "avoidance is not current use",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "natural yes/sometimes answer confirms the doctor question medicine",
         "pass": true,
-        "actual": "Note: INR 3.8 · on warfarin · bleeding risk"
+        "actual": {
+          "suggestion": "Note: INR 3.8 · on warfarin · bleeding risk",
+          "plans": []
+        }
       },
       {
         "label": "contrastive current use is caught",
         "pass": true,
-        "actual": "Note: INR 3.8 · on warfarin · bleeding risk"
+        "actual": {
+          "suggestion": "Note: INR 3.8 · on warfarin · bleeding risk",
+          "plans": []
+        }
       },
       {
         "label": "repeated positive mention is caught",
         "pass": true,
-        "actual": "Note: INR 3.8 · on warfarin · bleeding risk"
+        "actual": {
+          "suggestion": "Note: INR 3.8 · on warfarin · bleeding risk",
+          "plans": []
+        }
       },
       {
         "label": "rejected prescribing alternative is not exposure",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": [
+            "Start paracetamol"
+          ]
+        }
       },
       {
         "label": "prescribed interacting medicine is exposure",
         "pass": true,
-        "actual": "Note: INR 3.8 · on warfarin · bleeding risk"
+        "actual": {
+          "suggestion": "Note: INR 3.8 · on warfarin · bleeding risk",
+          "plans": [
+            "Start ibuprofen"
+          ]
+        }
       },
       {
         "label": "spoken allergy alias warns without a record allergy",
         "pass": true,
-        "actual": "Note: Penicillin allergy · amoxicillin is a penicillin"
+        "actual": {
+          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "plans": [
+            "Start amoxicillin"
+          ]
+        }
       },
       {
         "label": "denied allergy does not warn",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": [
+            "Start amoxicillin"
+          ]
+        }
       },
       {
         "label": "hypothetical medicine permission is not use",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "third-party medicine use is not patient exposure",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "third-party allergy is not patient allergy",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": [
+            "Start amoxicillin"
+          ]
+        }
       },
       {
         "label": "bare allergy answer warns",
         "pass": true,
-        "actual": "Note: Penicillin allergy · amoxicillin is a penicillin"
+        "actual": {
+          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "plans": [
+            "Start amoxicillin"
+          ]
+        }
       },
       {
         "label": "corrected medicine use retracts exposure",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "bare no answer retracts medicine use",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "recorded medicine contradiction prompts reconciliation",
         "pass": true,
-        "actual": "Ask: Confirm warfarin use"
+        "actual": {
+          "suggestion": "Ask: Confirm warfarin use",
+          "plans": []
+        }
       },
       {
         "label": "confirmed record medicine use clears reconciliation",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "non-allergy denial does not create reconciliation",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "direct allergy question is not a patient allergy",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": [
+            "Start amoxicillin"
+          ]
+        }
       },
       {
         "label": "bare yes answer to direct allergy question warns",
         "pass": true,
-        "actual": "Note: Penicillin allergy · amoxicillin is a penicillin"
+        "actual": {
+          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "plans": [
+            "Start amoxicillin"
+          ]
+        }
       },
       {
         "label": "bare no answer to direct allergy question does not warn",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": [
+            "Start amoxicillin"
+          ]
+        }
       },
       {
         "label": "recorded allergy denial prompts reconciliation",
         "pass": true,
-        "actual": "Ask: Confirm penicillin allergy"
+        "actual": {
+          "suggestion": "Ask: Confirm penicillin allergy",
+          "plans": []
+        }
       },
       {
         "label": "clinician allergy confirmation resolves reconciliation",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "explicit symptom correction retracts red-flag symptom",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "third-party red-flag symptom is not patient symptom",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "relative concern does not erase patient symptom",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "patient symptom question is not affirmative symptom",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "uncertain symptom is neither positive nor denied",
         "pass": true,
-        "actual": "none"
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
+      },
+      {
+        "label": "later stop replaces earlier start plan",
+        "pass": true,
+        "actual": {
+          "suggestion": "none",
+          "plans": [
+            "Stop ibuprofen"
+          ]
+        }
+      },
+      {
+        "label": "cancelled prescription retracts start plan",
+        "pass": true,
+        "actual": {
+          "suggestion": "none",
+          "plans": []
+        }
       },
       {
         "label": "spoken anticoagulant makes bleeding a red flag",
         "pass": true,
-        "actual": "Check: blood count today"
+        "actual": {
+          "suggestion": "Check: blood count today",
+          "plans": []
+        }
       },
       {
         "label": "plan: Don't take ibuprofen; use paracetamol instead.",
@@ -559,8 +688,8 @@
     "mishearings": "7/7"
   },
   "engineMs": {
-    "p50": 2.89,
-    "p95": 6.4,
-    "max": 8.97
+    "p50": 3.06,
+    "p95": 6.95,
+    "max": 8.12
   }
 }
