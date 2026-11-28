@@ -148,7 +148,8 @@ describe('voice edits on the close screen', () => {
     expect(s.utterances).toHaveLength(lines + 3)
     expect(s.closeWanted('orders')).toBe(true)
 
-    const close = closeSession()
+    const audit: AuditEvent[] = []
+    const close = closeSession({}, event => audit.push(event))
     expect(close.state().close?.some(i => i.id === 'letter')).toBe(true)
     const closeLines = close.utterances.length
     close.hear('patient', 'No letter', 70)
@@ -159,9 +160,19 @@ describe('voice edits on the close screen', () => {
     close.hear('doctor', 'No letter', 72)
     expect(close.utterances).toHaveLength(closeLines + 2)
     expect(close.state().close?.some(i => i.id === 'letter')).toBe(false)
+    expect(audit.some(e => e.type === 'voice-edit' && e.detail === 'omit outputs')).toBe(true)
     close.hear('doctor', 'Add letter and CBC', 73)
     expect(close.state().close?.some(i => i.id === 'letter')).toBe(true)
     expect(close.state().close?.find(i => i.id === 'orders')?.label).toBe('CBC order')
+
+    const live = closeSession()
+    const liveLines = live.utterances.length
+    live.heardLive('No letter')
+    expect(live.utterances).toHaveLength(liveLines)
+    expect(live.state().close?.some(i => i.id === 'letter')).toBe(false)
+    live.heardLive('No blood in stool')
+    expect(live.utterances.at(-1)?.speaker).toBe('patient')
+    expect(live.utterances.at(-1)?.text).toBe('No blood in stool')
   })
 
   it('ending a replay early cancels the rest of the script but leaves the close screen live', () => {
