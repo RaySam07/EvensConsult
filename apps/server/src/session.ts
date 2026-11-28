@@ -290,8 +290,8 @@ export class Session {
       // (start/continue/PRN) do count because they create or confirm exposure.
       const label = d.label.toLowerCase()
       const doctorUse = x.prescribedDrugs.some(p => p.id === d.id) || x.plans.some(plan => {
-        const p = plan.toLowerCase()
-        return p === `start ${label}` || p === `continue ${label}` || p === `${label} if needed`
+        const p = this.planParts(plan)
+        return (p.action === 'start' || p.action === 'continue' || p.action === 'prn') && p.key === label
       })
       if (speaker === 'doctor' && !doctorUse) continue
       confirmedDrugs.add(d.id)
@@ -388,9 +388,10 @@ export class Session {
   }
 
   private planParts(plan: string) {
-    if (/\s+if needed$/i.test(plan)) return { action: 'prn', key: plan.replace(/\s+if needed$/i, '').toLowerCase() }
+    const canonicalKey = (key: string) => key.replace(/\s+\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b.*$/i, '')
+    if (/\s+if needed$/i.test(plan)) return { action: 'prn', key: canonicalKey(plan.replace(/\s+if needed$/i, '').toLowerCase()) }
     const [action = '', ...rest] = plan.split(' ')
-    return { action: action.toLowerCase(), key: rest.join(' ').toLowerCase() }
+    return { action: action.toLowerCase(), key: canonicalKey(rest.join(' ').toLowerCase()) }
   }
 
   private removePlansFor(key: string) {
@@ -400,10 +401,7 @@ export class Session {
   private addPlans(plans: string[]) {
     for (const plan of plans) {
       const next = this.planParts(plan)
-      this.plans = this.plans.filter(existing => {
-        const current = this.planParts(existing)
-        return current.key !== next.key || current.action === next.action
-      })
+      this.plans = this.plans.filter(existing => this.planParts(existing).key !== next.key)
       if (!this.plans.includes(plan)) this.plans.push(plan)
     }
   }

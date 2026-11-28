@@ -180,6 +180,32 @@ function instructionApplies(lower: string, d: Drug, verbRe: RegExp): boolean {
   return false
 }
 
+function frequencyLabel(raw: string): string {
+  const f = raw.toLowerCase()
+  if (f === 'once a day' || f === 'od') return 'once daily'
+  if (f === 'twice a day' || f === 'bd') return 'twice daily'
+  if (f === 'three times a day' || f === 'tds') return 'three times daily'
+  if (f === 'four times a day' || f === 'qds') return 'four times daily'
+  return f
+}
+
+/** Dose and frequency immediately attached to this medicine mention, without crossing into another clause. */
+function dosageAfter(lower: string, d: Drug): string | undefined {
+  for (const name of d.names) {
+    const re = new RegExp(`\\b${name.replace(/[-]/g, '[- ]?')}\\b`, 'g')
+    for (const match of lower.matchAll(re)) {
+      const after = lower.slice((match.index ?? 0) + match[0].length, (match.index ?? 0) + match[0].length + 72)
+      const dose = after.match(/^[\s,]*(\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b)/)
+      if (!dose) continue
+      const doseText = dose[1].replace(/(\d)(mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b/i, '$1 $2').replace(/\s+/g, ' ')
+      const rest = after.slice(dose[0].length)
+      const frequency = rest.match(/^[\s,]*(once daily|once a day|twice daily|twice a day|three times daily|three times a day|four times daily|four times a day|every morning|every night|at night|at bedtime|every \d+ hours|od|bd|tds|qds)\b/)
+      return `${doseText}${frequency ? ` ${frequencyLabel(frequency[1])}` : ''}`
+    }
+  }
+  return undefined
+}
+
 function adverseDrugContext(before: string, after: string): boolean {
   return /^\W*allergy\b/.test(after)
     || /^\W*(?:gives?|gave|causes?|caused)\s+me\s+(?:a\s+)?(?:rash|reaction)\b/.test(after)
@@ -547,11 +573,13 @@ export class Extractor {
       const continued = new RegExp(`\\b(?:don't|do not|never)\\s+stop\\b[^.;!?]*\\b${name}\\b`).test(lower) || new RegExp(`\\b(?:continue|keep taking|keep on|stay on)\\b[^.;!?]*\\b${name}\\b`).test(lower)
       const stopInstruction = instructionApplies(lower, d, /\bstop\b/g)
       const startInstruction = instructionApplies(lower, d, /\b(?:take|use|start|try)\b/g)
-      if (continued) out.plans.push(`Continue ${d.label.toLowerCase()}`)
+      const dose = dosageAfter(lower, d)
+      const medicine = `${d.label.toLowerCase()}${dose ? ` ${dose}` : ''}`
+      if (continued) out.plans.push(`Continue ${medicine}`)
       else if (stopInstruction || negativeUse) out.plans.push(`Stop ${d.label.toLowerCase()}`)
       else if (avoided) out.plans.push(`Avoid ${d.label.toLowerCase()}`)
       else if (prescribedMention(lower, d) || startInstruction) {
-        out.plans.push(/\bif (you need|needed|required)\b/.test(lower) ? `${d.label} if needed` : `Start ${d.label.toLowerCase()}`)
+        out.plans.push(/\bif (you need|needed|required)\b/.test(lower) ? `${d.label}${dose ? ` ${dose}` : ''} if needed` : `Start ${medicine}`)
       }
     }
     const back = lower.match(/\bcome back\b([^.]*)/) ?? lower.match(/\bsee you\b([^.]*)/)
