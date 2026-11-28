@@ -1,23 +1,23 @@
 # Hash-chained audit proof
 
-Generated: 2026-11-28T00:48:39.289Z
+Generated: 2026-11-28T00:50:20.244Z
 
 This is the local sandbox audit trail rendered for inspection. It records consent, preview writer provenance, doctor approval, retries and delivery metadata. It deliberately contains no transcript, SOAP text, letter body or patient message content. Each row's hash commits to the row and the previous row hash; the first row uses `genesis`. Chain valid: **yes** across 13 events.
 
 | Time (UTC) | Event | Writer/delivery | Status/answer | Detail | Hash prefix |
 | --- | --- | --- | --- | --- | --- |
-| 2026-11-28T00:48:34.972Z | consent |  | false |  | `d77b575f565d` |
-| 2026-11-28T00:48:35.324Z | consent |  | true |  | `b369a0a2b30b` |
-| 2026-11-28T00:48:38.927Z | close-preview | deterministic |  |  | `e2a0f609893d` |
-| 2026-11-28T00:48:38.931Z | close-preview | claude |  |  | `20a176a6a63c` |
-| 2026-11-28T00:48:38.972Z | approve | claude |  |  | `716cfb9b3b00` |
-| 2026-11-28T00:48:38.978Z | delivery | followup | sent | Google Calendar | `a09570681607` |
-| 2026-11-28T00:48:38.980Z | delivery | letter | failed | POST http://127.0.0.1:34255/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" | `0fc7760fd83d` |
-| 2026-11-28T00:48:38.981Z | delivery | orders | failed | POST http://127.0.0.1:34255/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" | `24ac516c81ca` |
-| 2026-11-28T00:48:38.982Z | delivery | note | failed | POST http://127.0.0.1:34255/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" | `a71495381fa9` |
-| 2026-11-28T00:48:39.128Z | retry |  |  |  | `564bc75b70f6` |
-| 2026-11-28T00:48:39.130Z | delivery | note | sent | Gmail sent · Notion page | `9825994525f7` |
-| 2026-11-28T00:48:39.131Z | delivery | letter | sent | Gmail sent | `05cb5041a0ef` |
-| 2026-11-28T00:48:39.131Z | delivery | orders | sent | Gmail sent | `2de5e8459cc2` |
+| 2026-11-28T00:50:15.926Z | consent |  | false |  | `b359184340b0` |
+| 2026-11-28T00:50:16.279Z | consent |  | true |  | `3e6dfddf6806` |
+| 2026-11-28T00:50:19.883Z | close-preview | deterministic |  |  | `2cd13db3a6a8` |
+| 2026-11-28T00:50:19.887Z | close-preview | claude |  |  | `91d4c6d0eceb` |
+| 2026-11-28T00:50:19.929Z | approve | claude |  |  | `1a89f14d6d0b` |
+| 2026-11-28T00:50:19.936Z | delivery | followup | sent | Google Calendar | `71747570e91e` |
+| 2026-11-28T00:50:19.938Z | delivery | letter | failed | POST http://127.0.0.1:37615/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" | `da9872ac4de2` |
+| 2026-11-28T00:50:19.938Z | delivery | orders | failed | POST http://127.0.0.1:37615/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" | `ceb574fbfa2c` |
+| 2026-11-28T00:50:19.939Z | delivery | note | failed | POST http://127.0.0.1:37615/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" | `658040be2370` |
+| 2026-11-28T00:50:20.084Z | retry |  |  |  | `4435f3b129d1` |
+| 2026-11-28T00:50:20.085Z | delivery | note | sent | Gmail sent · Notion page | `915e4fbdd0a8` |
+| 2026-11-28T00:50:20.086Z | delivery | letter | sent | Gmail sent | `9d324e5c63f5` |
+| 2026-11-28T00:50:20.086Z | delivery | orders | sent | Gmail sent | `49184ef1ea97` |
 
 Raw artifact: `audit.jsonl`.

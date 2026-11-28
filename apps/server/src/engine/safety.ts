@@ -81,8 +81,11 @@ export function candidates(f: VisitFacts): Candidate[] {
       if (!said) continue
       const other = source(f, x)
       if (!other || other.drug.id === said.drug.id) continue
+      const reversedPair = x === p.b
       const lead = other.fromRecord
-        ? `On ${other.drug.label.toLowerCase()}`
+        ? reversedPair
+          ? `${other.drug.label} + ${said.drug.label.toLowerCase()}`
+          : `On ${other.drug.label.toLowerCase()}`
         : `${other.drug.label} + ${said.drug.label.toLowerCase()}`
       const labRule = other.fromRecord
         ? labRules.find(r => other.drug.classes.includes(r.recordClass) && said.drug.classes.includes(r.spokenClass))

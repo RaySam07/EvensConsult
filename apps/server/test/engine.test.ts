@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Extractor } from '../src/engine/extract'
+import { candidates } from '../src/engine/safety'
+import { drugById } from '../src/engine/rules-data'
 import { loadVisit } from '../src/engine/rules'
 import { Session } from '../src/session'
 import { buildOutputs } from '../src/outputs'
@@ -143,6 +145,17 @@ describe('recalibration', () => {
     expect(u.text).toBe('I took ibuprofen a few times this week for the pain.')
     expect(u.heard).toBe('I took ibu profane a few times this week for the pain.')
     expect(s.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
+    // The pair is not directional: an NSAID already on record still matters when warfarin is said aloud.
+    const ibuprofen = drugById.get('ibuprofen')!
+    const warfarin = drugById.get('warfarin')!
+    const reverse = candidates({
+      now: 10,
+      record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },
+      spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 5 }]]),
+      tags: new Map(),
+      doctor: [],
+    })
+    expect(reverse.find(c => c.id.startsWith('anticoag-nsaid:'))?.text).toBe('Ibuprofen + warfarin · avoid NSAIDs')
   })
 
   it('leaves ordinary sentences alone', () => {
