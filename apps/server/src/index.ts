@@ -72,7 +72,11 @@ function broadcast(msg: ServerMsg) {
 }
 
 // The live partner reasons over each patient sentence; in test mode a voiced doctor answers the patient.
-const partner = new LivePartner(process.env, fetch, session, (text, ms) => broadcast({ type: 'say', text, ms }))
+// Only the studio tab that switched the test doctor on speaks it: every other tab would be a second voice.
+let doctorTab: WebSocket | undefined
+const partner = new LivePartner(process.env, fetch, session, (text, ms) => {
+  if (doctorTab?.readyState === doctorTab?.OPEN) doctorTab?.send(JSON.stringify({ type: 'say', text, ms } satisfies ServerMsg))
+})
 session.on(msg => {
   if (msg.type === 'utterance') partner.utterance(msg.utterance)
   else if (msg.type === 'state') partner.screen(msg.state.screen)
@@ -287,6 +291,7 @@ wss.on('connection', (ws: WebSocket) => {
         broadcast({ type: 'live', info: info() })
         break
       case 'doctorbot':
+        doctorTab = msg.on ? ws : undefined
         partner.setDoctor(!!msg.on)
         if (partner.doctorOn) session.setSpeaker('patient')
         broadcast({ type: 'live', info: info() })
@@ -318,6 +323,11 @@ wss.on('connection', (ws: WebSocket) => {
   ws.on('close', () => {
     off()
     clients.delete(ws)
+    if (ws === doctorTab) {
+      doctorTab = undefined
+      partner.setDoctor(false)
+      broadcast({ type: 'live', info: info() })
+    }
   })
 })
 

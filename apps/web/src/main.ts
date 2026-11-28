@@ -324,19 +324,30 @@ function doctorSwitch(): Btn {
   }
 }
 
-/** The test doctor's voice: the browser's own English voice for now. The mic is muted while it speaks. */
+/**
+ * One clear female English voice, the same choice in every browser: Edge's natural voices first, then Chrome's
+ * Google voice, then the Windows voices. Never a male fallback, so the doctor never changes voice mid-visit.
+ */
+const VOICE_ORDER = [
+  /Sonia.*Natural/i, /Libby.*Natural/i, /Maisie.*Natural/i, /Aria.*Natural/i, /Jenny.*Natural/i, /Ava.*Natural/i, /Emma.*Natural/i,
+  /Google UK English Female/i, /Google US English/i, /Hazel/i, /Susan/i, /Zira/i,
+]
+function doctorVoice(voices: SpeechSynthesisVoice[]) {
+  for (const re of VOICE_ORDER) {
+    const v = voices.find(x => re.test(x.name) && /^en/i.test(x.lang))
+    if (v) return v
+  }
+  return voices.find(v => /^en/i.test(v.lang) && /female/i.test(v.name)) ?? voices.find(v => /^en/i.test(v.lang))
+}
+
+/** The test doctor's voice: the browser's own voice for now. The mic is muted while it speaks. */
 function speak(text: string) {
   const synth = window.speechSynthesis
   if (!synth) return
   const u = new SpeechSynthesisUtterance(text)
-  const voices = synth.getVoices()
-  const pick =
-    voices.find(v => /en-GB/i.test(v.lang) && /natural|online|neural/i.test(v.name)) ??
-    voices.find(v => /^en/i.test(v.lang) && /natural|online|neural/i.test(v.name)) ??
-    voices.find(v => /en-GB/i.test(v.lang)) ??
-    voices.find(v => /^en/i.test(v.lang))
+  const pick = doctorVoice(synth.getVoices())
   if (pick) u.voice = pick
-  u.rate = 1.03
+  u.rate = 1
   doctorTalking = true
   const done = () => setTimeout(() => {
     doctorTalking = false
