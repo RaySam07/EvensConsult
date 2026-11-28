@@ -31,7 +31,7 @@
     .links a { border:1px solid var(--line); border-radius:999px; padding:9px 13px; font-size:13px; background:rgba(255,255,255,.025); }
     .shots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:18px; }
     .shots a { display:block; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#000; }
-    .shots img { display:block; width:100%; aspect-ratio:576/384; object-fit:cover; }
+    .shots img { display:block; width:100%; aspect-ratio:2/1; object-fit:cover; }
     .shots span { display:block; padding:8px 10px; color:var(--mute); font-size:12px; }
     code { color:var(--lens); background:rgba(108,255,183,.08); border-radius:5px; padding:1px 5px; }
     footer { color:var(--mute); font-size:13px; border-top:1px solid var(--line); padding:26px 0 42px; }
@@ -66,19 +66,19 @@
         <a href="/evidence/proof/menon/04-basis.png"><img src="/evidence/proof/menon/04-basis.png" alt="Even Hub simulator basis state" /><span>menon · proof basis</span></a>
         <a href="/evidence/proof/menon.gif"><img src="/evidence/proof/menon/06-sent.png" alt="Even Hub simulator close state" /><span>menon · animated capture</span></a>
       </div>
-      <div class="links"><a href="/evidence/proof/report.md">simulator report</a><a href="/evidence/proof/contact.png">scenario contact sheet</a><a href="/evidence/proof/menon.gif">animated simulator capture</a></div>
+      <div class="links"><a href="/evidence/proof/report.html">simulator report</a><a href="/evidence/proof/contact.png">scenario contact sheet</a><a href="/evidence/proof/menon.gif">animated simulator capture</a></div>
     </section>
 
     <section class="section">
       <h2>Local integration sandbox</h2>
       <p><code>npm run integration:sandbox</code> starts with Google disconnected, rejects unauthenticated state/websocket access, exercises the real localhost OAuth redirect/callback/authorization-token exchange and a concurrent-write refresh-token path, reads Calendar/Gmail/Notion context, requires affirmative consent, closes the visit, records exact localhost write requests with credential-like fields redacted, and verifies a hash-chained audit trail containing decision and delivery metadata rather than transcript content.</p>
-      <div class="links"><a href="/evidence/proof/integration-sandbox/report.md">sandbox report</a><a href="/evidence/proof/integration-sandbox/requests.json">redacted request log</a><a href="/evidence/proof/integration-sandbox/final-state.json">final state and outputs</a><a href="/evidence/proof/integration-sandbox/audit.jsonl">hash-chained audit log</a><a href="/evidence/proof/integration-sandbox/audit-report.md">rendered audit report</a><a href="/evidence/proof/smtp-fallback-sandbox/report.md">SMTP fallback report</a><a href="/evidence/proof/smtp-fallback-sandbox/messages.json">localhost SMTP messages</a></div>
+      <div class="links"><a href="/evidence/proof/integration-sandbox/report.html">sandbox report</a><a href="/evidence/proof/integration-sandbox/requests.json">redacted request log</a><a href="/evidence/proof/integration-sandbox/final-state.json">final state and outputs</a><a href="/evidence/proof/integration-sandbox/audit.jsonl">hash-chained audit log</a><a href="/evidence/proof/integration-sandbox/audit-report.html">rendered audit report</a><a href="/evidence/proof/smtp-fallback-sandbox/report.html">SMTP fallback report</a><a href="/evidence/proof/smtp-fallback-sandbox/messages.json">localhost SMTP messages</a></div>
     </section>
 
     <section class="section">
       <h2>Safety bench and deterministic boundaries</h2>
       <p>The scenario bench expects four catches — warfarin plus ibuprofen, penicillin allergy, chest-pain red flag and a missing home-blood-pressure order — with zero control false alarms. Speech recalibration fixes sixteen planted mishearings while leaving thirty-four ordinary sentences untouched.</p>
-      <div class="links"><a href="/evidence/bench.json">bench output</a><a href="/media/even-consult-submission-cut.mp4">85-second captioned cut</a><a href="/try">run the zero-key engine</a><a href="/evidence/LIVE-VALIDATION.md">live-validation runbook</a></div>
+      <div class="links"><a href="/evidence/bench.json">bench output</a><a href="/media/even-consult-submission-cut.mp4">85-second captioned cut</a><a href="/try">run the zero-key engine</a><a href="/evidence/LIVE-VALIDATION.html">live-validation runbook</a></div>
     </section>
 
     <section class="section">
