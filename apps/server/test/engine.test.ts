@@ -42,6 +42,8 @@ describe('extractor', () => {
     const e = new Extractor()
     const a = e.run("Because you're on warfarin, please stop the ibuprofen. Take paracetamol instead if you need something.", 'doctor')
     expect(a.plans).toEqual(['Stop ibuprofen', 'Paracetamol if needed'])
+    const negated = e.run("Don't take ibuprofen; use paracetamol instead.", 'doctor')
+    expect(negated.plans).toEqual(['Stop ibuprofen', 'Start paracetamol'])
     const b = e.run("Your blood pressure is 138 over 86. I'd like an ECG today.", 'doctor')
     expect(b.obs).toEqual(['BP 138/86'])
     expect(b.orders).toEqual(['ECG'])
