@@ -281,6 +281,7 @@ export class Session {
   private absorb(u: Utterance) {
     const { speaker, text, at } = u
     const x = this.extractor.run(text, speaker)
+    const confirmedDrugs = new Set<string>()
     for (const d of x.drugs) {
       // A doctor's question or avoidance instruction is not patient use. Positive doctor plans
       // (start/continue/PRN) do count because they create or confirm exposure.
@@ -290,10 +291,18 @@ export class Session {
         return p === `start ${label}` || p === `continue ${label}` || p === `${label} if needed`
       })
       if (speaker === 'doctor' && !doctorUse) continue
+      confirmedDrugs.add(d.id)
       if (!this.facts.spokenDrugs.has(d.id) || this.provisional.has(d.id)) {
         this.facts.spokenDrugs.set(d.id, { drug: d, quote: text, at: this.provisional.has(d.id) ? this.facts.spokenDrugs.get(d.id)!.at : at })
         this.provisional.delete(d.id)
       }
+    }
+    // A live partial is provisional: if the finished sentence does not confirm that medicine
+    // as use, the early fact must not survive as a false interaction alert.
+    for (const id of [...this.provisional]) {
+      if (confirmedDrugs.has(id)) continue
+      this.facts.spokenDrugs.delete(id)
+      this.provisional.delete(id)
     }
     if (speaker === 'doctor') {
       this.facts.doctor.push({ quote: text, at })

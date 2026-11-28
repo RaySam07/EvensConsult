@@ -249,6 +249,11 @@ describe('the lens keeps up', () => {
     expect(asked.state().suggestion?.verb).not.toBe('Note')
     asked.hear('patient', 'Yes, I took ibuprofen this week.', 6)
     expect(asked.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
+    const partial = visit()
+    partial.preview('I stopped taking ibuprofen')
+    expect(partial.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
+    partial.hear('patient', 'I stopped taking ibuprofen last month.', 6)
+    expect(partial.state().suggestion?.verb).not.toBe('Note')
   })
 })
 
