@@ -237,6 +237,7 @@ export class Extractor {
       const affirmative = /^(yes|yeah|yep|sometimes|occasionally|often|daily|every day|only when\b)/.test(lower.trim()) || /\b(?:took|take|taken|use|using|taking)\s+(?:some|it|them)\b/.test(lower) || /\b(?:was|been)\s+taking\s+(?:it|them)\b/.test(lower)
       const denied = /^(no|nope)\b/.test(lower.trim()) || /\b(?:don't|do not|never|stopped|avoid|no longer)\b/.test(lower) || /\b(?:haven't|hasn't|hadn't|wasn't|weren't|didn't)\b/.test(lower) || /\b(?:am|was|were|have|had|did)\s+not\b/.test(lower)
       if (affirmative && !denied) out.drugs = [...this.lastQuestionDrugs]
+      else if (denied) out.negatedDrugs.push(...this.lastQuestionDrugs)
     }
 
     for (const clause of clauses(text)) {
