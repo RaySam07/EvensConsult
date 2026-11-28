@@ -137,7 +137,8 @@ export class Extractor {
   run(text: string, speaker: Speaker): Extraction {
     const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, question: false }
     const lower = text.toLowerCase()
-    out.drugs = findDrugs(lower).filter(d => !notTaken(lower, d))
+    const mentionedDrugs = findDrugs(lower)
+    out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
 
     if (speaker === 'doctor') {
       this.doctor(lower, out)
@@ -252,7 +253,8 @@ export class Extractor {
     if (bp && /\b(blood pressure|bp)\b/.test(lower)) out.obs.push(`BP ${bp[1]}/${bp[2]}`)
     for (const d of out.drugs) {
       const name = d.names.find(n => lower.includes(n)) ?? d.id
-      if (new RegExp(`\\bstop\\b[^.]*\\b${name}\\b`).test(lower)) out.plans.push(`Stop ${d.label.toLowerCase()}`)
+      const avoided = new RegExp(`\\b(?:avoid|never)\\b[^.;!?]*\\b${name}\\b`).test(lower) || new RegExp(`\\b(?:don't|do not)\\s+(?:take|use)\\b[^.;!?]*\\b${name}\\b`).test(lower)
+      if (new RegExp(`\\bstop\\b[^.]*\\b${name}\\b`).test(lower) || avoided) out.plans.push(`Stop ${d.label.toLowerCase()}`)
       else if (new RegExp(`\\b(take|use|start|try)\\b[^.]*\\b${name}\\b`).test(lower)) {
         out.plans.push(/\bif (you need|needed|required)\b/.test(lower) ? `${d.label} if needed` : `Start ${d.label.toLowerCase()}`)
       }
