@@ -2,6 +2,7 @@
 // Credential/network preflight. Reports configuration classes only; never prints secret values.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
 
 const root = resolve(new URL('..', import.meta.url).pathname)
 const env = { ...process.env }
@@ -67,6 +68,15 @@ if (existsSync(tokenFile)) {
 } else warn('No Google token file yet; run /connect after configuring OAuth')
 
 if (!has('CLINIC_EMAIL')) warn('CLINIC_EMAIL is unset; real note copies and SMTP .ics fallback need it')
+if (env.STT === 'off') pass('live speech-to-text is intentionally off for replay/demo mode')
+else {
+  const python = env.STT_PYTHON || 'python'
+  const probe = spawnSync(python, ['-c', 'import faster_whisper'], { encoding: 'utf8', timeout: 5000 })
+  if (probe.status === 0) {
+    pass('local faster-whisper speech-to-text dependency is importable')
+    if ((env.STT_DEVICE ?? 'cuda') === 'cuda' && spawnSync('nvidia-smi', ['-L'], { encoding: 'utf8', timeout: 3000 }).status !== 0) warn('STT_DEVICE defaults to cuda but no NVIDIA GPU is visible; set STT_DEVICE=cpu or STT=off')
+  } else warn(`live speech needs the Python worker dependencies; run: ${python} -m pip install -r apps/stt/requirements.txt (or set STT=off for replay)`)
+}
 if (!existsSync(resolve(root, '.env'))) warn('.env does not exist; zero-key demo still works')
 
 console.log('Consult preflight')
