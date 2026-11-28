@@ -193,6 +193,12 @@ describe('recalibration', () => {
       doctor: [],
     })
     expect(spokenWarfarin.find(c => c.id === 'rf-bleed-anticoag')?.text).toBe('blood count today')
+    const declined = visit()
+    declined.hear('doctor', "I won't prescribe ibuprofen.", 5)
+    expect(declined.state().suggestion?.verb).not.toBe('Note')
+    const contrasted = visit()
+    contrasted.hear('doctor', "I'll prescribe paracetamol rather than prescribe ibuprofen.", 5)
+    expect(contrasted.state().suggestion?.verb).not.toBe('Note')
     const reverse = candidates({
       now: 10,
       record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },
