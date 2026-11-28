@@ -298,6 +298,14 @@ describe('Claude writer guard', () => {
     expect(r.outputs.note.soap.p).toBe(o.note.soap.p)
     expect(r.outputs.letter?.body).toBe('हिंदी पत्र')
     expect(r.outputs.letter?.language).toBe('Hindi')
+
+    const structured = outputs()
+    structured.letter = { ...structured.letter!, body: 'Dear Mr Menon\n\nHere is a summary of today\'s visit:\n• Next visit: Wednesday 10:30\n• Stop ibuprofen' }
+    const compliantBody = 'नमस्ते Mr Menon\n\nआज की मुलाकात का सारांश:\n• Next visit: Wednesday 10:30\n• Stop ibuprofen'
+    const structuredFake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.' }, letterBody: compliantBody }) }] })
+    const compliant = await rewriteOutputs(structured, { ANTHROPIC_API_KEY: 'key' }, structuredFake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
+    expect(compliant.detail).toBe('claude')
+    expect(compliant.outputs.letter?.body).toBe(compliantBody)
   })
 
   it('keeps the letter language honest when Claude rewrites but does not translate', async () => {
@@ -327,5 +335,57 @@ describe('Claude writer guard', () => {
     const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
     expect(r.detail).toBe('deterministic')
     expect(r.outputs).toBe(o)
+
+    const soapOnly = async (soapText: string, base = outputs(), transcript = 'chest tightness took ibuprofen') => {
+      const fakeSoap = async () => json({ content: [{ text: JSON.stringify({ soap: { s: soapText, o: base.note.soap.o } }) }] })
+      return rewriteOutputs(base, { ANTHROPIC_API_KEY: 'key' }, fakeSoap, { transcript, medicines: ['Warfarin'], language: 'Hindi' })
+    }
+    for (const unsafe of [
+      'Chest tightness. Take ibuprofen.',
+      'Chest tightness; took ibuprofen 400 mg.',
+      'Chest tightness, possible heart attack.',
+    ]) {
+      const guarded = await soapOnly(unsafe)
+      expect(guarded.detail).toBe('deterministic')
+    }
+    const negated = outputs()
+    negated.note.soap.s = 'Chest tightness, no fever, took ibuprofen.'
+    const droppedNegation = await soapOnly('Chest tightness, fever, took ibuprofen.', negated, 'chest tightness no fever took ibuprofen')
+    expect(droppedNegation.detail).toBe('deterministic')
+    const swappedNegation = await soapOnly('Chest tightness, no ibuprofen, took ibuprofen.', negated, 'chest tightness no fever took ibuprofen')
+    expect(swappedNegation.detail).toBe('deterministic')
+    const droppedMedicine = await soapOnly('Chest tightness.')
+    expect(droppedMedicine.detail).toBe('deterministic')
+    const transcriptDose = await soapOnly('Chest tightness; took ibuprofen 400 mg.', outputs(), 'took ibuprofen 400 mg')
+    expect(transcriptDose.detail).toBe('deterministic')
+    const transcriptMedicine = await soapOnly('Chest tightness; took warfarin.', outputs(), 'took warfarin')
+    expect(transcriptMedicine.detail).toBe('deterministic')
+    const transcriptRisk = await soapOnly('Chest tightness; heart attack was discussed.', outputs(), 'chest tightness heart attack')
+    expect(transcriptRisk.detail).toBe('deterministic')
+
+    const letterBase = outputs()
+    letterBase.letter = { ...letterBase.letter!, body: 'Dear Mr Menon\n\nHere is a summary of today\'s visit:\n• Next visit: Wednesday 10:30\n• Stop ibuprofen' }
+    const letterRewrite = async (body: string) => {
+      const fakeLetter = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.' }, letterBody: body }) }] })
+      return rewriteOutputs(letterBase, { ANTHROPIC_API_KEY: 'key' }, fakeLetter, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
+    }
+    for (const badLetter of [
+      'नमस्ते Mr Menon\n\nआज की मुलाकात का सारांश:\n• Next visit: Wednesday 10:30',
+      'नमस्ते Mr Menon\n\nआज की मुलाकात का सारांश:\n• Next visit: Wednesday 10:30\n• Stop ibuprofen\nअतिरिक्त पंक्ति',
+      'नमस्ते Mr Menon\n\nआज की मुलाकात का सारांश:\n• Next visit: Wednesday 11:30\n• Stop ibuprofen',
+      'नमस्ते Mr Menon\n\nआज की मुलाकात का सारांश:\n• Next visit: Wednesday 10:30\n• दवा लें',
+      'नमस्ते Mr Menon\n\nआज की मुलाकात का सारांश: https://evil.example\n• Next visit: Wednesday 10:30\n• Stop ibuprofen',
+    ]) {
+      const guardedLetter = await letterRewrite(badLetter)
+      expect(guardedLetter.detail).toBe('deterministic')
+    }
+
+    const actionBase = outputs()
+    actionBase.note.soap.p = 'Rest and fluids; ECG today.'
+    actionBase.orders = ['ECG for R. Menon']
+    actionBase.letter = { ...actionBase.letter!, body: 'Dear Mr Menon\n\nHere is a summary of today\'s visit:\n• Rest and fluids\n• ECG today' }
+    const actionFake = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.' }, letterBody: 'नमस्ते Mr Menon\n\nआज की मुलाकात का सारांश:\n• आराम और तरल पदार्थ\n• आज ईसीजी' }) }] })
+    const guardedAction = await rewriteOutputs(actionBase, { ANTHROPIC_API_KEY: 'key' }, actionFake, { transcript: 'chest tightness took ibuprofen', medicines: [], language: 'Hindi' })
+    expect(guardedAction.detail).toBe('deterministic')
   })
 })

@@ -33,10 +33,15 @@ afterEach(async () => {
 
 describe('voice edits on the close screen', () => {
   it('previews Claude-rewritten outputs before the tap and sends exactly that wording', async () => {
-    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ content: [{ text: JSON.stringify({
-      soap: { s: 'Not recorded.', o: 'Not recorded.', a: 'For the doctor to complete.', p: 'Review Tuesday morning.' },
-      letterBody: 'नमस्ते, आज की मुलाकात का सारांश।',
-    }) }] }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    let writes = 0
+    vi.stubGlobal('fetch', async () => {
+      writes += 1
+      const visitLine = writes === 1 ? '• Next visit: Tuesday morning' : '• Next visit: Wednesday morning'
+      return new Response(JSON.stringify({ content: [{ text: JSON.stringify({
+        soap: { s: 'Not recorded.', o: 'Not recorded.', a: 'For the doctor to complete.', p: 'Review Tuesday morning.' },
+        letterBody: `नमस्ते R. Menon,\nआज की मुलाकात का सारांश।\n${visitLine}`,
+      }) }] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    })
     const audit: AuditEvent[] = []
     const s = closeSession({ ANTHROPIC_API_KEY: 'test-key' }, event => audit.push(event))
     expect(s.outputs?.preview).toBe(true)
