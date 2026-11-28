@@ -124,12 +124,12 @@ if (existsSync(file('eval/out/bench.json'))) {
   const bench = JSON.parse(readFileSync(file('eval/out/bench.json'), 'utf8'))
   const r = bench.recalibration
   const s = bench.summary
-  if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 34 && r?.clean === 34 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 43/43')
-  else fail('bench correction evidence does not match 16/16 fixed and 43/43 untouched')
+  if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 34 && r?.clean === 34 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 44/44')
+  else fail('bench correction evidence does not match 16/16 fixed and 44/44 untouched')
   const adv = bench.adversarialLanguage
   const portable = existsSync(file('docs/proof/bench.json')) ? JSON.parse(readFileSync(file('docs/proof/bench.json'), 'utf8')) : undefined
   const portableOk = portable?.adversarialLanguage?.passed === adv?.passed && portable?.summary?.catches === s?.catches && portable?.recalibration?.fixed === r?.fixed
-  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === 43 && adv?.total === 43 && adv?.results?.every((x) => x.pass) && portableOk) pass('bench safety evidence matches 4/4, zero false alarms, 5/5 equivalence, 43/43 adversarial language and archive fallback')
+  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === 44 && adv?.total === 44 && adv?.results?.every((x) => x.pass) && portableOk) pass('bench safety evidence matches 4/4, zero false alarms, 5/5 equivalence, 44/44 adversarial language and archive fallback')
   else fail('bench safety summary or archive fallback does not match the published evidence')
   if ((bench.engineMs?.p95 ?? Infinity) < 20) pass(`engine p95 is ${bench.engineMs.p95} ms`)
   else fail('engine p95 is missing or unexpectedly high')

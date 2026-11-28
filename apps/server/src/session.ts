@@ -344,6 +344,7 @@ export class Session {
         if (this.facts.spokenDrugs.get(d.id)?.speaker === 'doctor') this.facts.spokenDrugs.delete(d.id)
       }
       this.addPlans(x.plans)
+      for (const order of x.cancelledOrders) this.orders = this.orders.filter(o => o !== order)
       this.orders.push(...x.orders.filter(o => !this.orders.includes(o)))
       for (const o of x.obs.filter(o => !this.obs.includes(o))) {
         this.obs.push(o)

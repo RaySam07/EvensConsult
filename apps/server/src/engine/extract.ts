@@ -14,6 +14,7 @@ export interface Extraction {
   bullets: string[]
   plans: string[]
   orders: string[]
+  cancelledOrders: string[]
   obs: string[]
   followup?: string
   prescribing: boolean
@@ -235,6 +236,15 @@ function clauses(text: string): string[] {
     .filter(Boolean)
 }
 
+function cancelledTest(lower: string, re: RegExp): boolean {
+  const match = lower.match(re)
+  if (!match) return false
+  const before = lower.slice(0, match.index ?? 0)
+  const clause = before.split(/[.!?;]/).pop() ?? before
+  if (/^\s*(?:should|shall|can|could|would|did|does|have|has|is|are)\b|^\s*do\s+(?:we|you|they|i)\b/.test(clause)) return false
+  return /\b(?:won't|will not|don't|do not|not|no need|never|avoid|without|cancel|skip|no)\b/.test(clause)
+}
+
 function orderedTest(lower: string, re: RegExp): boolean {
   const match = lower.match(re)
   if (!match) return false
@@ -285,7 +295,7 @@ export class Extractor {
   private lastQuestionPenicillinAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], allergies: [], negatedAllergies: [], question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], cancelledOrders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], allergies: [], negatedAllergies: [], question: false }
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
@@ -445,10 +455,16 @@ export class Extractor {
       if (/\bfever|temperature\b/.test(lower)) q.push('fever')
       this.lastQuestionTags = q
     }
-    if (orderedTest(lower, /\becg\b|\belectrocardiogram\b/)) out.orders.push('ECG')
-    if (orderedTest(lower, /\b(cbc|complete blood count)\b/)) out.orders.push('CBC')
-    if (orderedTest(lower, /\b(blood tests?|bloods|blood count|fbc)\b/)) out.orders.push('Blood tests')
-    if (orderedTest(lower, /\bx-?ray\b/)) out.orders.push('X-ray')
+    const testOrders: [RegExp, string][] = [
+      [/\becg\b|\belectrocardiogram\b/, 'ECG'],
+      [/\b(cbc|complete blood count)\b/, 'CBC'],
+      [/\b(blood tests?|bloods)\b/, 'Blood tests'],
+      [/\bx-?ray\b/, 'X-ray'],
+    ]
+    for (const [re, label] of testOrders) {
+      if (orderedTest(lower, re)) out.orders.push(label)
+      else if (cancelledTest(lower, re)) out.cancelledOrders.push(label)
+    }
     const bpMentions = [...lower.matchAll(/\b(\d{2,3})\s*(?:over|\/)\s*(\d{2,3})\b/g)]
     const bpContext = (m: RegExpMatchArray) => lower.slice(Math.max(0, (m.index ?? 0) - 32), (m.index ?? 0) + m[0].length + 32)
     const currentBp = bpMentions.filter(m => /\b(?:today|now|currently)\b/.test(bpContext(m)))
