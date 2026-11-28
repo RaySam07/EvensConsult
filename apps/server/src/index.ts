@@ -67,7 +67,7 @@ const stt = STT_ON
     })
   : undefined
 
-const configuredOrigins = (process.env.CONSULT_ORIGINS ?? 'http://localhost:5173,http://localhost:5174,http://localhost:5175').split(',').map(x => x.trim()).filter(Boolean)
+const configuredOrigins = (process.env.CONSULT_ORIGINS ?? 'http://localhost:5173,http://localhost:5174,http://localhost:5175,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175').split(',').map(x => x.trim()).filter(Boolean)
 
 function authorized(url: URL) {
   return !process.env.CONSULT_TOKEN || url.searchParams.get('token') === process.env.CONSULT_TOKEN
@@ -83,8 +83,8 @@ let pendingOAuthState: string | undefined
 const http = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
   const origin = req.headers.origin
-  if (!process.env.CONSULT_TOKEN) res.setHeader('Access-Control-Allow-Origin', '*')
-  else if (origin && configuredOrigins.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin)
+  // Never wildcard clinical state: a malicious website should not be able to read a local consultation.
+  if (origin && configuredOrigins.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin)
   if (url.pathname === '/health') {
     const reads = integrationReads()
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
@@ -162,7 +162,11 @@ const wss = new WebSocketServer({
   server: http,
   path: '/ws',
   verifyClient: (info, cb) => {
-    if (!process.env.CONSULT_TOKEN) return cb(true)
+    if (!process.env.CONSULT_TOKEN) {
+      // Browser websocket clients carry Origin; non-browser local clients/simulator may not.
+      if (!info.origin) return cb(true)
+      return cb(configuredOrigins.includes(info.origin), 403, 'origin not allowed')
+    }
     const url = new URL(info.req.url ?? '/', `http://${info.req.headers.host ?? 'localhost'}`)
     cb(url.searchParams.get('token') === process.env.CONSULT_TOKEN, 401, 'token required')
   },
