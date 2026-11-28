@@ -3,9 +3,9 @@
 // This proves request/response wiring without claiming live external writes.
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir, userInfo } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -307,6 +307,8 @@ async function main() {
   let unauthenticatedAuditStatus
   let unauthenticatedWsRejected = false
   let auditText = ''
+  let ownerOnlyToken
+  let ownerOnlyAudit
   let tokenFileMode
   let auditFileMode
   let auditApiEntries = []
@@ -419,6 +421,8 @@ async function main() {
     await Promise.all([google.close(), notion.close(), claude.close()])
     tokenFileMode = existsSync(tokenFile) ? (statSync(tokenFile).mode & 0o777).toString(8).padStart(3, '0') : undefined
     auditFileMode = existsSync(auditFile) ? (statSync(auditFile).mode & 0o777).toString(8).padStart(3, '0') : undefined
+    ownerOnlyToken = process.platform === 'win32' ? ownerOnlyWindows(tokenFile) : tokenFileMode === '600'
+    ownerOnlyAudit = process.platform === 'win32' ? ownerOnlyWindows(auditFile) : auditFileMode === '600'
     if (existsSync(auditFile)) {
       copyFileSync(auditFile, join(outDir, 'audit.jsonl'))
       auditText = readFileSync(auditFile, 'utf8')
@@ -426,8 +430,20 @@ async function main() {
     rmSync(scratch, { recursive: true, force: true })
   }
 
+  // POSIX mode bits are meaningless on Windows; verify NTFS ACLs there instead.
+  function ownerOnlyWindows(path) {
+    if (!existsSync(path)) return false
+    const r = spawnSync('icacls', [path], { encoding: 'utf8' })
+    if (r.status !== 0) return false
+    const user = userInfo().username.toLowerCase()
+    const grants = r.stdout.split('\n').filter(l => l.includes(':'))
+    const broad = grants.some(l => /everyone|builtin\\users|authenticated users/i.test(l))
+    const mine = grants.some(l => l.toLowerCase().includes(user) && /\(f\)|:f\b/i.test(l))
+    return mine && !broad
+  }
   const auditValidation = validateAudit(auditText)
   const auditEntries = auditValidation.entries
+
 
   const records = [...google.records, ...notion.records, ...claude.records]
   decodeGmailRecords(records)
@@ -438,8 +454,8 @@ async function main() {
     ['Token gate rejects unauthenticated integrations', unauthenticatedIntegrationsStatus === 401],
     ['Token gate rejects unauthenticated audit API', unauthenticatedAuditStatus === 401],
     ['Authorized audit API returns verified hash-chained events', auditApiEntries.length >= 10 && auditApiEntries.some(e => e.type === 'approve') && auditApiEntries.every(e => e.previous && e.hash) && auditApiVerification?.valid === true],
-    ['Google token file is owner-only', tokenFileMode === '600'],
-    ['Audit log file is owner-only', auditFileMode === '600'],
+    ['Google token file is owner-only', ownerOnlyToken],
+    ['Audit log file is owner-only', ownerOnlyAudit],
     ['Google demo before OAuth', preConnectIntegrations?.google === 'demo'],
     ['OAuth redirect issued', oauthRedirect?.path === '/oauth2/v4/auth' && oauthRedirect.statePresent === true],
     ['OAuth redirect targets local callback', oauthRedirect?.redirectUri === `http://localhost:${serverPort}/oauth/callback`],

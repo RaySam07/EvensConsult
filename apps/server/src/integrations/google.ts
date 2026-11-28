@@ -1,5 +1,6 @@
 // Google OAuth, Gmail and Calendar over raw REST fetch. Secrets stay in .env and .local/google.json.
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { hardenFile } from '../secure-file'
 import { dirname, resolve } from 'node:path'
 import nodemailer from 'nodemailer'
 import { repoRoot } from '../engine/rules'
@@ -39,7 +40,7 @@ export function readGoogleTokens(file = googleTokenFile()): GoogleTokens {
 function writeGoogleTokens(tokens: GoogleTokens, file = googleTokenFile()) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, JSON.stringify(tokens, null, 2), { mode: 0o600 })
-  chmodSync(file, 0o600)
+  hardenFile(file)
 }
 
 export function googleOAuthConfigured(env: Env) {
