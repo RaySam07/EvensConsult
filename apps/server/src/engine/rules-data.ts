@@ -99,6 +99,8 @@ export interface Patient {
   reason: string
   medicines: { drug: string; text: string }[]
   allergies: string[]
+  /** No booking and no record: whoever walks in with their own report. Age and sex come from the report. */
+  walkIn?: boolean
 }
 
 export interface VisitScript {

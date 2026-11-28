@@ -90,7 +90,7 @@ function auditDeliveryDetail(detail?: string) {
 }
 
 function briefName(p: Patient) {
-  const base = `${p.name}, ${p.age}`
+  const base = p.age ? `${p.name}, ${p.age}` : p.name
   if (!p.allergies.length) return fit(base, 36)
   const first = p.allergies[0]
   const allergyList = p.allergies.length === 1 ? first : `${first} +${p.allergies.length - 1}`

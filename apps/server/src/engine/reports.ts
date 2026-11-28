@@ -9,9 +9,10 @@ import { short } from './extract'
 
 export const READ_SYSTEM = `You read one medical document for a doctor's assistant: a photo, scan or text of a lab result or an imaging report. Copy what is printed; never interpret.
 Return one JSON object:
-{"kind":"blood|imaging|scan|other","title":"short name, e.g. Full blood count or Chest X-ray report","date":"YYYY-MM-DD printed on the report, or null","nameOnReport":"patient name as printed, or null","values":[{"name":"as printed","value":"as printed","unit":"or null","range":"reference range as printed, or null","flag":"high|low|critical|normal or null"}],"impression":"imaging only: the findings and impression sentences copied word for word, else null"}
+{"kind":"blood|imaging|scan|other","title":"short name, e.g. Full blood count or Chest X-ray report","date":"YYYY-MM-DD printed on the report, or null","nameOnReport":"patient name as printed, or null","ageOnReport":"age in years as printed, or null","sexOnReport":"M|F as printed, or null","values":[{"panel":"the section heading the row sits under as printed, e.g. Lipid profile, or null","name":"as printed","value":"as printed","unit":"or null","range":"reference range as printed, or null","flag":"high|low|critical|normal or null"}],"impression":"imaging only: the findings and impression sentences copied word for word, else null"}
 Rules:
-- One entry per result row, exactly as printed. Leave out any row you cannot read with certainty; never guess a digit.
+- One entry per result row, exactly as printed, in the order printed. Leave out any row you cannot read with certainty; never guess a digit.
+- Results only: skip method notes, interpretation tables, comments and footers.
 - flag: high or low when the report marks it (H, L, *, arrows, bold) or the value sits outside the printed range; critical only when the report says critical or panic; normal when inside the range.
 - If the picture is the scan itself (an X-ray, CT, MRI or ultrasound image) with no written report, return kind "scan", empty values and null impression. Do not describe or interpret the image.
 - JSON only, no commentary.`
@@ -24,11 +25,15 @@ Return one JSON object:
 "possibilities":[{"condition":"name","likelihood":"likely|possible|rule out","why":"one sentence citing the values it rests on","ask":"optional question for the patient","check":"optional exam or test"}],
 "links":["one short sentence: how a result relates to a recorded medicine, allergy or the reason for the visit"],
 "outlook":"two sentences a doctor could say to a worried patient: honest about uncertainty, warm, no false reassurance, no percentages unless a report prints them",
-"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"the patient's symptom · the value it ties to, e.g. Thirst · Ca 2.71 high","why":"one short sentence citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["single keywords the doctor says when asking about it or acting on it, e.g. weight, blood, calcium, ct"],"tests":"the condition, named exactly as in possibilities, that the patient's answer makes more or less likely"}]}
+"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"the patient's symptom in one to three words · the value it ties to, e.g. Thirst · Ca 2.71 high","why":"one short sentence citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["single keywords the doctor says when asking about it or acting on it, e.g. weight, blood, calcium, ct"],"tests":"the condition, named exactly as in possibilities, that the patient's answer makes more or less likely"}]}
 Rules:
 - Keep every string short, but never count characters or letters: the app trims each line to fit the lens. Spend your thinking on the medicine, then answer.
 - 2 to 5 possibilities, most important first. Skip the obvious: never a line any doctor would say without the reports.
+- Weigh by the values: a mildly abnormal value in an otherwise normal report gets one plain line, not a differential of rare diseases. Normal values that matter (they rule something out) may be cited.
+- Group values that share one cause into one possibility and cite them all (raised fasting sugar and HbA1c, high triglycerides, low HDL, raised ALT and urate together are one picture: insulin resistance with a fatty liver). Never a possibility that only renames one out-of-range value (hyperuricaemia for a high uric acid, eosinophilia for high eosinophils): fold it into the picture it belongs to, or leave it to findings.
+- When patient.reason is "Their own report", there is no booking: patient.age and patient.sex come from the report, and the reason must never appear as a cue or a finding.
 - 2 to 6 cues. A cue is a connection a talking doctor who has not read these reports would miss: when the patient mentions a symptom, the lens shows the specific value or finding it ties to. Never a generic question (smoking? weight loss? anaemia?), never what a report already recommends, never the reason for the visit.
+- A cue's symptom must be a recognised effect of that value at the level printed: thirst fits a calcium well above range, not a fasting sugar just above it. If no symptom truly fits, fewer cues.
 - Cue words are the everyday words a patient uses (tired, thirsty, lost weight, back ache, coughing blood, sweats at night), not medical terms. Do not use the reason for the visit itself as a cue word: it is said in the first minute.
 - Use only numbers printed in the reports or the record. Name only medicines on the record. Never invent a result, a dose or a new prescription.
 - These are suggestions for the doctor, never a diagnosis and never instructions to the patient.
@@ -91,8 +96,26 @@ const clean = (s: unknown, max = 200) =>
 /** A condition's name without its examples: "Primary lung cancer (e.g., squamous cell, …)" → "Primary lung cancer". */
 const conditionName = (s: unknown) => clean(typeof s === 'string' ? s.replace(/\s*\((?:e\.g\.|eg|i\.e\.|such as)[^)]*\)?/gi, '') : s, 70)
 
+const LAB_ACRONYMS = /\b(hba1c|tsh|ldl|hdl|vldl|crp|esr|alt|ast|ggt|alp|t3|t4|ft3|ft4|egfr|bun|psa|rbc|wbc|mcv|mch|mchc|rdw|mpv|cbc|fbc)\b/g
+
+/** A printed section heading in plain case: "LIPID PROFILE" → "Lipid profile". */
+function panelName(s: unknown) {
+  const t = clean(s, 40).replace(/[\s:–-]+$/, '').trim()
+  if (!t || /^null$/i.test(t)) return undefined
+  if (t !== t.toUpperCase()) return t
+  return (t.charAt(0) + t.slice(1).toLowerCase()).replace(LAB_ACRONYMS, w => w.toUpperCase())
+}
+const ageOf = (v: unknown) => {
+  const n = typeof v === 'number' ? v : Number(String(v ?? '').match(/\d{1,3}/)?.[0])
+  return Number.isFinite(n) && n > 0 && n < 120 ? n : undefined
+}
+const sexOf = (v: unknown) => {
+  const s = String(v ?? '').trim().toLowerCase()
+  return /^(m|male)$/.test(s) ? ('M' as const) : /^(f|female)$/.test(s) ? ('F' as const) : undefined
+}
+
 /** Coerces a reader reply into report fields. Anything missing or odd is dropped, never invented. */
-export function coerceRead(raw: Record<string, unknown>): Pick<ReportFile, 'kind' | 'title' | 'date' | 'nameOnReport' | 'values' | 'impression'> {
+export function coerceRead(raw: Record<string, unknown>): Pick<ReportFile, 'kind' | 'title' | 'date' | 'nameOnReport' | 'ageOnReport' | 'sexOnReport' | 'values' | 'impression'> {
   const kind = (['blood', 'imaging', 'scan', 'other'] as const).find(k => k === raw.kind) ?? 'other'
   const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : undefined
   const values: ReportValue[] = (Array.isArray(raw.values) ? raw.values : [])
@@ -102,15 +125,18 @@ export function coerceRead(raw: Record<string, unknown>): Pick<ReportFile, 'kind
       unit: clean(v?.unit, 20) || undefined,
       range: clean(v?.range, 30) || undefined,
       flag: (['high', 'low', 'critical', 'normal'] as const).find(f => f === v?.flag),
+      panel: panelName(v?.panel),
     }))
     .filter(v => v.name && v.value)
-    .slice(0, 60)
+    .slice(0, 120)
     .map(v => ({ ...v, flag: flagFor(v) }))
   return {
     kind,
     title: clean(raw.title, 60) || (kind === 'blood' ? 'Blood test' : kind === 'imaging' ? 'Imaging report' : kind === 'scan' ? 'Scan image' : 'Report'),
     date,
     nameOnReport: clean(raw.nameOnReport, 60) || undefined,
+    ageOnReport: ageOf(raw.ageOnReport),
+    sexOnReport: sexOf(raw.sexOnReport),
     values: kind === 'scan' ? [] : values,
     impression: kind === 'imaging' ? clean(raw.impression, 1200) || undefined : undefined,
   }
@@ -140,7 +166,8 @@ export function parseReportText(text: string): Pick<ReportFile, 'kind' | 'title'
 }
 
 export function nameMatches(onReport: string | undefined, patient: Patient): boolean | undefined {
-  if (!onReport) return
+  // A walk-in has no booking to check against: the report is theirs by bringing it.
+  if (!onReport || patient.walkIn) return
   const words = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 2)
   const surname = words(patient.name).at(-1)
   return !!surname && words(onReport).includes(surname)
@@ -156,7 +183,8 @@ export function reasoningInput(patient: Patient, files: ReportFile[], today: str
   return {
     today,
     patient: {
-      age: patient.age,
+      age: patient.age || usable(files).find(f => f.ageOnReport)?.ageOnReport || null,
+      ...(patient.walkIn ? { sex: usable(files).find(f => f.sexOnReport)?.sexOnReport ?? null } : {}),
       reason: patient.reason,
       medicines: patient.medicines.map(m => m.text),
       allergies: patient.allergies,
@@ -165,7 +193,7 @@ export function reasoningInput(patient: Patient, files: ReportFile[], today: str
       title: f.title,
       kind: f.kind,
       date: f.date ?? null,
-      values: f.values.map(v => ({ name: v.name, value: v.value, unit: v.unit ?? null, range: v.range ?? null, flag: v.flag ?? null })),
+      values: f.values.map(v => ({ ...(v.panel ? { panel: v.panel } : {}), name: v.name, value: v.value, unit: v.unit ?? null, range: v.range ?? null, flag: v.flag ?? null })),
       impression: f.impression ?? null,
     })),
   }
@@ -247,7 +275,8 @@ export function groundingSets(patient: Patient, files: ReportFile[]) {
   const text = [
     String(patient.age),
     ...patient.medicines.map(m => m.text),
-    ...usable(files).flatMap(f => [f.date ?? '', shortDay(f.date), f.impression ?? '', ...f.values.flatMap(v => [v.value, v.range ?? '', v.unit ?? ''])]),
+    // a walk-in's age is the one printed on the report; "25-OH vitamin D" carries its 25 in the name
+    ...usable(files).flatMap(f => [f.date ?? '', shortDay(f.date), f.impression ?? '', String(f.ageOnReport ?? ''), ...f.values.flatMap(v => [v.name, v.value, v.range ?? '', v.unit ?? ''])]),
   ].join(' ')
   const numbers = new Set(numbersIn(text).flatMap(n => [n, String(Number(n))]))
   const lower = text.toLowerCase()
@@ -446,7 +475,15 @@ function anchored(lens: string, why: string, patient: Patient, files: ReportFile
     // two values do not fit: keep the first one whole ("ALP 160 high with Ca 2.71" keeps "ALP 160 high")
     const first = value.split(/\s+(?:with|and|plus)\s+|,\s*/i)[0].trim()
     for (const v of [value, first]) if (`${symptom} · ${v}`.length <= 34) return `${symptom} · ${v}`
-    return lens
+    // still too long: the value stays whole and the symptom gives up its last words, never ending on "in" or "of"
+    let head = ''
+    for (const w of symptom.split(/\s+/)) {
+      const next = head ? `${head} ${w}` : w
+      if (`${next} · ${first}`.length > 34) break
+      head = next
+    }
+    head = head.replace(/\s+(and|or|with|of|in|to|the|a|at|on|for)$/i, '')
+    return head ? `${head} · ${first}` : lens
   }
   const link = evidenceFor(why, patient, files).find(l => l.kind === 'report' && /\d/.test(l.text))
   if (!link) return lens

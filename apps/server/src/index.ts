@@ -226,7 +226,7 @@ const http = createServer(async (req, res) => {
   }
   if (url.pathname === '/patients') {
     // Invented demo patients: the day's list for the studio's picker and record column. No email.
-    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(patients.map(p => ({ id: p.id, name: p.name, reason: p.reason, age: p.age, slot: p.slot, medicines: p.medicines.map(m => m.text), allergies: p.allergies }))))
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(patients.map(p => ({ id: p.id, name: p.name, reason: p.reason, age: p.age, slot: p.slot, medicines: p.medicines.map(m => m.text), allergies: p.allergies, walkIn: p.walkIn }))))
     return
   }
   if (url.pathname === '/reports/file') {

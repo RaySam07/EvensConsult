@@ -135,7 +135,9 @@ export class ReportDesk {
       if (file.mime === 'application/pdf' && text !== undefined && text.trim().length < 30) throw new Error('this PDF is a scan with no text: send a photo of the page instead')
       if (text !== undefined && !text.trim()) throw new Error('the file is empty')
       let read: ReturnType<typeof coerceRead>
-      const cached = this.cache<ReturnType<typeof coerceRead>>('read', bytes)
+      // the prompt is part of the key: a better reader reads again
+      const readKey = Buffer.concat([bytes, Buffer.from(READ_SYSTEM)])
+      const cached = this.cache<ReturnType<typeof coerceRead>>('read', readKey)
       if (cached && deepseekReady(this.env)) {
         read = cached
         file.readBy = 'deepseek'
@@ -147,17 +149,20 @@ export class ReportDesk {
                 { type: 'image_url' as const, image_url: { url: `data:${file.mime};base64,${bytes.toString('base64')}`, detail: 'high' as const } },
                 { type: 'text' as const, text: 'Read this report.' },
               ]
-        const reply = await deepseekJson<Record<string, unknown>>(this.env, this.fetchImpl, { job: 'read', model: readModel(this.env), system: READ_SYSTEM, user, thinking: false, maxTokens: 3000, timeoutMs: 90_000 })
+        // A full check-up runs to 80 or more rows: room for all of them.
+        const reply = await deepseekJson<Record<string, unknown>>(this.env, this.fetchImpl, { job: 'read', model: readModel(this.env), system: READ_SYSTEM, user, thinking: false, maxTokens: 9000, timeoutMs: 120_000 })
         read = coerceRead(reply.json)
         file.readBy = 'deepseek'
-        this.cache('read', bytes, read)
+        this.cache('read', readKey, read)
       } else if (text !== undefined) {
         read = { ...parseReportText(text), nameOnReport: undefined }
         file.readBy = 'text'
       } else {
         throw new Error('reading photos needs DeepSeek: add DEEPSEEK_API_KEY or OPENROUTER_API_KEY')
       }
-      Object.assign(file, read, { title: file.title !== 'Report' && file.from !== 'demo' ? file.title : read.title })
+      // The report's own title beats a file name like IMG_2034; a generic one keeps the name it was sent with.
+      const generic = ['Blood test', 'Imaging report', 'Scan image', 'Report'].includes(read.title)
+      Object.assign(file, read, { title: !generic || file.title === 'Report' || file.from === 'demo' ? read.title : file.title })
       file.nameMatches = nameMatches(file.nameOnReport, this.patient(file.patient))
       file.status = read.kind === 'scan' ? 'scan-only' : 'read'
     } catch (e) {

@@ -152,6 +152,8 @@ export interface ReportValue {
   unit?: string
   range?: string // reference range as printed, e.g. "135-145"
   flag?: 'high' | 'low' | 'critical' | 'normal'
+  /** The section heading the row sits under, as printed, e.g. "Lipid profile". */
+  panel?: string
 }
 
 export interface ReportFile {
@@ -168,6 +170,9 @@ export interface ReportFile {
   /** Imaging: the radiologist's findings and impression, copied as written. */
   impression?: string
   nameOnReport?: string
+  /** Age and sex as printed on the report: a walk-in has no record, so the report says who they are. */
+  ageOnReport?: number
+  sexOnReport?: 'M' | 'F'
   /** False when the name printed on the report is not the booked patient. */
   nameMatches?: boolean
   error?: string

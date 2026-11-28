@@ -111,7 +111,7 @@ let ws: WebSocket | undefined
 let reports: ReportsView | undefined
 let reportPick: string | undefined
 let reportNote = ''
-type RosterPatient = { id: string; name: string; reason: string; age?: number; slot?: string; medicines?: string[]; allergies?: string[] }
+type RosterPatient = { id: string; name: string; reason: string; age?: number; slot?: string; medicines?: string[]; allergies?: string[]; walkIn?: boolean }
 let roster: RosterPatient[] = []
 type Health = { integrations?: Record<string, string> }
 let health: Health | undefined
@@ -562,13 +562,82 @@ function fileDetail(f: ReportFile | undefined) {
   if (f.status === 'reading') return `${head}<div class="thinking"><i></i>Reading the page…</div>`
   if (f.status === 'failed') return `${head}<p class="rwarn">${esc(f.error ?? 'Could not read this file.')}</p>`
   if (f.status === 'scan-only') return `${head}<p class="rnote">This is the scan itself, with no written report. Consult does not interpret scan images: send the radiologist's report.</p>`
-  const off = f.values.filter(v => v.flag && v.flag !== 'normal')
-  const ok = f.values.filter(v => !v.flag || v.flag === 'normal')
-  const row = (v: ReportFile['values'][number]) =>
-    `<tr class="${v.flag && v.flag !== 'normal' ? 'off' : ''}" data-num="${esc(v.value)}"><td>${esc(v.name)}</td><td class="n">${esc(v.value)}${v.flag && v.flag !== 'normal' ? `<i>${v.flag === 'high' ? 'H' : v.flag === 'low' ? 'L' : '!!'}</i>` : ''}</td><td class="u">${esc(unit(v.unit))}</td><td class="r">${esc(v.range ?? '')}</td></tr>`
-  return `${head}${warn}
+  const off = f.values.filter(isOff)
+  const who = [f.ageOnReport ? `Age ${f.ageOnReport}` : '', f.sexOnReport === 'M' ? 'Male' : f.sexOnReport === 'F' ? 'Female' : ''].filter(Boolean).join(' · ')
+  // At a glance: how many values, how many out of range, and those values as one strip.
+  const glance = f.values.length
+    ? `<div class="glance"><div class="gl-count"><b>${off.length}</b><span>out of range · ${f.values.length} values read</span></div>${
+        off.length ? `<div class="gl-off">${off.map(v => `<span class="offc" data-num="${esc(v.value)}">${esc(shortName(v.name))} <b>${esc(v.value)}</b><i>${arrow(v)}</i></span>`).join('')}</div>` : `<div class="gl-off"><span class="allok">Everything printed is within range</span></div>`
+      }</div>`
+    : ''
+  const groups = new Map<string, ReportFile['values']>()
+  for (const v of f.values) {
+    const g = v.panel || groupOf(v.name)
+    groups.set(g, [...(groups.get(g) ?? []), v])
+  }
+  const panel = ([name, vs]: [string, ReportFile['values']]) => {
+    const bad = vs.filter(isOff).length
+    // a section with a flag shows the flagged rows; the rest wait one click away
+    const fold = bad && vs.length > 4
+    const rows = fold
+      ? `${vs.filter(isOff).map(valueRow).join('')}<details class="inrange"><summary>${vs.length - bad} more in range</summary>${vs.filter(v => !isOff(v)).map(valueRow).join('')}</details>`
+      : vs.map(valueRow).join('')
+    return `<details class="sect"${bad || groups.size === 1 ? ' open' : ''}><summary><b>${esc(name)}</b><span>${bad ? `${bad} of ${vs.length} out of range` : `all ${vs.length} in range`}</span></summary>${rows}</details>`
+  }
+  return `${head}${who ? `<p class="who">${esc(who)} · as printed</p>` : ''}${warn}
     ${f.impression ? `<blockquote data-imaging>${esc(f.impression)}</blockquote>` : ''}
-    ${f.values.length ? `<table class="vals"><tbody>${[...off, ...ok].map(row).join('')}</tbody></table>` : ''}`
+    ${glance}
+    ${f.values.length ? `<div class="panels">${[...groups].map(panel).join('')}</div>` : ''}`
+}
+
+const isOff = (v: ReportFile['values'][number]) => !!v.flag && v.flag !== 'normal'
+const arrow = (v: ReportFile['values'][number]) => (v.flag === 'high' ? '↑' : v.flag === 'low' ? '↓' : v.flag === 'critical' ? '!!' : '')
+const shortName = (n: string) => (n.length <= 18 ? n : `${n.slice(0, 17).replace(/\s+\S*$/, '')}…`)
+
+/** Where a report printed no section headings, values still sit with their neighbours. */
+const GROUPS: [RegExp, string][] = [
+  [/\b(ha?emoglobin|hb|hgb|ha?ematocrit|hct|pcv|rbc|red (blood )?cells?|mcv|mch|mchc|rdw|platelets?|plt|mpv|wbc|wcc|white (blood )?cells?( count)?|neutrophils?|lymphocytes?|monocytes?|eosinophils?|basophils?|reticulocytes?)\b/i, 'Blood count'],
+  [/\b(sodium|na|potassium|k|chloride|bicarbonate|urea|bun|creatinine|creat|e?gfr|uric acid|urate)\b/i, 'Kidney and salts'],
+  [/\b(alt|ast|alp|alkaline phosphatase|ggt|gamma|bilirubin|albumin|total protein|globulin|sgot|sgpt)\b/i, 'Liver'],
+  [/\b(cholesterol|ldl|hdl|vldl|triglycerides?|non-hdl)\b/i, 'Lipids'],
+  [/\b(glucose|hba1c|glycated|insulin|sugar)\b/i, 'Sugar'],
+  [/\b(tsh|t3|t4|ft3|ft4|thyroxine|thyroid)\b/i, 'Thyroid'],
+  [/\b(calcium|ca|phosphate|phosphorus|magnesium|vitamin d|25-?oh|pth|parathyroid)\b/i, 'Bone'],
+  [/\b(ferritin|iron|transferrin|tibc|b12|cobalamin|folate|folic acid|vitamin)\b/i, 'Iron and vitamins'],
+  [/\b(crp|c-reactive|esr|sedimentation)\b/i, 'Inflammation'],
+]
+const groupOf = (name: string) => GROUPS.find(([re]) => re.test(name))?.[1] ?? 'Other results'
+
+/** The printed range as numbers: "13.0-17.0", "<5", ">60". */
+function rangeOf(r?: string): { lo?: number; hi?: number } | undefined {
+  const s = (r ?? '').replace(/,/g, '').replace(/[–—]/g, '-').trim()
+  let m = s.match(/^(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/)
+  if (m) return Number(m[2]) > Number(m[1]) ? { lo: Number(m[1]), hi: Number(m[2]) } : undefined
+  m = s.match(/^(?:<|≤|<=|up to)\s*(\d+(?:\.\d+)?)/i)
+  if (m) return { hi: Number(m[1]) }
+  m = s.match(/^(?:>|≥|>=)\s*(\d+(?:\.\d+)?)/)
+  if (m) return { lo: Number(m[1]) }
+}
+
+/** A small bar: the shaded band is the printed range, the dot is this value. */
+function rangeBar(v: ReportFile['values'][number]) {
+  const x = Number(v.value.replace(/,/g, ''))
+  const r = rangeOf(v.range)
+  if (!r || !Number.isFinite(x)) return `<span class="rb none"></span>`
+  let min: number, max: number, a: number, b: number
+  if (r.lo !== undefined && r.hi !== undefined) {
+    const span = r.hi - r.lo
+    ;[min, max, a, b] = [r.lo - span * 0.6, r.hi + span * 0.6, r.lo, r.hi]
+  } else if (r.hi !== undefined) [min, max, a, b] = [0, r.hi * 1.8, 0, r.hi]
+  else [min, max, a, b] = [0, r.lo! * 2.2, r.lo!, r.lo! * 2.2]
+  const at = (n: number) => Math.max(0, Math.min(100, ((n - min) / (max - min)) * 100))
+  const past = x < min || x > max
+  return `<span class="rb"><i class="zone" style="left:${at(a).toFixed(1)}%;width:${(at(b) - at(a)).toFixed(1)}%"></i><i class="dot${past ? ' past' : ''}" style="left:${Math.max(3, Math.min(97, at(x))).toFixed(1)}%"></i></span>`
+}
+
+function valueRow(v: ReportFile['values'][number]) {
+  const meta = [unit(v.unit), v.range].filter(Boolean).join(' · ')
+  return `<div class="vr${isOff(v) ? ' off' : ''}" data-num="${esc(v.value)}"><span class="vn">${esc(v.name)}${meta ? `<small>${esc(meta)}</small>` : ''}</span><span class="vv">${esc(v.value)}${isOff(v) ? `<i>${v.flag === 'high' ? 'H' : v.flag === 'low' ? 'L' : '!!'}</i>` : ''}</span>${rangeBar(v)}</div>`
 }
 
 // ---------- the header picker: one patient at a time, switched from the brief ----------
@@ -584,7 +653,7 @@ function renderPicker() {
     return
   }
   box.innerHTML = `<label class="picker"><span class="k">Patient</span><select id="rpatient" aria-label="Patient"${locked ? ' disabled title="Switch patients from the brief"' : ''}>${roster
-    .map(p => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.name)}${p.slot ? ` · ${esc(p.slot)}` : ''} · ${esc(p.reason)}</option>`)
+    .map(p => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.name)}${p.slot && !p.walkIn ? ` · ${esc(p.slot)}` : ''} · ${esc(p.reason)}</option>`)
     .join('')}</select></label>`
 }
 
@@ -628,10 +697,14 @@ function renderPatient() {
   const p = roster.find(x => x.id === reports?.patient)
   const last = mem?.visits?.[0]
   const list = (items: string[] | undefined, none: string) => (items?.length ? items.map(m => `<div class="row"><div>${esc(m)}</div></div>`).join('') : `<div class="empty">${none}</div>`)
+  // A walk-in has no record: the report they brought says their age and sex.
+  const printed = reports?.files.find(f => f.ageOnReport || f.sexOnReport)
+  const age = p?.age || printed?.ageOnReport
+  const sex = p?.walkIn ? (printed?.sexOnReport === 'M' ? 'Male' : printed?.sexOnReport === 'F' ? 'Female' : '') : ''
   const html = !p
     ? `<div class="ph"><h2>Patient</h2></div><div class="empty">Loading the day's list…</div>`
-    : `<div class="ph"><h2>${esc(p.name)}</h2><span class="k">${esc([p.age ? `Age ${p.age}` : '', p.slot ?? ''].filter(Boolean).join(' · '))}</span></div>
-      <p class="reason">${esc(p.reason)}</p>
+    : `<div class="ph"><h2>${esc(p.name)}</h2><span class="k">${esc([age ? `Age ${age}` : '', sex, p.walkIn ? '' : p.slot ?? ''].filter(Boolean).join(' · '))}</span></div>
+      <p class="reason">${esc(p.walkIn ? 'No booking. Add their report and Consult reads it for the doctor.' : p.reason)}</p>
       <div class="sec"><h3>Medicines</h3>${list(p.medicines, 'None recorded.')}</div>
       <div class="sec"><h3>Allergies</h3>${list(p.allergies, 'None recorded.')}</div>
       ${last ? `<div class="sec"><h3>Last visit</h3><div class="row"><div>${esc(last.line)}</div><span class="code">${esc(last.date)}</span></div></div>` : ''}`
@@ -641,8 +714,9 @@ function renderPatient() {
 }
 
 // ---------- the reasoning: every possibility tied to the report values, record and words it rests on ----------
+// Report chips carry just the value (the source is on hover); record and spoken chips say where they came from.
 const chip = (l: CaseLink) =>
-  `<span class="ev ${l.kind}" data-ev="${esc(l.text)}" data-src="${esc(l.source)}" tabindex="0"><em>${esc(l.kind === 'said' ? l.source.replace('Patient ', 'Said ') : l.source)}</em>${esc(l.text)}</span>`
+  `<span class="ev ${l.kind}" data-ev="${esc(l.text)}" data-src="${esc(l.source)}" title="${esc(l.source)}" tabindex="0">${l.kind === 'report' ? '' : `<em>${esc(l.kind === 'said' ? l.source.replace('Patient ', 'Said ') : 'Record')}</em>`}${esc(l.kind === 'report' ? l.text.replace(/ high$/, ' ↑').replace(/ low$/, ' ↓') : l.text)}</span>`
 
 function caseLine(l: CaseLine) {
   return `<div class="poss${l.heard ? ' heard' : ''}"><span class="lk ${l.likelihood.replace(' ', '-')}">${LIKELY[l.likelihood]}</span><div>
@@ -655,8 +729,8 @@ function caseLine(l: CaseLine) {
 
 const CUE_STATE: Record<CueState['state'], string> = { waiting: 'Listening', heard: 'Heard', asked: 'Asked' }
 function cueRow(c: CueState) {
-  const said = c.quote ? `“${esc(c.quote.replace(/[.?!]+$/, ''))}” · ${mmss(c.at ?? 0)}` : `For: ${esc(c.words.slice(0, 3).join(' · '))}`
-  return `<div class="cue ${c.state}"><i title="${CUE_STATE[c.state]}"></i><div><b>${esc(c.verb)} · ${esc(c.text)}<span>${CUE_STATE[c.state]}</span></b><small>${said}</small>${c.tests ? `<small class="bears">Bears on ${esc(c.tests)}</small>` : ''}</div></div>`
+  const said = c.quote ? `“${esc(c.quote.replace(/[.?!]+$/, ''))}” · ${mmss(c.at ?? 0)}` : `If they say ${esc(c.words.slice(0, 2).join(' or '))}`
+  return `<div class="cue ${c.state}"><i title="${CUE_STATE[c.state]}"></i><div><b>${esc(c.verb)} · ${esc(c.text)}<span>${CUE_STATE[c.state]}</span></b><small>${said}${c.tests ? ` · bears on ${esc(c.tests)}` : ''}</small></div></div>`
 }
 
 let lastReasoning = ''
@@ -725,8 +799,12 @@ function lightEvidence(el: HTMLElement | null) {
     renderReports()
   }
   const rows = num ? [...document.querySelectorAll<HTMLElement>(`#reports [data-num="${CSS.escape(num)}"]`)] : []
-  if (rows.length) rows.forEach(x => x.classList.add('lit'))
-  else document.querySelector('#reports [data-imaging]')?.classList.add('lit')
+  for (const x of rows) {
+    x.classList.add('lit')
+    // a value folded away opens up so the doctor sees the row the chip came from
+    for (let d = x.parentElement?.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true
+  }
+  if (!rows.length) document.querySelector('#reports [data-imaging]')?.classList.add('lit')
 }
 
 function renderReports() {
@@ -738,7 +816,7 @@ function renderReports() {
     <div class="ph"><h2>Reports</h2><span class="k">${files.length ? `${files.length} received` : ''}</span></div>
     <div class="rp-files">
       ${files.map(f => `<button type="button" class="rfile${f.id === pick?.id ? ' on' : ''}" data-rid="${esc(f.id)}">${fileThumb(f)}<span><b>${esc(f.title)}</b><small>${esc([day(f.date), FROM[f.from], STATUS[f.status]].filter(Boolean).join(' · '))}</small></span></button>`).join('')}
-      <label class="drop" id="drop"><input id="rinput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" multiple hidden /><b>Add a report</b><small>Photo, PDF or text. Patients can send it to the clinic's Telegram bot instead.</small></label>
+      <label class="drop" id="drop"><input id="rinput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" multiple hidden /><b>Add a report</b><small>Drop a photo, PDF or text here. Patients can also send it to the clinic's Telegram bot.</small></label>
       ${reportNote ? `<p class="rwarn">${esc(reportNote)}</p>` : ''}
     </div>
     <div class="rp-values">${fileDetail(pick)}</div>`

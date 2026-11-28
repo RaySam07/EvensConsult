@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ReportFile, ReportsView } from '../../../packages/protocol/index'
-import { caseForNote, correlate, cueCandidates, evidenceFor, flagFor, groundInsight, impressionLine, parseReportText, reasoningInput, reportSummary, rulesInsight } from '../src/engine/reports'
+import { caseForNote, coerceRead, correlate, cueCandidates, evidenceFor, flagFor, groundInsight, groundingSets, impressionLine, nameMatches, parseReportText, reasoningInput, reportSummary, rulesInsight, ungrounded } from '../src/engine/reports'
 import { patients } from '../src/engine/rules-data'
 import { repoRoot } from '../src/engine/rules'
 import { REPLIES, handleUpdate, patientFor, type TgUpdate } from '../src/integrations/telegram-intake'
@@ -72,6 +72,48 @@ describe('reading a report', () => {
     expect(input).not.toContain('@')
     expect(input).toContain('Ramipril 5 mg daily')
     expect(input).toContain('2.71')
+  })
+})
+
+describe('a walk-in with their own report', () => {
+  const walkin = patients.find(p => p.id === 'walkin')!
+  const read = coerceRead({
+    kind: 'blood',
+    title: 'Check-up',
+    nameOnReport: 'Test Person',
+    ageOnReport: '24 Y',
+    sexOnReport: 'Male',
+    values: [
+      { panel: 'LIPID PROFILE', name: 'LDL Cholesterol', value: '4.0', unit: 'mmol/L', range: '<3.4' },
+      { panel: 'VITAMINS', name: 'Vitamin D (25-OH)', value: '38', unit: 'nmol/L', range: '75-250' },
+      { panel: 'null', name: 'HbA1c', value: '5.9', unit: '%', range: '<5.7' },
+    ],
+  })
+  const file: ReportFile = { id: 'w1', patient: 'walkin', from: 'studio', mime: 'text/plain', status: 'read', ...read }
+
+  it('keeps the section headings, age and sex as printed', () => {
+    expect(read.ageOnReport).toBe(24)
+    expect(read.sexOnReport).toBe('M')
+    expect(read.values.map(v => v.panel)).toEqual(['Lipid profile', 'Vitamins', undefined])
+    expect(read.values.map(v => v.flag)).toEqual(['high', 'low', 'high'])
+  })
+
+  it('has no booked name to fail against, so the report is read', () => {
+    expect(nameMatches('Test Person', walkin)).toBeUndefined()
+  })
+
+  it('tells DeepSeek the age and sex from the report, never the name', () => {
+    const input = reasoningInput(walkin, [file], '2026-11-28')
+    expect(input.patient).toMatchObject({ age: 24, sex: 'M', reason: 'Their own report' })
+    expect(JSON.stringify(input)).not.toMatch(/Test Person/)
+    expect(input.reports[0].values[0]).toMatchObject({ panel: 'Lipid profile', name: 'LDL Cholesterol' })
+  })
+
+  it('lets a line cite the printed age and the 25 in 25-OH, still not a computed number', () => {
+    const sets = groundingSets(walkin, [file])
+    expect(ungrounded('LDL 4.0 at 24 is high for the age', sets)).toBeUndefined()
+    expect(ungrounded('Repeat 25-OH vitamin D after replacement', sets)).toBeUndefined()
+    expect(ungrounded('The absolute count is about 0.48', sets)).toMatch(/0.48/)
   })
 })
 
@@ -274,7 +316,8 @@ describe('the reports desk', () => {
     expect(reason.thinking).toEqual({ type: 'enabled' })
     expect(reason.reasoning_effort).toBe('low')
     expect(String(reason.messages[1].content)).not.toMatch(/okafor/i)
-    expect(view.files[0]).toMatchObject({ status: 'read', readBy: 'deepseek', title: 'Bloods', nameMatches: true })
+    // the report's own title beats the name it was sent under
+    expect(view.files[0]).toMatchObject({ status: 'read', readBy: 'deepseek', title: 'Blood results', nameMatches: true })
     expect(view.insight?.by).toBe('deepseek')
     expect(view.insight?.possibilities.length).toBeGreaterThan(0)
     expect(seen.some(v => v.thinking)).toBe(true)

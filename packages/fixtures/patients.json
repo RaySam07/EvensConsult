@@ -72,6 +72,18 @@
         { "drug": "atorvastatin", "text": "Atorvastatin 20 mg nightly" }
       ],
       "allergies": []
+    },
+    {
+      "id": "walkin",
+      "name": "Walk-in",
+      "age": 0,
+      "email": "",
+      "language": "English",
+      "slot": "Walk-in",
+      "reason": "Their own report",
+      "medicines": [],
+      "allergies": [],
+      "walkIn": true
     }
   ]
 }
