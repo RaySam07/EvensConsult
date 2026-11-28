@@ -31,7 +31,7 @@ Even Consult is an Even Hub application plus a local consultation server:
 7. At close, the exact outputs are previewed before approval — including any accepted fact-grounded Claude rewrite — and only recognized doctor-attributed voice commands such as “move follow-up to Wednesday at 10:30 am”, “no letter” or “add CBC” can still edit the close outputs.
 8. After the doctor taps, Consult writes the visit note to Notion and Gmail, the follow-up to Google Calendar, the patient letter to Gmail and the nurse order to Gmail. Unconfigured sinks remain explicitly marked as demo output.
 
-The zero-key demo always works with invented patients. The same engine and lens layout also run directly in the browser at `/try`, so judges can test the interaction without installing anything.
+The zero-key demo always works with invented patients; its automated guided-loop proof also records that the browser run makes no external HTTP(S) requests. The same engine and lens layout also run directly in the browser at `/try`, so judges can test the interaction without installing anything.
 
 ## Why it fits Track 04
 

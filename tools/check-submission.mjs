@@ -99,6 +99,9 @@ if (evidencePage) {
     && guided?.checks?.honestDemoBoundaryVisible === true
     && guided?.checks?.guidedLoopCanRestartAfterStop === true
     && guided?.checks?.guidedLoopStatusVisible === true
+    && guided?.checks?.zeroExternalNetworkRequests === true
+    && Array.isArray(guided?.network?.externalRequests)
+    && guided.network.externalRequests.length === 0
     && guided?.restartChecks?.secondStarted === true
     && guided?.restartChecks?.stopReturnedControl === true
     && guided?.restartChecks?.thirdStarted === true

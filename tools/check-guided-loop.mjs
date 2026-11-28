@@ -45,8 +45,10 @@ const ws = new WebSocket(page.webSocketDebuggerUrl)
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej })
 let nextId = 0
 const pending = new Map()
+const networkRequests = []
 ws.onmessage = event => {
   const msg = JSON.parse(event.data)
+  if (msg.method === 'Network.requestWillBeSent') networkRequests.push(msg.params?.request?.url ?? '')
   if (!msg.id || !pending.has(msg.id)) return
   const [done, fail] = pending.get(msg.id)
   pending.delete(msg.id)
@@ -70,6 +72,7 @@ const started = Date.now()
 try {
   await send('Page.enable')
   await send('Runtime.enable')
+  await send('Network.enable')
   await send('Page.navigate', { url: demoUrl })
   let snap = {}
   let lastEvalError
@@ -123,6 +126,11 @@ try {
       }
     })()`)
     : { secondStarted: false, stopReturnedControl: false, thirdStarted: false, stoppedAgain: false, visibleStatus: '', finalScreen: '' }
+  const httpRequests = networkRequests.filter(u => /^https?:\/\//.test(u))
+  const localRequests = httpRequests.filter(u => {
+    try { return new URL(u).hostname === '127.0.0.1' || new URL(u).hostname === 'localhost' || new URL(u).hostname === '[::1]' } catch { return false }
+  })
+  const externalRequests = [...new Set(httpRequests.filter(u => !localRequests.includes(u)))]
   result = {
     generatedAt: new Date().toISOString(),
     screenshot: 'docs/proof/guided-loop-sent.png',
@@ -136,6 +144,11 @@ try {
       honestDemoBoundaryVisible: /Delivery state[\s\S]*demo/.test(text) || text.includes('Demo · nothing sent'),
       guidedLoopCanRestartAfterStop: restart.secondStarted && restart.stopReturnedControl && restart.thirdStarted && restart.stoppedAgain,
       guidedLoopStatusVisible: restart.visibleStatus.includes('Guided loop'),
+      zeroExternalNetworkRequests: externalRequests.length === 0,
+    },
+    network: {
+      localRequestCount: localRequests.length,
+      externalRequests,
     },
     restartChecks: restart,
   }
