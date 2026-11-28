@@ -363,12 +363,9 @@ export class Session {
       if (t === 'radiation_arm_jaw') this.removeBullet('No spread to arm or jaw')
       if (t === 'breathless') this.removeBullet('Breathing fine')
     }
-    const explicitCorrection = /\b(?:actually|sorry|i mean|i meant|no wait|wait|went away|has gone|have gone|is gone|resolved|cleared up|settled|disappeared|not there anymore)\b/.test(text.toLowerCase())
-    if (explicitCorrection) {
-      for (const t of x.negated) {
-        this.facts.tags.delete(t)
-        this.removeBulletsForTag(t)
-      }
+    for (const t of x.negated) {
+      this.facts.tags.delete(t)
+      this.removeBulletsForTag(t)
     }
     for (const b of x.bullets) {
       const id = this.addBullet(b)
