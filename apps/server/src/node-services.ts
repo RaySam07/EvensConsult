@@ -47,6 +47,22 @@ function writeAudit(env: NodeJS.ProcessEnv, event: AuditEvent) {
   }
 }
 
+
+export function readAuditEntries(env: NodeJS.ProcessEnv, limit = 100) {
+  try {
+    const file = auditFile(env)
+    if (!existsSync(file)) return []
+    return readFileSync(file, 'utf8')
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .slice(-limit)
+      .map(line => JSON.parse(line))
+  } catch {
+    return []
+  }
+}
+
 const memories = new Map<string, Memory>()
 
 function sharedMemory() {
