@@ -86,6 +86,9 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'prescribed but not taken is not current use', speaker: 'patient', text: 'I was prescribed ibuprofen but did not take it.', note: false },
   { label: 'prescription nonadherence is not current use', speaker: 'patient', text: 'I have a prescription for ibuprofen but I do not use it.', note: false },
   { label: 'recorded medicine nonadherence prompts reconciliation', steps: [{ speaker: 'patient', text: 'I was prescribed warfarin but never took it.' }], note: false, verb: 'Ask', expectedText: 'Confirm warfarin use' },
+  { label: 'prescribed but never did is not current use', speaker: 'patient', text: 'I was prescribed ibuprofen but never did.', note: false },
+  { label: 'prescribed but not started is not current use', speaker: 'patient', text: 'I was prescribed ibuprofen but have not started it.', note: false },
+  { label: 'told to take but not started is not current use', speaker: 'patient', text: 'I was told to take ibuprofen but I have not started.', note: false },
   { label: 'avoidance is not current use', speaker: 'patient', text: 'I was told to avoid ibuprofen.', note: false },
   { label: 'natural yes/sometimes answer confirms the doctor question medicine', steps: [{ speaker: 'doctor', text: 'Are you taking ibuprofen?' }, { speaker: 'patient', text: 'Sometimes, when my knee hurts.' }], note: true },
   { label: 'contrastive current use is caught', speaker: 'patient', text: 'I stopped taking ibuprofen last month, but I took some today.', note: true },
@@ -156,6 +159,10 @@ function adversarialLanguage() {
   for (const c of planCases) {
     const plans = new Extractor().run(c.text, 'doctor').plans
     results.push({ label: `plan: ${c.text}`, pass: JSON.stringify(plans) === JSON.stringify(c.plans), actual: plans })
+  }
+  for (const [text, bullet] of [['I started ibuprofen today.', 'Started ibuprofen today'], ['I just started ibuprofen.', 'Started ibuprofen']]) {
+    const started = new Extractor().run(text, 'patient')
+    results.push({ label: `started medicine is captured: ${text}`, pass: started.drugs.length === 1 && started.bullets.includes(bullet), actual: { drugs: started.drugs.map(d => d.id), bullets: started.bullets } })
   }
   for (const [text, bullet] of [['I had chest pain yesterday.', 'Chest pain · yesterday'], ['I had chest pain last night.', 'Chest pain · last night'], ['I had a headache two days ago.', 'Headache · 2 days ago']]) {
     const timed = new Extractor().run(text, 'patient')
