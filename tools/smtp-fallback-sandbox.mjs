@@ -225,7 +225,8 @@ async function main() {
     ['Notion page write', notion.records.filter(r => r.method === 'POST' && String(r.url).includes('/pages')).length === 1],
     ['Claude rewrite', claude.records.filter(r => r.method === 'POST' && String(r.url).includes('/v1/messages')).length === 1],
     ['All four deliveries sent', deliveries.length === 4 && deliveries.every(d => d.status === 'sent')],
-    ['SMTP note detail is honest', deliveries.some(d => d.id === 'note' && String(d.detail).includes('SMTP sent'))],
+    ['SMTP delivery details are honest', ['note', 'letter', 'orders'].every(id => deliveries.some(d => d.id === id && String(d.detail).includes('SMTP sent')))],
+
     ['Calendar detail is SMTP fallback', deliveries.some(d => d.id === 'followup' && String(d.detail).includes('SMTP .ics invite'))],
     ['Google remains honestly demo', integrations?.google === 'demo'],
     ['Claude writer provenance marked', outputs?.writer === 'claude'],
