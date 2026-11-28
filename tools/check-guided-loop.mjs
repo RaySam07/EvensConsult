@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path'
 
 const root = resolve(new URL('..', import.meta.url).pathname)
 const outFile = join(root, 'docs/proof/guided-loop.json')
+const screenshotFile = join(root, 'docs/proof/guided-loop-sent.png')
 const demoUrl = process.env.TRY_URL ?? 'http://127.0.0.1:5175/try?guided=1'
 const chromeCandidates = [process.env.CHROME_PATH, '/opt/.devin/chrome/chrome/linux-156.0.8078.47/chrome-linux64/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean)
 const chrome = chromeCandidates.find(existsSync)
@@ -74,8 +75,15 @@ try {
     await sleep(500)
   }
   const text = snap.text ?? ''
+  if (snap.screen === 'sent') {
+    await evaluate(`document.querySelector('#lens')?.scrollIntoView({block:'center'})`)
+    await sleep(250)
+    const shot = await send('Page.captureScreenshot', { format: 'png' })
+    if (shot.data) writeFileSync(screenshotFile, Buffer.from(shot.data, 'base64'))
+  }
   result = {
     generatedAt: new Date().toISOString(),
+    screenshot: 'docs/proof/guided-loop-sent.png',
     url: demoUrl,
     result: snap.screen === 'sent' ? 'pass' : 'fail',
     elapsedMs: Date.now() - started,
