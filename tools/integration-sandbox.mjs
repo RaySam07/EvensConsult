@@ -374,6 +374,15 @@ async function main() {
       const o = await (await fetch(`http://127.0.0.1:${serverPort}/outputs?token=sandbox-token`)).json()
       return o?.writer === 'claude' ? o : undefined
     }, 10000)
+    send({ type: 'hear', speaker: 'patient', text: 'No letter' })
+    await sleep(250)
+    const afterPatientCommand = await state()
+    if (!afterPatientCommand.close?.some(i => i.id === 'letter')) failures.push('patient-attributed text input removed the letter output')
+    send({ type: 'hear', speaker: 'doctor', text: 'Add letter' })
+    await waitFor('Claude rewrite after text-input voice edit', async () => {
+      const o = await (await fetch(`http://127.0.0.1:${serverPort}/outputs?token=sandbox-token`)).json()
+      return o?.writer === 'claude' ? o : undefined
+    }, 10000)
     outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs?token=sandbox-token`)).json()
     if (!outputs?.preview) failures.push('close outputs were not marked preview before doctor approval')
     preTapWriteCounts = {
@@ -439,7 +448,7 @@ async function main() {
     ['Gmail lab read', count(records, 'google', 'GET', '/gmail/v1/users/me/messages/lab-1') > 0],
     ['Notion history read', count(records, 'notion', 'POST', '/databases/database-id/query') > 0],
     ['No delivery writes before approval', !!preTapWriteCounts && preTapWriteCounts.gmail === 0 && preTapWriteCounts.calendar === 0 && preTapWriteCounts.notion === 0],
-    ['Claude rewrite', count(records, 'claude', 'POST', '/v1/messages') === 1],
+    ['Claude rewrites initial preview and doctor text-input edit', count(records, 'claude', 'POST', '/v1/messages') === 2],
     ['Notion page write', count(records, 'notion', 'POST', '/pages') === 1],
     ['Calendar write', count(records, 'google', 'POST', '/calendar/v3/calendars/primary/events') === 1],
     ['Gmail failure, HTTP retry and recovery attempts recorded', count(records, 'google', 'POST', '/gmail/v1/users/me/messages/send') === 9],
@@ -457,6 +466,7 @@ async function main() {
     ['Audit hash chain valid', auditValidation.ok === true],
     ['Audit records consent decisions', auditEntries.some(e => e.type === 'consent' && e.ok === false) && auditEntries.some(e => e.type === 'consent' && e.ok === true)],
     ['Audit records pre-approval Claude preview', auditEntries.some(e => e.type === 'close-preview' && e.writer === 'claude')],
+    ['Doctor text-input voice edit audited', auditEntries.some(e => e.type === 'voice-edit' && e.detail === 'restore or add outputs')],
     ['Audit records approval retry and delivery outcomes without provider error details', auditEntries.some(e => e.type === 'approve' && e.writer === 'claude') && auditEntries.some(e => e.type === 'retry') && auditEntries.some(e => e.type === 'delivery' && e.status === 'failed') && auditEntries.some(e => e.type === 'delivery' && e.status === 'sent') && auditEntries.filter(e => e.type === 'delivery' && e.status === 'failed').every(e => e.detail === 'provider error detail withheld') && !auditEntries.some(e => typeof e.detail === 'string' && e.detail.includes('http'))],
   ]
   for (const [label, ok] of expectations) if (!ok) failures.push(`missing expectation: ${label}`)
