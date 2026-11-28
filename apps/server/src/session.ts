@@ -282,6 +282,14 @@ export class Session {
     const { speaker, text, at } = u
     const x = this.extractor.run(text, speaker)
     for (const d of x.drugs) {
+      // A doctor's question or avoidance instruction is not patient use. Positive doctor plans
+      // (start/continue/PRN) do count because they create or confirm exposure.
+      const label = d.label.toLowerCase()
+      const doctorUse = x.prescribing || x.plans.some(plan => {
+        const p = plan.toLowerCase()
+        return p === `start ${label}` || p === `continue ${label}` || p === `${label} if needed`
+      })
+      if (speaker === 'doctor' && !doctorUse) continue
       if (!this.facts.spokenDrugs.has(d.id) || this.provisional.has(d.id)) {
         this.facts.spokenDrugs.set(d.id, { drug: d, quote: text, at: this.provisional.has(d.id) ? this.facts.spokenDrugs.get(d.id)!.at : at })
         this.provisional.delete(d.id)
