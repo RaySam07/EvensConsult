@@ -100,12 +100,12 @@ export function findDrugs(text: string): Drug[] {
   return found
 }
 
-/** "I never take ibuprofen", "I'm allergic to penicillin": mentioned, but not taken. */
+/** "I never take ibuprofen", "I stopped taking ibuprofen", "I'm allergic to penicillin": mentioned, but not currently taken. */
 function notTaken(lower: string, d: Drug): boolean {
   const name = d.names.find(n => lower.includes(n))
   if (!name) return false
   const before = lower.slice(Math.max(0, lower.indexOf(name) - 28), lower.indexOf(name))
-  return /\b(never|don't|do not|haven't|have not|didn't|did not|not|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+  return /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
 }
 
 function clauses(text: string): string[] {
