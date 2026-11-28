@@ -256,6 +256,8 @@ export class Extractor {
         const i = pos.indexOf('breathless')
         if (i >= 0) pos.splice(i, 1)
       }
+      const affirmativeAnswer = /^(yes|yeah|yep|it does|sometimes)\b/.test(clause) && this.lastQuestionTags.length === 1
+      if (affirmativeAnswer && !pos.includes(this.lastQuestionTags[0]) && !out.negated.includes(this.lastQuestionTags[0])) pos.push(this.lastQuestionTags[0])
       // A bare "No, ..." answers the doctor's last question.
       if (/^(no|nope|not really|never)\b/.test(clause) && this.lastQuestionTags.length) {
         for (const t of this.lastQuestionTags) if (!pos.includes(t)) out.negated.push(t)
@@ -268,7 +270,7 @@ export class Extractor {
         pos.splice(pos.indexOf('exertional'), 1)
       }
       // radiation needs a pain word or "spread"/"go"
-      if (pos.includes('radiation_arm_jaw') && !/\b(pain|spread\w*|goes?|going|into|down|ache)\b/.test(clause)) {
+      if (pos.includes('radiation_arm_jaw') && !affirmativeAnswer && !/\b(pain|spread\w*|goes?|going|into|down|ache)\b/.test(clause)) {
         pos.splice(pos.indexOf('radiation_arm_jaw'), 1)
       }
       out.tags.push(...pos)

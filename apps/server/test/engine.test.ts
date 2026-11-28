@@ -27,6 +27,11 @@ describe('extractor', () => {
     const x = new Extractor().run("I've had this tightness in my chest for about three days.", 'patient')
     expect(x.tags).toContain('chest_pain')
     expect(x.bullets).toEqual(['Chest tightness · 3 days'])
+    const q = new Extractor()
+    q.run('Does the pain spread to your arm?', 'doctor')
+    const yes = q.run('Yes.', 'patient')
+    expect(yes.tags).toContain('radiation_arm_jaw')
+    expect(yes.bullets).toContain('Spreads to arm or jaw')
   })
 
   it('reads a bare "No" as the answer to the last question', () => {
