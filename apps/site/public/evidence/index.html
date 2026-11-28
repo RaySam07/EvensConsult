@@ -33,6 +33,10 @@
     .shots a { display:block; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#000; }
     .shots img { display:block; width:100%; aspect-ratio:2/1; object-fit:cover; }
     .shots span { display:block; padding:8px 10px; color:var(--mute); font-size:12px; }
+    .wide-shot { margin:18px 0 0; }
+    .wide-shot a { display:block; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#000; }
+    .wide-shot img { display:block; width:100%; }
+    .wide-shot figcaption { color:var(--mute); font-size:12.5px; padding:8px 2px 0; }
     code { color:var(--lens); background:rgba(108,255,183,.08); border-radius:5px; padding:1px 5px; }
     footer { color:var(--mute); font-size:13px; border-top:1px solid var(--line); padding:26px 0 42px; }
     @media (max-width:820px) { .grid,.shots { grid-template-columns:1fr; } header { align-items:flex-start; flex-direction:column; } }
@@ -79,7 +83,11 @@
     <section class="section">
       <h2>Safety bench and deterministic boundaries</h2>
       <p>The scenario bench expects four catches — warfarin plus ibuprofen, penicillin allergy, chest-pain red flag and a missing home-blood-pressure order — with zero control false alarms. Speech recalibration fixes sixteen planted mishearings while leaving thirty-four ordinary sentences untouched. The adversarial language matrix passes twenty-three medication-use, allergy, bleeding-risk, negation, coreference, hypothetical, third-party and resolved-symptom regression cases.</p>
-      <div class="links"><a href="/evidence/bench.json">bench output</a><a href="/media/even-consult-submission-cut.mp4">85-second captioned cut</a><a href="/try">run the zero-key engine</a><a href="/evidence/LIVE-VALIDATION.html">live-validation runbook</a><a href="/evidence/proof/guided-loop.json">guided loop proof</a></div>
+      <figure class="wide-shot">
+        <a href="/evidence/proof/guided-loop-sent.png"><img src="/evidence/proof/guided-loop-sent.png" alt="Zero-key guided browser loop ending in the honest demo sent state" /></a>
+        <figcaption>Automated browser proof: the guided loop reaches the sent state with the exact Wednesday 10:30 am follow-up and the visible “Demo · nothing sent” boundary.</figcaption>
+      </figure>
+      <div class="links"><a href="/evidence/bench.json">bench output</a><a href="/media/even-consult-submission-cut.mp4">85-second captioned cut</a><a href="/try">run the zero-key engine</a><a href="/evidence/LIVE-VALIDATION.html">live-validation runbook</a><a href="/evidence/proof/guided-loop.json">guided loop proof</a><a href="/evidence/proof/guided-loop-sent.png">guided sent screenshot</a></div>
     </section>
 
     <section class="section">
