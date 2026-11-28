@@ -171,7 +171,11 @@ export class Extractor {
     const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], question: false }
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
-    if (/\b(?:allergic(?: reaction)? to|allergy to)\s+penicillin\b|\bpenicillin allergy\b/.test(lower)) out.allergies.push('penicillin')
+    const penicillinAllergy = lower.match(/\b(?:allergic(?: reaction)? to|allergy to)\s+penicillin\b|\bpenicillin allergy\b/)
+    if (penicillinAllergy) {
+      const before = lower.slice(Math.max(0, (penicillinAllergy.index ?? 0) - 32), penicillinAllergy.index ?? 0)
+      if (!/\b(?:no|not|denies|denied|without|never)\b[^.?!,;]*$/.test(before)) out.allergies.push('penicillin')
+    }
     const mentionedDrugs = findDrugs(lower)
     out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
 
