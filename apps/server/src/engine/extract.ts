@@ -112,6 +112,8 @@ function prescribedMention(lower: string, d: Drug): boolean {
       const verbs = [...before.matchAll(/\b(?:prescrib\w*|give you|start you on|put you on)\b/g)]
       const verb = verbs.at(-1)
       if (!verb) continue
+      const beforeVerb = before.slice(Math.max(0, (verb.index ?? 0) - 42), verb.index ?? 0)
+      if (/\b(?:won't|will not|not going to|do not|don't|never|avoid|rather than|instead of)\b[^.?!,;]*$/.test(beforeVerb)) continue
       const between = before.slice((verb.index ?? 0) + verb[0].length)
       if (/\b(?:not|don't|do not|never|avoid|rather than|instead of|or)\b/.test(between)) continue
       return true
