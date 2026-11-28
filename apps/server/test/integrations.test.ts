@@ -172,6 +172,14 @@ describe('fake-fetch real reads', () => {
     expect(cache.calendar[0]).toMatchObject({ patientName: 'R. Menon', slot: '09:30', reason: 'Chest tightness', source: 'Calendar' })
     expect(cache.labs.menon).toEqual([{ name: 'INR', value: 3.8, date: '2026-11-26', source: 'Gmail lab email 26 Nov' }])
     expect(cache.visits.menon).toMatchObject({ date: '2026-11-12', obs: ['BP 152/94'], plans: ['start amlodipine 5mg'] })
+
+    const offline = await refreshIntegrationReads(env, [patients[0]], async () => { throw new Error('offline') })
+    expect(offline.googleActive).toBe(false)
+    expect(offline.notionActive).toBe(false)
+    expect(offline.calendar).toEqual([])
+    expect(offline.labs).toEqual({})
+    expect(offline.visits).toEqual({})
+    expect(offline.errors).toHaveLength(3)
   })
 
   it('parses Gmail labs and Notion visits directly with fixture-shaped payloads', async () => {
