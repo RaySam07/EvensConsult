@@ -278,6 +278,8 @@ describe('recalibration', () => {
       doctor: [],
     })
     expect(exactNames.find(c => c.id === 'opioid-benzo:oxycodone:alprazolam')?.text).toBe('Oxycodone + alprazolam · opioid + benzo')
+    expect(new Extractor().run('I take erythromycin.', 'patient').drugs[0]?.id).toBe('erythromycin')
+    expect(new Extractor().run('I use a triptan.', 'patient').drugs[0]?.id).toBe('triptan')
   })
 
   it('leaves ordinary sentences alone', () => {
