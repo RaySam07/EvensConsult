@@ -102,6 +102,10 @@ export function findDrugs(text: string): Drug[] {
   return found
 }
 
+function negatedPrescriptionPrefix(prefix: string): boolean {
+  return /\b(?:won't|will not|not going to|do not|don't|never|avoid|rather than|instead of)\b[^.?!,;]*$/.test(prefix.slice(-42))
+}
+
 /** Which mentioned medicine is actually being prescribed, so " prescribe paracetamol rather than ibuprofen" does not expose the patient to both. */
 function prescribedMention(lower: string, d: Drug): boolean {
   for (const name of d.names) {
@@ -112,8 +116,7 @@ function prescribedMention(lower: string, d: Drug): boolean {
       const verbs = [...before.matchAll(/\b(?:prescrib\w*|give you|start you on|put you on)\b/g)]
       const verb = verbs.at(-1)
       if (!verb) continue
-      const beforeVerb = before.slice(Math.max(0, (verb.index ?? 0) - 42), verb.index ?? 0)
-      if (/\b(?:won't|will not|not going to|do not|don't|never|avoid|rather than|instead of)\b[^.?!,;]*$/.test(beforeVerb)) continue
+      if (negatedPrescriptionPrefix(before.slice(0, verb.index ?? 0))) continue
       const between = before.slice((verb.index ?? 0) + verb[0].length)
       if (/\b(?:not|don't|do not|never|avoid|rather than|instead of|or)\b/.test(between)) continue
       return true
@@ -337,7 +340,7 @@ export class Extractor {
     }
     const back = lower.match(/\bcome back\b([^.]*)/) ?? lower.match(/\bsee you\b([^.]*)/)
     if (back) out.followup = parseFollowup(back[1])
-    out.prescribing = /\b(prescrib\w*|i'll give you|start you on|put you on)\b/.test(lower)
+    out.prescribing = [...lower.matchAll(/\b(?:prescrib\w*|i'll give you|start you on|put you on)\b/g)].some(m => !negatedPrescriptionPrefix(lower.slice(0, m.index ?? 0)))
     out.prescribedDrugs = out.prescribing ? out.drugs.filter(d => prescribedMention(lower, d)) : []
   }
 }
