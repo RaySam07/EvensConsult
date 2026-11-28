@@ -52,6 +52,11 @@ describe('extractor', () => {
     const uncertain = new Extractor().run('I am not sure if this is chest pain.', 'patient')
     expect(uncertain.tags).not.toContain('chest_pain')
     expect(uncertain.negated).not.toContain('chest_pain')
+    for (const text of ['I might have chest pain.', 'Maybe I have chest pain.', "I don't think I have chest pain."]) {
+      const modal = new Extractor().run(text, 'patient')
+      expect(modal.tags, text).not.toContain('chest_pain')
+      expect(modal.negated, text).not.toContain('chest_pain')
+    }
   })
 
   it('reads a bare "No" as the answer to the last question', () => {

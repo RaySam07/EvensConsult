@@ -258,6 +258,9 @@ function thirdPartySymptom(before: string): boolean {
 function uncertainSymptom(clause: string): boolean {
   return /^(?:do|does|did|am|is|are|can|could|should|would)\s+(?:i|this|that|it)\b/.test(clause)
     || /^if\s+i\s+(?:had|have|get|got)\b/.test(clause)
+    || /\b(?:don't|do not)\s+think\b/.test(clause)
+    || /^(?:maybe|perhaps)\b/.test(clause)
+    || /\b(?:might|may|could)\s+(?:have|be)\b/.test(clause)
     || /\b(?:not sure|unsure|uncertain|wondering)\b[^.!?]*\b(?:might|could|may|if)\b/.test(clause)
 }
 
