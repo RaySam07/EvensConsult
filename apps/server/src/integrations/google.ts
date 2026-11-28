@@ -181,8 +181,8 @@ export async function gmailSend(fetchImpl: FetchLike, env: Env, args: { to: stri
 
 export async function gmailLabs(fetchImpl: FetchLike, env: Env, patientName: string): Promise<LabResult[]> {
   const sender = env.LAB_SENDER ?? 'results@citylab.example'
-  const q = encodeURIComponent(`from:${sender} INR ${patientName}`)
-  const list = await googleApi<{ messages?: { id: string }[] }>(fetchImpl, env, `/gmail/v1/users/me/messages?q=${q}&maxResults=10`)
+  const q = new URLSearchParams({ q: `from:${sender} newer_than:7d INR "${patientName}"`, maxResults: '10' })
+  const list = await googleApi<{ messages?: { id: string }[] }>(fetchImpl, env, `/gmail/v1/users/me/messages?${q}`)
   const out: LabResult[] = []
   for (const item of list.data.messages ?? []) {
     const msg = await googleApi<Parameters<typeof parseLabEmail>[0]>(fetchImpl, env, `/gmail/v1/users/me/messages/${item.id}?format=full`)
