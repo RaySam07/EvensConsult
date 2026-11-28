@@ -104,8 +104,13 @@ export function findDrugs(text: string): Drug[] {
 function notTaken(lower: string, d: Drug): boolean {
   const name = d.names.find(n => lower.includes(n))
   if (!name) return false
-  const before = lower.slice(Math.max(0, lower.indexOf(name) - 28), lower.indexOf(name))
-  return /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+  const at = lower.indexOf(name)
+  const before = lower.slice(Math.max(0, at - 28), at)
+  const negated = /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+  if (!negated) return false
+  // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
+  const after = lower.slice(at + name.length)
+  return !/\b(?:but|however)\b[^.!?]*\b(?:took|take|taking|use|using|started|restarted)\b[^.!?]*\b(?:some|it|them|again|today|now)\b/.test(after)
 }
 
 function clauses(text: string): string[] {
