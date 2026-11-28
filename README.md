@@ -58,7 +58,7 @@ These are reproducible repository checks, not marketing estimates:
 
 | Check | Current result |
 |---|---:|
-| Vitest suite | **91/91 passing** across 7 files |
+| Vitest suite | **96/96 passing** across 7 files |
 | Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **178/178** adversarial medication/allergy/red-flag language checks |
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
@@ -139,9 +139,11 @@ Patients send their blood tests and scan reports before the visit: a photo or PD
 
 **Grounding.** Every number DeepSeek writes must appear in the reports or the record, and every medicine it names must be on the record. Anything else is refused and listed in the studio. A report that carries another person's name is left out and flagged on the brief.
 
-**Fallback.** Without `DEEPSEEK_API_KEY`, typed and PDF text is still read by plain rules and out-of-range values are flagged; there is no differential. Reads and reasoning are cached by content, so a restart never pays twice.
+**Keys.** `DEEPSEEK_API_KEY` uses DeepSeek's own API. `OPENROUTER_API_KEY` reaches the same models through OpenRouter (`deepseek/deepseek-v4.1-flash`, `deepseek/deepseek-v4-pro`) and only through providers that neither store nor train on what they are sent.
 
-The demo patient **D. Okafor** (invented) has a chest X-ray report and bloods in `packages/fixtures/reports/`; choose him in the studio's Reports tile and play the sample visit. Cost at DeepSeek's list price is about a cent per patient.
+**Fallback.** Without a key, typed and PDF text is still read by plain rules and out-of-range values are flagged; there is no differential. Reads and reasoning are cached by content, so a restart never pays twice.
+
+The demo patient **D. Okafor** (invented) has a chest X-ray report and bloods in `packages/fixtures/reports/`; choose him in the studio's Reports tile and play the sample visit. Measured on OpenRouter (28 Nov): reading both pages cost $0.0004 and the reasoning $0.009 to $0.016, so about a cent per patient. The app trims every line itself, so the model never spends its thinking counting characters.
 
 ## Real Track 04 integrations
 
@@ -151,7 +153,7 @@ Demo Mode needs no keys. Real mode is opt-in through `.env` (copy `.env.example`
 - **SMTP fallback:** set `GMAIL_TRANSPORT=smtp`, Gmail SMTP credentials, `CLINIC_EMAIL` and `NURSE_EMAIL`. Gmail requires a 2FA account and an app password. Follow-up then goes to the clinic inbox as an `.ics` `METHOD:REQUEST` invite, never to the patient.
 - **Notion:** set `NOTION_TOKEN`, `NOTION_DATABASE_ID` and the database title property.
 - **Claude:** set `ANTHROPIC_API_KEY` and optionally `ANTHROPIC_MODEL`. Claude only rewrites subjective/objective wording and translation-drafts from extracted facts; the assessment stays doctor-authored, critical letter lines remain verbatim, and invalid output falls back to deterministic text and is honestly marked.
-- **DeepSeek and Telegram:** set `DEEPSEEK_API_KEY` for the reports layer and `TELEGRAM_BOT_TOKEN` for report intake (see `.env.example`). The bot only acknowledges; results and advice never go back to the patient through it.
+- **DeepSeek and Telegram:** set `DEEPSEEK_API_KEY` (or `OPENROUTER_API_KEY`) for the reports layer and `TELEGRAM_BOT_TOKEN` for report intake (see `.env.example`). The bot only acknowledges; results and advice never go back to the patient through it.
 - **Token gate:** set `CONSULT_TOKEN` and append `?token=...` to the WebSocket URL. `/integrations` reports whether reads are connected or demo without exposing secrets.
 
 Run `npm run preflight` before live validation; it checks configuration completeness and file/network safety without printing secret values. Live validation against personal Google, Notion and Anthropic accounts requires credentials that are intentionally not committed. The step-by-step seeded-account procedure is `docs/LIVE-VALIDATION.md`. The implemented request paths are covered by fake-fetch tests: RFC 2822 Gmail payloads, Calendar event creation and `.ics` fallback, Notion page shape, Claude schema validation and zero-network writer-boundary evidence, partial failure, retry idempotence and read-back behavior.
@@ -201,7 +203,7 @@ docs/         proof evidence, media, submission material
 | Command | Result |
 |---|---|
 | `npm run setup` | install all app dependencies |
-| `npm test` | 74 Vitest tests |
+| `npm test` | 96 Vitest tests |
 | `npm run typecheck --prefix apps/server` | server TypeScript check |
 | `npm run build` | builds glasses, Studio and site; includes browser-graph leak gate |
 | `npm run bench` | safety, correction and latency benchmark; also refreshes the portable bench evidence and adversarial report |

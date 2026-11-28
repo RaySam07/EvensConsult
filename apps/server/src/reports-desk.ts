@@ -8,18 +8,12 @@ import type { ReportFile, ReportsView } from '../../../packages/protocol/index'
 import { coerceRead, groundInsight, nameMatches, parseReportText, READ_SYSTEM, REASON_SYSTEM, reasoningInput, rulesInsight, usable } from './engine/reports'
 import { patients, type Patient } from './engine/rules-data'
 import { repoRoot } from './engine/rules'
-import { deepseekJson, deepseekReady, readModel, reasonModel, type DeepSeekReply } from './integrations/deepseek'
+import { deepseekJson, deepseekReady, readModel, reasonModel } from './integrations/deepseek'
 import type { FetchLike } from './integrations/http'
 import { hardenFile } from './secure-file'
 
 type Env = Record<string, string | undefined>
 
-/** One line per paid call: model, tokens and (on OpenRouter) the dollar cost. Never the content. */
-function spent(job: string, reply: DeepSeekReply<unknown>) {
-  const u = reply.usage
-  if (!u || process.env.VITEST) return
-  console.log(`[reports] ${job} · ${reply.model} · ${u.prompt_tokens ?? '?'} in / ${u.completion_tokens ?? '?'} out${u.cost !== undefined ? ` · $${u.cost.toFixed(4)}` : ''}`)
-}
 
 export const MAX_REPORT_BYTES = 15 * 1024 * 1024
 export const REPORT_TYPES: Record<string, string> = {
@@ -153,8 +147,7 @@ export class ReportDesk {
                 { type: 'image_url' as const, image_url: { url: `data:${file.mime};base64,${bytes.toString('base64')}`, detail: 'high' as const } },
                 { type: 'text' as const, text: 'Read this report.' },
               ]
-        const reply = await deepseekJson<Record<string, unknown>>(this.env, this.fetchImpl, { model: readModel(this.env), system: READ_SYSTEM, user, thinking: false, maxTokens: 3000, timeoutMs: 90_000 })
-        spent('read', reply)
+        const reply = await deepseekJson<Record<string, unknown>>(this.env, this.fetchImpl, { job: 'read', model: readModel(this.env), system: READ_SYSTEM, user, thinking: false, maxTokens: 3000, timeoutMs: 90_000 })
         read = coerceRead(reply.json)
         file.readBy = 'deepseek'
         this.cache('read', bytes, read)
@@ -214,15 +207,17 @@ export class ReportDesk {
     this.changed(patientId)
     try {
       const reply = await deepseekJson<Record<string, unknown>>(this.env, this.fetchImpl, {
+        job: 'reason',
         model: reasonModel(this.env),
         system: REASON_SYSTEM,
         user: JSON.stringify(input),
         thinking: true,
         effort: (this.env.DEEPSEEK_EFFORT as 'low' | 'high' | 'max') || 'high',
-        maxTokens: 16_000,
+        // Thinking is capped so the answer always has room: about a cent per patient on OpenRouter.
+        reasoningTokens: Number(this.env.DEEPSEEK_REASONING_TOKENS) || 6000,
+        maxTokens: 12_000,
         timeoutMs: 180_000,
       })
-      spent('reason', reply)
       if (this.runs.get(patientId) !== run) return
       const insight = groundInsight(reply.json, patient, files, reply.model)
       this.insights.set(patientId, insight)

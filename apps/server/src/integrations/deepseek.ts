@@ -13,7 +13,11 @@ export interface DeepSeekCall {
   user: string | ContentPart[]
   thinking: boolean
   effort?: 'low' | 'high' | 'max'
+  /** OpenRouter only: a hard cap on thinking tokens, so the answer always has room after it. */
+  reasoningTokens?: number
   maxTokens?: number
+  /** A name for the spend log line. */
+  job?: string
   timeoutMs?: number
 }
 
@@ -31,6 +35,13 @@ export const deepseekReady = (env: Env) => !!key(env) && env.DEEPSEEK !== 'off'
 export const deepseekBase = (env: Env) => (env.DEEPSEEK_BASE_URL || (viaOpenRouter(env) ? 'https://openrouter.ai/api/v1' : 'https://api.deepseek.com')).replace(/\/+$/, '')
 export const readModel = (env: Env) => env.DEEPSEEK_READ_MODEL || (viaOpenRouter(env) ? 'deepseek/deepseek-v4.1-flash' : 'deepseek-flash')
 export const reasonModel = (env: Env) => env.DEEPSEEK_REASON_MODEL || (viaOpenRouter(env) ? 'deepseek/deepseek-v4-pro' : 'deepseek-v4-pro')
+
+/** One line per paid call: model, provider, tokens and (on OpenRouter) the dollar cost. Never the content. */
+function logSpend(job: string, model: string, provider: string | undefined, u: DeepSeekReply<unknown>['usage'], finish?: string) {
+  if (!u || process.env.VITEST) return
+  const cost = u.cost !== undefined ? ` · $${u.cost.toFixed(4)}` : ''
+  console.log(`[reports] ${job} · ${model}${provider ? ` via ${provider}` : ''} · ${u.prompt_tokens ?? '?'} in / ${u.completion_tokens ?? '?'} out${cost}${finish && finish !== 'stop' ? ` · ${finish}` : ''}`)
+}
 
 /** The first JSON object in a reply, tolerant of code fences or a sentence before it. */
 export function firstJson<T>(text: string): T | undefined {
@@ -63,7 +74,7 @@ export async function deepseekJson<T>(env: Env, fetchImpl: FetchLike, call: Deep
     if (call.thinking && call.effort) body.reasoning_effort = call.effort
   }
   if (router) {
-    body.reasoning = call.thinking ? { effort: call.effort === 'max' ? 'high' : call.effort ?? 'high' } : { enabled: false }
+    body.reasoning = !call.thinking ? { enabled: false } : call.reasoningTokens ? { max_tokens: call.reasoningTokens } : { effort: call.effort === 'max' ? 'high' : call.effort ?? 'high' }
     // Only providers that neither store nor train on what they are sent.
     body.provider = { data_collection: env.OPENROUTER_DATA_COLLECTION === 'allow' ? 'allow' : 'deny' }
     body.usage = { include: true }
@@ -95,11 +106,14 @@ export async function deepseekJson<T>(env: Env, fetchImpl: FetchLike, call: Deep
   }
   const data = JSON.parse(text) as {
     model?: string
+    provider?: string
     usage?: DeepSeekReply<T>['usage']
-    choices?: { message?: { content?: string; reasoning_content?: string; reasoning?: string } }[]
+    choices?: { finish_reason?: string; message?: { content?: string; reasoning_content?: string; reasoning?: string } }[]
   }
-  const message = data.choices?.[0]?.message
+  const choice = data.choices?.[0]
+  const message = choice?.message
+  logSpend(call.job ?? 'call', data.model ?? call.model, data.provider, data.usage, choice?.finish_reason)
   const json = firstJson<T>(message?.content ?? '')
-  if (!json) throw new Error('DeepSeek replied without JSON')
+  if (!json) throw new Error(choice?.finish_reason === 'length' ? 'DeepSeek ran out of room before answering' : 'DeepSeek replied without JSON')
   return { json, model: data.model ?? call.model, reasoning: message?.reasoning_content ?? message?.reasoning, usage: data.usage }
 }

@@ -106,6 +106,41 @@ describe('cues on the lens', () => {
     expect(c.basis.source).toBe('DeepSeek · X-ray 20 Nov')
   })
 
+  it('hears a cue the way patients say it: words apart, any order, other endings', () => {
+    const cue = (words: string[]) => groundInsight({ ...modelReply, cues: [{ words, verb: 'Ask', text: 'Weight loss?', why: 'RUL nodule on the X-ray', source: 'X-ray 20 Nov', resolve: ['No weight loss.'] }] }, okafor, [bloods, xray], 'm')
+    const heard = (words: string[], text: string) => cueCandidates(cue(words), [{ speaker: 'patient', text, at: 1 }]).length === 1
+    expect(heard(['lost weight'], "I think I've lost some weight.")).toBe(true)
+    expect(heard(['back ache'], "I've had an ache in my lower back.")).toBe(true)
+    expect(heard(['night sweats'], "I'm sweating at night.")).toBe(true)
+    expect(heard(['aches'], "I've had an ache in my lower back.")).toBe(true)
+    expect(heard(['smoked'], 'I still smoke a bit.')).toBe(true)
+    expect(heard(['lost weight'], "I haven't lost any weight.")).toBe(false)
+    expect(heard(['lost weight'], 'I lost my keys and my bag, and the weight of it all.')).toBe(false)
+    // A done phrase written as an answer is dropped; the lens line's own words stand in.
+    expect(cue(['lost weight']).cues[0].resolve).toEqual(['weight', 'loss'])
+  })
+
+  it('cuts long lines at a word and drops a condition\'s examples', () => {
+    const long = 'Ramipril can cause a persistent dry cough, which may be contributing to the 6-week history, but the lung nodule and the blood results suggest something more, so the CT chest is still needed before anyone calls this a side effect'
+    const i = groundInsight({ ...modelReply, links: [long], possibilities: [{ condition: 'Primary lung cancer (e.g., squamous cell, adenocarcinoma, small cell)', likelihood: 'rule out', why: 'RUL nodule with Ca 2.71 and Na 129.' }] }, okafor, [bloods, xray], 'm')
+    expect(i.possibilities[0].condition).toBe('Primary lung cancer')
+    expect(i.links[0]).toMatch(/ the CT chest is…$/)
+  })
+
+  it('clears an Ask cue when the doctor asks it, and never shows one the doctor just raised', () => {
+    const i = groundInsight({ ...modelReply, cues: [{ words: ['lost weight'], verb: 'Ask', text: 'Weight loss? Ca 2.71', why: 'Ca 2.71 and a RUL nodule', source: 'Bloods 21 Nov', resolve: ['weight', 'appetite'] }] }, okafor, [bloods, xray], 'm')
+    const patient = { speaker: 'patient' as const, text: "I think I've lost some weight.", at: 11 }
+    expect(cueCandidates(i, [patient])).toHaveLength(1)
+    expect(cueCandidates(i, [patient, { speaker: 'doctor', text: 'How much weight, roughly?', at: 16 }])).toEqual([])
+    expect(cueCandidates(i, [{ speaker: 'doctor', text: 'Any change in your weight?', at: 5 }, patient])).toEqual([])
+    expect(cueCandidates(i, [{ speaker: 'doctor', text: 'Any change in your weight?', at: 1 }, { ...patient, at: 60 }])).toHaveLength(1)
+  })
+
+  it('puts back the space some providers drop before a number', () => {
+    const i = groundInsight({ ...modelReply, findings: ['Adjusted calcium is high at2.71 mmol/L.'] }, okafor, [bloods, xray], 'm')
+    expect(i.findings[0]).toBe('Adjusted calcium is high at 2.71 mmol/L.')
+  })
+
   it('shows the report on the brief and a cue on the lens, below every rule', () => {
     const view: ReportsView = { patient: 'okafor', files: [bloods, xray], insight, ai: 'deepseek' }
     const s = new Session({}, isolatedServices({ readReports: id => (id === 'okafor' ? view : undefined) }))
@@ -182,7 +217,7 @@ describe('the reports desk', () => {
     expect(urls.every(u => u === 'https://openrouter.ai/api/v1/chat/completions')).toBe(true)
     expect(auth.every(a => a === 'Bearer or-test')).toBe(true)
     expect(read).toMatchObject({ model: 'deepseek/deepseek-v4.1-flash', reasoning: { enabled: false }, provider: { data_collection: 'deny' }, response_format: { type: 'json_object' } })
-    expect(reason).toMatchObject({ model: 'deepseek/deepseek-v4-pro', reasoning: { effort: 'high' }, provider: { data_collection: 'deny' } })
+    expect(reason).toMatchObject({ model: 'deepseek/deepseek-v4-pro', reasoning: { max_tokens: 6000 }, max_tokens: 12000, provider: { data_collection: 'deny' } })
     expect(read.thinking).toBeUndefined()
     expect(view.insight?.by).toBe('deepseek')
   })

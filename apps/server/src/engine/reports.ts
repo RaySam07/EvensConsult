@@ -19,14 +19,16 @@ Rules:
 export const REASON_SYSTEM = `You are the clinical reasoning layer of Even Consult, a doctor's assistant on smart glasses. The doctor is about to see this patient. You get the record (age, medicines, allergies, why they booked) and the reports the patient sent.
 Think like a careful senior physician: connect the abnormal results to each other, to the medicines and to the reason for the visit; build a short differential that includes the dangerous thing to rule out; decide what the doctor should ask or check; and describe the likely course honestly and kindly.
 Return one JSON object:
-{"headline":"at most 30 characters for the glasses: the key finding(s) with numbers as printed, e.g. RUL nodule · Na 129 · Ca 2.71",
-"findings":["at most 90 characters each: one abnormal result and what it means, citing the value as printed"],
-"possibilities":[{"condition":"name","likelihood":"likely|possible|rule out","why":"at most 140 characters citing the values it rests on","ask":"optional question for the patient","check":"optional exam or test"}],
-"links":["at most 110 characters: how a result relates to a recorded medicine, allergy or the reason for the visit"],
+{"headline":"two or three key findings for the glasses, joined by ' · ', numbers as printed, e.g. RUL nodule · Na 129 · Ca 2.71",
+"findings":["one short sentence each: one abnormal result and what it means, citing the value as printed"],
+"possibilities":[{"condition":"name","likelihood":"likely|possible|rule out","why":"one sentence citing the values it rests on","ask":"optional question for the patient","check":"optional exam or test"}],
+"links":["one short sentence: how a result relates to a recorded medicine, allergy or the reason for the visit"],
 "outlook":"two sentences a doctor could say to a worried patient: honest about uncertainty, warm, no false reassurance, no percentages unless a report prints them",
-"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"at most 32 characters for the lens","why":"at most 110 characters citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["words the doctor would say once it is handled"]}]}
+"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"2 to 5 words for the lens, e.g. Bone pain? Ca 2.71","why":"one short sentence citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["single keywords the doctor says when asking about it or acting on it, e.g. weight, blood, calcium, ct"]}]}
 Rules:
+- Keep every string short, but never count characters or letters: the app trims each line to fit the lens. Spend your thinking on the medicine, then answer.
 - 2 to 5 possibilities, most important first. 2 to 6 cues; a cue appears on the lens only when the patient says one of its words, so pick symptoms and history that would change what the doctor does.
+- Cue words are the everyday words a patient uses (tired, thirsty, lost weight, back ache, coughing blood, sweats at night), not medical terms. Do not use the reason for the visit itself as a cue word: it is said in the first minute.
 - Use only numbers printed in the reports or the record. Name only medicines on the record. Never invent a result, a dose or a new prescription.
 - These are suggestions for the doctor, never a diagnosis and never instructions to the patient.
 - If nothing is abnormal, say so: headline "Reports normal", no possibilities, no cues.
@@ -78,7 +80,15 @@ export function flagFor(v: ReportValue): ReportValue['flag'] {
   if (above) return x < Number(above[1]) ? 'low' : 'normal'
 }
 
-const clean = (s: unknown, max = 200) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : '')
+/** Cut at a word, never mid-word: "…adenocarcinoma, sm" reads broken. */
+const cut = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max).replace(/\s+\S*$/, '').replace(/[\s,;:(–-]+$/, '')}…`)
+
+/** One line of model text, whitespace tidied. Some providers drop the space before a number ("at2.71"): put it back. */
+const clean = (s: unknown, max = 200) =>
+  typeof s === 'string' ? cut(s.replace(/\s+/g, ' ').replace(/\b(a|an|at|of|for|is|to|by|and|with|from|was|than|about)(?=\d)/gi, '$1 ').trim(), max) : ''
+
+/** A condition's name without its examples: "Primary lung cancer (e.g., squamous cell, …)" → "Primary lung cancer". */
+const conditionName = (s: unknown) => clean(typeof s === 'string' ? s.replace(/\s*\((?:e\.g\.|eg|i\.e\.|such as)[^)]*\)?/gi, '') : s, 70)
 
 /** Coerces a reader reply into report fields. Anything missing or odd is dropped, never invented. */
 export function coerceRead(raw: Record<string, unknown>): Pick<ReportFile, 'kind' | 'title' | 'date' | 'nameOnReport' | 'values' | 'impression'> {
@@ -265,11 +275,11 @@ export function groundInsight(raw: Record<string, unknown>, patient: Patient, fi
 
   const possibilities: Possibility[] = (Array.isArray(raw.possibilities) ? raw.possibilities : [])
     .map((p: Record<string, unknown>) => ({
-      condition: clean(p?.condition, 60),
+      condition: conditionName(p?.condition),
       likelihood: (['likely', 'possible', 'rule out'] as const).find(l => l === p?.likelihood) ?? 'possible',
-      why: clean(p?.why, 160),
-      ask: clean(p?.ask, 110) || undefined,
-      check: clean(p?.check, 110) || undefined,
+      why: clean(p?.why, 220),
+      ask: clean(p?.ask, 160) || undefined,
+      check: clean(p?.check, 160) || undefined,
     }))
     .filter(p => p.condition && p.why && keep(`${p.condition}. ${p.why}`))
     .map(p => ({ ...p, ask: p.ask && keep(p.ask) ? p.ask : undefined, check: p.check && keep(p.check) ? p.check : undefined }))
@@ -280,24 +290,26 @@ export function groundInsight(raw: Record<string, unknown>, patient: Patient, fi
       id: `cue${i + 1}`,
       words: (Array.isArray(c?.words) ? c.words : []).map(phrase).filter(w => w.length > 2 && w.split(' ').length <= 3).slice(0, 8),
       verb: c?.verb === 'Check' ? ('Check' as const) : ('Ask' as const),
-      text: short(clean(c?.text, 60), 32),
-      why: clean(c?.why, 130),
+      text: clean(c?.text, 32),
+      why: clean(c?.why, 160),
       source: short(clean(c?.source, 30) || 'Reports', 20),
-      resolve: (Array.isArray(c?.resolve) ? c.resolve : []).map(phrase).filter(w => w.length > 2).slice(0, 8),
+      resolve: (Array.isArray(c?.resolve) ? c.resolve : []).map(phrase).filter(w => w.length > 2 && w.split(' ').length <= 2).slice(0, 8),
     }))
+    // Done once the doctor says one of its keywords; with none usable, the words of its own lens line.
+    .map(c => ({ ...c, resolve: c.resolve.length ? c.resolve : [...new Set(phrase(c.text).split(' ').filter(w => w.length > 3 && !/\d/.test(w)))] }))
     .filter(c => c.words.length && c.text && c.why && keep(`${c.text}. ${c.why}`))
     .slice(0, 6)
 
   const headline = clean(raw.headline, 60)
-  const outlook = clean(raw.outlook, 400)
+  const outlook = clean(raw.outlook, 500)
   const fallback = rulesInsight(files, at)
   return {
     by: 'deepseek',
     model,
-    headline: headline && keep(headline) ? short(headline, 30) : fallback?.headline ?? 'Reports read',
-    findings: list(raw.findings, 120, 8),
+    headline: headline && keep(headline) ? fitLine(headline.split(/\s*·\s*/), 30) : fallback?.headline ?? 'Reports read',
+    findings: list(raw.findings, 160, 8),
     possibilities,
-    links: list(raw.links, 140, 5),
+    links: list(raw.links, 180, 5),
     outlook: outlook && keep(outlook) ? outlook : undefined,
     cues,
     rejected,
@@ -319,14 +331,44 @@ const NEGATION = /\b(no|not|never|without|none|denies|haven't|hasn't|didn't|don'
 export function cueHit(cue: ReportCue, said: CueUtterance[]): { quote: string; at: number } | undefined {
   for (const u of said) {
     if (u.speaker !== 'patient') continue
-    const text = ` ${u.text.toLowerCase().replace(/[^a-z0-9' -]/g, ' ').replace(/\s+/g, ' ')} `
+    const tokens = u.text.toLowerCase().replace(/[^a-z0-9' -]/g, ' ').split(/[\s-]+/).filter(Boolean)
     for (const w of cue.words) {
-      const i = text.indexOf(` ${w} `)
+      const i = phraseAt(tokens, w.split(' '))
       if (i < 0) continue
-      if (NEGATION.test(text.slice(0, i + 1))) continue
+      if (NEGATION.test(tokens.slice(0, i).join(' ') + ' ')) continue
       return { quote: u.text, at: u.at }
     }
   }
+}
+
+/**
+ * A cue is handled once the doctor says one of its keywords, asking included: "How much weight, roughly?" is the
+ * Ask being done. Also when the doctor raised it just before the patient said it, so the lens never repeats them.
+ */
+const RAISED_BEFORE_S = 20
+function handledByDoctor(resolve: string[], at: number, said: CueUtterance[]) {
+  return said.some(u => {
+    if (u.speaker !== 'doctor' || u.at < at - RAISED_BEFORE_S) return false
+    const tokens = u.text.toLowerCase().replace(/[^a-z0-9' -]/g, ' ').split(/[\s-]+/).filter(Boolean)
+    return resolve.some(k => phraseAt(tokens, k.split(' ')) >= 0)
+  })
+}
+
+/** Light stemming, so "sweating" meets "sweats" and "coughed" meets "coughing". */
+const stem = (w: string) => (w.length > 3 ? w.replace(/(ing|ed|es|s)$/, '').replace(/e$/, '') : w)
+
+/**
+ * Where a cue phrase is said: its words close together in any order ("lost some weight" for "lost weight",
+ * "an ache in my lower back" for "back ache"). The index of the first matched word, or -1.
+ */
+function phraseAt(tokens: string[], words: string[]) {
+  const want = words.map(stem)
+  for (let i = 0; i < tokens.length; i++) {
+    if (!want.includes(stem(tokens[i]))) continue
+    const span = tokens.slice(i, i + want.length + 4).map(stem)
+    if (want.every(w => span.includes(w))) return i
+  }
+  return -1
 }
 
 export interface CueCandidate {
@@ -343,7 +385,7 @@ export function cueCandidates(insight: ReportInsight | undefined, said: CueUtter
   if (!insight) return []
   return insight.cues.flatMap(cue => {
     const hit = cueHit(cue, said)
-    if (!hit) return []
+    if (!hit || handledByDoctor(cue.resolve, hit.at, said)) return []
     return [{
       id: `report-${cue.id}`,
       verb: cue.verb,
