@@ -192,14 +192,14 @@ export function candidates(f: VisitFacts): Candidate[] {
 
 function affirmativeResolution(quoteText: string, keyword: string): boolean {
   const lower = quoteText.toLowerCase()
-  let at = lower.indexOf(keyword)
-  while (at >= 0) {
-    const before = lower.slice(0, at)
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`\\b${escaped}\\b`, 'g')
+  for (const match of lower.matchAll(re)) {
+    const before = lower.slice(0, match.index ?? 0)
     const clause = before.split(/[.!?;]|\bbut\b/).pop() ?? before
     const questionLead = /^\s*(?:should|shall|can|could|would|did|does|have|has|is|are)\b|^\s*do\s+(?:we|you|they|i)\b/.test(clause)
     const negated = /\b(?:won't|will not|don't|do not|didn't|did not|not|never|no need|without)\b/.test(clause)
     if (!questionLead && !negated) return true
-    at = lower.indexOf(keyword, at + keyword.length)
   }
   return false
 }

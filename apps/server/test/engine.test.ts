@@ -301,6 +301,7 @@ describe('recalibration', () => {
     expect(isResolved(resolutionBase, [{ quote: 'Should we order an ECG?', at: 3 }])).toBe(false)
     expect(isResolved(resolutionBase, [{ quote: "I'll order an ECG today.", at: 3 }])).toBe(true)
     expect(isResolved(resolutionBase, [{ quote: 'Do an ECG today.', at: 3 }])).toBe(true)
+    expect(isResolved(resolutionBase, [{ quote: 'The pain is nonstop.', at: 3 }])).toBe(false)
     expect(new Extractor().run('I take erythromycin.', 'patient').drugs[0]?.id).toBe('erythromycin')
     expect(new Extractor().run('I use a triptan.', 'patient').drugs[0]?.id).toBe('triptan')
   })
