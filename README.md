@@ -138,7 +138,7 @@ Run `npm run preflight` before live validation; it checks configuration complete
 
 ### Network and access boundary
 
-The server binds to `127.0.0.1` by default. Clinical state, outputs, deliveries, integration status, audit entries and the websocket require `CONSULT_TOKEN` when it is set; OAuth connect/callback are localhost-only. Local token, memory, prompt and audit files are owner-only (`0600`). Set `HOST=0.0.0.0` only for an explicit LAN/glasses deployment; the server refuses that mode unless a strong `CONSULT_TOKEN` is set.
+The server binds to `127.0.0.1` by default. Clinical state, outputs, deliveries, integration status, audit entries and the websocket require `CONSULT_TOKEN` when it is set; OAuth connect/callback are localhost-only. Local token, memory, prompt, audit and demo-outbox files are owner-only (`0600`; outbox directories `0700`). Set `HOST=0.0.0.0` only for an explicit LAN/glasses deployment; the server refuses that mode unless a strong `CONSULT_TOKEN` is set.
 
 ### Local integration sandbox
 

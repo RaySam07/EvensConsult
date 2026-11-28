@@ -1,5 +1,5 @@
 // Node demo delivery: record exactly what would have been sent, without claiming a send.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Delivery, VisitOutputs } from '../../../packages/protocol/index'
 import { payload, type Sink } from './delivery'
@@ -10,8 +10,10 @@ function writeOutbox(o: VisitOutputs, p: Patient, id: Delivery['id']) {
   try {
     const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)
     const dir = resolve(repoRoot, '.local/outbox', `${stamp}-${p.id}`)
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(resolve(dir, `${id}.json`), JSON.stringify(payload(o, p, id), null, 2))
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
+    chmodSync(dir, 0o700)
+    writeFileSync(resolve(dir, `${id}.json`), JSON.stringify(payload(o, p, id), null, 2), { mode: 0o600 })
+    chmodSync(resolve(dir, `${id}.json`), 0o600)
   } catch {
     // A failed local note of the payload is not a failed delivery.
   }
