@@ -360,7 +360,7 @@ export class Session {
     const r = recalibrate(partial, { lexicon: this.lexicon, learned: this.services.memory.doctor.corrections, record: this.recordNames() })
     const lower = r.text.toLowerCase()
     const found = findDrugs(lower).filter(d => !this.facts.spokenDrugs.has(d.id))
-    if (!found.length || /\b(never|don't|do not|not|allergic|allergy)\b/.test(lower)) return
+    if (!found.length || /\b(never|don't|do not|not|allergic|allergy|stopped|came off|told to stop|avoid)\b/.test(lower)) return
     const before = this.current?.id
     for (const d of found) {
       this.facts.spokenDrugs.set(d.id, { drug: d, quote: r.text, at: this.elapsed() })
