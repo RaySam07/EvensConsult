@@ -197,11 +197,14 @@ function dosageAfter(lower: string, d: Drug, requireTarget = false): string | un
       const after = lower.slice((match.index ?? 0) + match[0].length, (match.index ?? 0) + match[0].length + 72)
       const dosePattern = requireTarget ? /^[\s,]*to\s+(\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b)/ : /^[\s,]*(\d+(?:\.\d+)?\s*(?:mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b)/
       const dose = after.match(dosePattern)
-      if (!dose) continue
-      const doseText = dose[1].replace(/(\d)(mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b/i, '$1 $2').replace(/\s+/g, ' ')
-      const rest = after.slice(dose[0].length)
+      if (!dose && requireTarget) continue
+      const doseText = dose ? dose[1].replace(/(\d)(mg|milligrams?|micrograms?|mcg|g|grams?|ml|units?)\b/i, '$1 $2').replace(/\s+/g, ' ') : ''
+      const rest = dose ? after.slice(dose[0].length) : after
       const frequency = rest.match(/^[\s,]*(once daily|once a day|twice daily|twice a day|three times daily|three times a day|four times daily|four times a day|every morning|every night|at night|at bedtime|every \d+ hours|od|bd|tds|qds)\b/)
-      return `${doseText}${frequency ? ` ${frequencyLabel(frequency[1])}` : ''}`
+      if (!dose && !frequency) continue
+      const afterFrequency = frequency ? rest.slice(frequency[0].length) : rest
+      const duration = afterFrequency.match(/^[\s,]*for\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(days?|weeks?|months?)\b/)
+      return `${doseText}${frequency ? `${doseText ? ' ' : ''}${frequencyLabel(frequency[1])}` : ''}${duration ? `${doseText || frequency ? ' ' : ''}for ${duration[1]} ${duration[2]}` : ''}`
     }
   }
   return undefined
