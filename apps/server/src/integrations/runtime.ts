@@ -161,14 +161,14 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
       const l = o.letter
       if (!l) return { status: 'sent', detail: 'No letter' }
       const mail = await sendMail(fetchImpl, env, { to: env.PATIENT_EMAIL_OVERRIDE ?? l.to, subject: l.subject, body: l.body }, smtpTransport)
-      return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: mail.mode === 'draft' ? 'Gmail draft' : mail.mode === 'smtp' ? 'SMTP sent' : String(mail.mode) }
+      return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: mail.mode === 'draft' ? 'Gmail draft' : mail.mode === 'smtp' ? 'SMTP sent' : 'Gmail sent' }
     }, () => mailConfigured(env)),
     make('orders', async o => {
       const to = env.NURSE_EMAIL
       if (!to) throw new Error('NURSE_EMAIL is not configured')
       const body = o.orders.map(x => `• ${x}`).join('\n')
       const mail = await sendMail(fetchImpl, env, { to, subject: `Orders · ${o.note.title}`, body }, smtpTransport)
-      return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: mail.mode === 'draft' ? 'Gmail draft' : mail.mode === 'smtp' ? 'SMTP sent' : String(mail.mode) }
+      return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: mail.mode === 'draft' ? 'Gmail draft' : mail.mode === 'smtp' ? 'SMTP sent' : 'Gmail sent' }
     }, o => o.orders.length > 0 && mailConfigured(env)),
   ]
 }

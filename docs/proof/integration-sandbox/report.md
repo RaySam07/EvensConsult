@@ -1,6 +1,6 @@
 # Local integration sandbox proof
 
-Generated: 2026-11-28T00:26:17.511Z
+Generated: 2026-11-28T00:30:27.761Z
 Command: `npm run integration:sandbox` · replay speed 20x
 
 **This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
@@ -34,7 +34,7 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Swipe-up retry recovers all failed writes | pass |
 | Google marked connected | pass |
 | Notion marked connected | pass |
-| All four deliveries sent | pass |
+| All four deliveries sent with explicit Gmail detail | pass |
 | Brief used Calendar | pass |
 | Brief used Gmail lab | pass |
 | Brief used Notion memory | pass |
@@ -49,10 +49,10 @@ Command: `npm run integration:sandbox` · replay speed 20x
 
 | Output | Apps | Status | Detail |
 | --- | --- | --- | --- |
-| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:36263/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:44617/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 | Follow-up Tuesday am | Calendar | sent | Google Calendar |
-| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:36263/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
-| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:36263/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:44617/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:44617/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 
 ## Deliveries after swipe-up retry
 
@@ -60,8 +60,8 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | --- | --- | --- | --- |
 | Visit note | Notion + Gmail | sent | Gmail sent · Notion page |
 | Follow-up Tuesday am | Calendar | sent | Google Calendar |
-| Letter in Hindi | Gmail | sent | send |
-| ECG order | Gmail · nurse | sent | send |
+| Letter in Hindi | Gmail | sent | Gmail sent |
+| ECG order | Gmail · nurse | sent | Gmail sent |
 
 ## Recorded request volume
 

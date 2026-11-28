@@ -442,7 +442,7 @@ async function main() {
     ['Swipe-up retry recovers all failed writes', deliveries.length === 4 && deliveries.every(d => d.status === 'sent')],
     ['Google marked connected', integrations?.google === 'connected'],
     ['Notion marked connected', integrations?.notion === 'connected'],
-    ['All four deliveries sent', deliveries.length === 4 && deliveries.every(d => d.status === 'sent')],
+    ['All four deliveries sent with explicit Gmail detail', deliveries.length === 4 && deliveries.every(d => d.status === 'sent') && ['letter', 'orders'].every(id => deliveries.some(d => d.id === id && String(d.detail).includes('Gmail sent')))],
     ['Brief used Calendar', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('Calendar')],
     ['Brief used Gmail lab', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('INR 3.8')],
     ['Brief used Notion memory', JSON.stringify(initialBrief?.brief?.rows ?? []).includes('Notion')],
