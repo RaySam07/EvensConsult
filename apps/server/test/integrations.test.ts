@@ -295,6 +295,8 @@ describe('Claude writer guard', () => {
     const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
     expect(r.detail).toBe('claude')
     expect(r.outputs.letter?.language).toBe('English')
+    const english = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Chest tightness.', o: 'BP 138/86.' }, letterBody: 'Take ibuprofen instead.' }) }] }), { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'English' })
+    expect(english.outputs.letter?.body).toBe(o.letter?.body)
   })
 
   it('falls back deterministically when Claude introduces ungrounded clinical content', async () => {
