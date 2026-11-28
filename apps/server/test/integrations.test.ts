@@ -284,6 +284,7 @@ describe('Claude writer guard', () => {
     expect(r.detail).toBe('claude')
     expect(r.outputs.note.soap.s).toBe('Chest tightness; took ibuprofen.')
     expect(r.outputs.note.soap.a).toBe(o.note.soap.a)
+    expect(r.outputs.note.soap.p).toBe(o.note.soap.p)
     expect(r.outputs.letter?.body).toBe('हिंदी पत्र')
     expect(r.outputs.letter?.language).toBe('Hindi')
   })
@@ -304,6 +305,10 @@ describe('Claude writer guard', () => {
       expect(r.detail).toBe('deterministic')
       expect(r.outputs).toBe(o)
     }
+    const weakening = async () => json({ content: [{ text: JSON.stringify({ soap: { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.', p: 'Reduce ibuprofen if needed.' }, letterBody: 'x' }) }] })
+    const weak = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, weakening, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
+    expect(weak.detail).toBe('claude')
+    expect(weak.outputs.note.soap.p).toBe(o.note.soap.p)
     const validSoap = { s: 'Chest tightness; took ibuprofen.', o: 'BP 138/86.', a: 'Doctor assessment pending.', p: 'Stop ibuprofen; ECG today.' }
     const fake = async () => json({ content: [{ text: JSON.stringify({ soap: validSoap, letterBody: 'This is a heart attack. Admit immediately.' }) }] })
     const r = await rewriteOutputs(o, { ANTHROPIC_API_KEY: 'key' }, fake, { transcript: 'took ibuprofen', medicines: ['Warfarin'], language: 'Hindi' })
