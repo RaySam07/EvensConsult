@@ -156,7 +156,9 @@ export class Extractor {
         const m = clause.match(re)
         if (!m) continue
         const before = clause.slice(0, m.index ?? 0)
-        if (NEGATION.test(before)) out.negated.push(tag)
+        const after = clause.slice((m.index ?? 0) + m[0].length)
+        const postNegated = /\b(gone|resolved|absent)\b/.test(after) && !/\bnot\s+(gone|resolved|absent)\b/.test(after)
+        if (NEGATION.test(before) || postNegated) out.negated.push(tag)
         else pos.push(tag)
       }
       // "My breathing is fine"

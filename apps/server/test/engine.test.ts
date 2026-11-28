@@ -36,6 +36,9 @@ describe('extractor', () => {
     expect(x.negated).toContain('radiation_arm_jaw')
     expect(x.tags).not.toContain('chest_pain')
     expect(x.bullets).toContain('No spread to arm or jaw')
+    const gone = new Extractor().run('The chest pain is gone now.', 'patient')
+    expect(gone.tags).not.toContain('chest_pain')
+    expect(gone.negated).toContain('chest_pain')
   })
 
   it('pulls plans, orders, blood pressure and follow-up from the doctor', () => {
