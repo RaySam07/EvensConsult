@@ -1,7 +1,7 @@
 // Decides which suggestion may appear. Fixed, reviewable rules only:
 // the model never decides safety. Priority: Note > Check > Ask.
 import type { Basis, Verb } from '../../../../packages/protocol/index'
-import { allergyRules, askRules, drugById, labRules, pairs, redflags, type Drug } from './rules-data'
+import { allergyClasses, allergyRules, askRules, drugById, labRules, pairs, redflags, type Drug } from './rules-data'
 import type { LabResult } from './labs'
 import { SYMPTOM_TAGS, short } from './extract'
 
@@ -177,21 +177,26 @@ export function candidates(f: VisitFacts): Candidate[] {
   const exactAllergyKeys = new Set([...f.record.allergies, ...f.spokenAllergies.keys()])
   for (const key of exactAllergyKeys) {
     if (key === 'penicillin') continue
+    const allergyClass = allergyClasses.find(c => c.key === key)
     const drug = drugById.get(key)
-    if (!drug) continue
-    const said = f.spokenDrugs.get(drug.id)
+    if (!allergyClass && !drug) continue
+    const said = allergyClass
+      ? [...f.spokenDrugs.values()].find(m => m.drug.classes.includes(allergyClass.key))
+      : f.spokenDrugs.get(drug!.id)
     if (!said) continue
     const fromRecord = f.record.allergies.includes(key)
     const spokenAllergy = f.spokenAllergies.get(key)
+    const label = allergyClass?.label ?? drug!.label
+    const relation = allergyClass ? `${said.drug.label.toLowerCase()} is an ${allergyClass.label}` : 'same medicine'
     out.push({
-      id: `exact-allergy:${drug.id}`,
+      id: `exact-allergy:${key}:${said.drug.id}`,
       verb: 'Note',
-      text: `${drug.label} allergy · same medicine`,
+      text: `${label} allergy · ${relation}`,
       basis: {
         heard: quote(said.quote),
         at: clock(said.at),
-        record: fromRecord ? `Allergy: ${drug.label}` : `Allergy said ${clock(spokenAllergy?.at ?? 0)}`,
-        risk: fromRecord ? `Recorded ${drug.label.toLowerCase()} allergy` : 'Allergy said this visit',
+        record: fromRecord ? `Allergy: ${label}` : `Allergy said ${clock(spokenAllergy?.at ?? 0)}`,
+        risk: fromRecord ? `Recorded ${label.toLowerCase()} allergy` : 'Allergy said this visit',
         source: fromRecord ? 'Patient record, allergies' : 'Patient statement this visit',
       },
       priority: PRIORITY.Note,
