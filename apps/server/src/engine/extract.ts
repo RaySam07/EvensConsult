@@ -218,6 +218,8 @@ export class Extractor {
     for (const match of lower.matchAll(penicillinAllergy)) {
       const before = lower.slice(Math.max(0, (match.index ?? 0) - 48), match.index ?? 0)
       const clause = before.split(/[.?!,;]|\b(?:but|however|actually)\b/).pop() ?? before
+      const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:is|was|has|had)(?:\s+been)?(?:\s+a)?\s*$/.test(clause)
+      if (thirdParty) continue
       allergyPolarity = /\b(?:no|not|denies|denied|without|never)\b/.test(clause) ? 'negative' : 'positive'
     }
     if (allergyPolarity === 'positive') out.allergies.push('penicillin')

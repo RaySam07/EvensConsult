@@ -189,6 +189,13 @@ describe('safety rules', () => {
     fluclox.hear('doctor', "I'll prescribe flucloxacillin.", 10)
     expect(fluclox.state().suggestion?.text).toBe('Penicillin allergy · flucloxacillin is a penicillin')
 
+    const familyAllergy = visit()
+    familyAllergy.reset('nasser')
+    familyAllergy.start()
+    familyAllergy.hear('patient', 'My father is allergic to penicillin.', 5)
+    familyAllergy.hear('doctor', "I'll prescribe amoxicillin.", 10)
+    expect(familyAllergy.state().suggestion?.verb).not.toBe('Note')
+
     const plural = visit()
     plural.reset('nasser')
     plural.start()
