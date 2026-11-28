@@ -6,7 +6,7 @@ import type { MemoryStore, VisitRecord } from './memory-core'
 
 /** A privacy-conscious audit event: metadata about decisions and deliveries, never transcript content. */
 export interface AuditEvent {
-  type: 'consent' | 'close-preview' | 'approve' | 'delivery' | 'retry' | 'correct'
+  type: 'consent' | 'close-preview' | 'voice-edit' | 'approve' | 'delivery' | 'retry' | 'correct'
   patient: string
   writer?: string
   delivery?: string

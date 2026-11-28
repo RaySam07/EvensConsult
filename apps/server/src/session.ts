@@ -27,6 +27,44 @@ export function guessSpeaker(text: string): Speaker {
   return DOCTOR_LINE.test(text.trim()) ? 'doctor' : 'patient'
 }
 
+function closeOrder(lower: string) {
+  return /\b(cbc|complete blood count)\b/.test(lower)
+    ? 'CBC'
+    : /\becg\b|\belectrocardiogram\b/.test(lower)
+      ? 'ECG'
+      : /\b(blood tests?|bloods|blood count|fbc)\b/.test(lower)
+        ? 'Blood tests'
+        : /\bx-?ray\b/.test(lower)
+          ? 'X-ray'
+          : undefined
+}
+
+function closeTargets(lower: string) {
+  return {
+    letter: /letter|patient/.test(lower),
+    followup: /follow/.test(lower),
+    orders: /order|ecg|cbc|blood tests?|bloods|blood count|fbc|x-?ray/.test(lower),
+    note: /note/.test(lower),
+    order: closeOrder(lower),
+  }
+}
+
+function moveCommandWhen(lower: string) {
+  if (!/^(move|change)\b/.test(lower) || !/follow|appointment|visit|\bit\b/.test(lower)) return undefined
+  return parseFollowup(lower.replace(/^(move|change)(?: the)?(?: follow[- ]?up| appointment| visit| it)?(?: to)?/, ''))
+}
+
+/** Exact close-edit shapes. Live one-microphone attribution can treat these imperatives as doctor speech. */
+function looksLikeCloseCommand(text: string) {
+  const lower = text.trim().toLowerCase()
+  if (!/^(move|change|no|skip|add|cancel)\b/.test(lower)) return false
+  if (moveCommandWhen(lower)) return true
+  const targets = closeTargets(lower)
+  if (/^(no|skip|cancel)\b/.test(lower)) return targets.letter || targets.followup || targets.orders || targets.note
+  if (/^add\b/.test(lower)) return !!targets.order || targets.letter || targets.followup
+  return false
+}
+
 type Listener = (msg: ServerMsg) => void
 
 function compactSentLabel(label: string) {
@@ -435,7 +473,8 @@ export class Session {
 
   /** A finished sentence from live speech: decide whose it is, then hear it. */
   heardLive(text: string) {
-    const who: Speaker = this.speaker === 'auto' ? guessSpeaker(text) : this.speaker
+    const guessed: Speaker = this.speaker === 'auto' ? guessSpeaker(text) : this.speaker
+    const who: Speaker = this.speaker === 'auto' && this.screen === 'close' && looksLikeCloseCommand(text) ? 'doctor' : guessed
     this.hear(who, text)
   }
 
@@ -676,62 +715,36 @@ export class Session {
     const lower = text.trim().toLowerCase()
     if (!/^(move|change|no|skip|add|cancel)\b/.test(lower)) return false
 
-    if (/^(move|change)\b/.test(lower) && /follow|appointment|visit|\bit\b/.test(lower)) {
-      const when = parseFollowup(lower.replace(/^(move|change)(?: the)?(?: follow[- ]?up| appointment| visit| it)?(?: to)?/, ''))
-      if (!when) return false
-      this.followup = when
-      this.closeFollowup = when
+    if (!looksLikeCloseCommand(lower)) return false
+    const moved = moveCommandWhen(lower)
+    if (moved) {
+      this.followup = moved
+      this.closeFollowup = moved
       this.closeOmissions.delete('followup')
+      this.audit({ type: 'voice-edit', detail: 'followup' })
       return true
     }
 
+    const targets = closeTargets(lower)
     if (/^(no|skip|cancel)\b/.test(lower)) {
-      let matched = false
-      if (/letter|patient/.test(lower)) {
-        this.closeOmissions.add('letter')
-        matched = true
-      }
-      if (/follow/.test(lower)) {
-        this.closeOmissions.add('followup')
-        matched = true
-      }
-      if (/order|ecg|cbc|blood tests?|bloods|blood count|fbc|x-?ray/.test(lower)) {
-        this.closeOmissions.add('orders')
-        matched = true
-      }
-      if (/note/.test(lower)) {
-        this.closeOmissions.add('note')
-        matched = true
-      }
-      return matched
+      if (targets.letter) this.closeOmissions.add('letter')
+      if (targets.followup) this.closeOmissions.add('followup')
+      if (targets.orders) this.closeOmissions.add('orders')
+      if (targets.note) this.closeOmissions.add('note')
+      this.audit({ type: 'voice-edit', detail: 'omit outputs' })
+      return true
     }
 
     if (/^add\b/.test(lower)) {
-      let matched = false
-      const order = /\b(cbc|complete blood count)\b/.test(lower)
-        ? 'CBC'
-        : /\becg\b|\belectrocardiogram\b/.test(lower)
-          ? 'ECG'
-          : /\b(blood tests?|bloods|blood count|fbc)\b/.test(lower)
-            ? 'Blood tests'
-            : /\bx-?ray\b/.test(lower)
-              ? 'X-ray'
-              : undefined
-      if (order) {
-        this.closeAddedOrders.add(order)
-        if (!this.orders.includes(order)) this.orders.push(order)
+      if (targets.order) {
+        this.closeAddedOrders.add(targets.order)
+        if (!this.orders.includes(targets.order)) this.orders.push(targets.order)
         this.closeOmissions.delete('orders')
-        matched = true
       }
-      if (/letter/.test(lower)) {
-        this.closeOmissions.delete('letter')
-        matched = true
-      }
-      if (/follow/.test(lower)) {
-        this.closeOmissions.delete('followup')
-        matched = true
-      }
-      return matched
+      if (targets.letter) this.closeOmissions.delete('letter')
+      if (targets.followup) this.closeOmissions.delete('followup')
+      this.audit({ type: 'voice-edit', detail: 'restore or add outputs' })
+      return true
     }
     return false
   }
