@@ -183,6 +183,7 @@ function instructionApplies(lower: string, d: Drug, verbRe: RegExp): boolean {
 function adverseDrugContext(before: string, after: string): boolean {
   return /^\W*allergy\b/.test(after)
     || /^\W*(?:gives?|gave|causes?|caused)\s+me\s+(?:a\s+)?(?:rash|reaction)\b/.test(after)
+    || /^\W*(?:did not|didn't|does not|doesn't|do not|don't)\s+(?:give|cause)\s+me\s+(?:a\s+)?(?:rash|reaction)\b/.test(after)
     || /\b(?:rash|reaction)\s+(?:with|from)\s*$/.test(before)
 }
 
@@ -212,7 +213,8 @@ function notTaken(lower: string, d: Drug): boolean {
       const pastUse = /\b(?:was|had been)\s+(?:on|taking|using)\s*$/.test(before) || /^\W*(?:until|up to)\s+/.test(afterMention)
       const nonadherence = nonadherenceAfter(afterMention)
       const adverse = adverseDrugContext(before, afterMention)
-      const negated = hypothetical || thirdParty || remotePast || pastUse || nonadherence || adverse || /\b(never|don't|do not|haven't|have not|didn't|did not|not|cannot take|can't take|could not take|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+      const allergyObject = /\b(?:allergic(?:\s+reaction)?\s+to|allergy\s+to|reaction\s+to)\s+(?:the\s+)?$/.test(before)
+      const negated = hypothetical || thirdParty || remotePast || pastUse || nonadherence || adverse || allergyObject || /\b(never|don't|do not|haven't|have not|didn't|did not|not|cannot take|can't take|could not take|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take)\b[^.,]*$/.test(before)
       if (!negated) return false
       // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
       const after = lower.slice(at + name.length)
@@ -236,11 +238,11 @@ function statedNoncurrent(lower: string, d: Drug): boolean {
       const hypothetical = /\b(?:can|could|should)\s+i\s+(?:take|use|try)\b[^.?!,;]*$|\bif\s+i\s+(?:took|take|use|used)\b[^.?!,;]*$|\b(?:plan|planning|going)\s+to\s+(?:take|use|start|try)\b[^.?!,;]*$/.test(before)
       const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:takes|is taking|uses|is on)\b[^.?!,;]*$/.test(before)
       if (hypothetical || thirdParty) continue
-      if (/\b(?:not allergic to|no allergy to|never had a reaction to)\b[^.,]*$/.test(before)) continue
+      if (/\b(?:not allergic to|no allergy to|never had a reaction to|had no reaction to|have no reaction to|did not have a reaction to|no reaction to)\b[^.,]*$/.test(before)) continue
       const afterMention = lower.slice(at + name.length, at + name.length + 90)
       if (nonadherenceAfter(afterMention)) return true
       if (/\b(?:was|had been)\s+(?:on|taking|using)\s*$/.test(before)) return true
-      if (/\b(never|don't\s+(?:take|use)|do not\s+(?:take|use)|haven't\s+(?:taken|used)|have not\s+(?:taken|used)|didn't\s+(?:take|use)|did not\s+(?:take|use)|not\s+(?:taking|using|on)|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)) return true
+      if (/\b(never|don't\s+(?:take|use)|do not\s+(?:take|use)|haven't\s+(?:taken|used)|have not\s+(?:taken|used)|didn't\s+(?:take|use)|did not\s+(?:take|use)|not\s+(?:taking|using|on)|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take)\b[^.,]*$/.test(before)) return true
     }
   }
   return false
@@ -341,14 +343,14 @@ export class Extractor {
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
-    const penicillinAllergy = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to|reaction to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b|\\b(?:had|have|get|got|developed?)\\s+(?:a\\s+)?(?:rash|reaction)\\s+(?:to|with|from)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+(?:gives?|gave|causes?|caused)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b(?:cannot|can't|could not)\\s+take\\s+${penicillinAgent}\\b[^.!?]*\\b(?:rash|reaction|allergy)\\b`, 'g')
+    const penicillinAllergy = new RegExp(`\\b(?:allergic(?: reaction)? to|allergy to|reaction to)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+allergy\\b|\\b(?:had|have|get|got|developed?)\\s+(?:a\\s+)?(?:rash|reaction)\\s+(?:to|with|from)\\s+(?:the\\s+)?${penicillinAgent}\\b|\\b${penicillinAgent}\\s+(?:gives?|gave|causes?|caused)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b${penicillinAgent}\\s+(?:did not|didn't|does not|doesn't|do not|don't)\\s+(?:give|cause)\\s+me\\s+(?:a\\s+)?(?:rash|reaction)\\b|\\b(?:cannot|can't|could not)\\s+take\\s+${penicillinAgent}\\b[^.!?]*\\b(?:rash|reaction|allergy)\\b`, 'g')
     let allergyPolarity: 'positive' | 'negative' | undefined
     for (const match of lower.matchAll(penicillinAllergy)) {
       const before = lower.slice(Math.max(0, (match.index ?? 0) - 48), match.index ?? 0)
       const clause = before.split(/[.?!,;]|\b(?:but|however|actually)\b/).pop() ?? before
       const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:is|was|has|had)(?:\s+been)?(?:\s+a)?\s*$/.test(clause)
       if (thirdParty) continue
-      allergyPolarity = /\b(?:no|not|denies|denied|without|never)\b/.test(clause) ? 'negative' : 'positive'
+      allergyPolarity = /\b(?:no|not|denies|denied|without|never|didn't|don't|doesn't)\b/.test(clause) || /\b(?:did not|didn't|does not|doesn't|do not|don't)\b/.test(match[0]) ? 'negative' : 'positive'
     }
     if (speaker === 'patient') {
       if (allergyPolarity === 'positive') out.allergies.push('penicillin')
