@@ -614,7 +614,7 @@ export class Session {
 
   private evaluate() {
     this.facts.now = Math.max(this.elapsed(), this.utterances.at(-1)?.at ?? 0)
-    const pending = [...candidates(this.facts), ...this.reportCandidates()].filter(c => !this.handled.has(c.id) && !isResolved(c, this.facts.doctor))
+    const pending = [...candidates(this.facts).filter(c => this.checklistOn(c)), ...this.reportCandidates()].filter(c => !this.handled.has(c.id) && !isResolved(c, this.facts.doctor))
     const next = choose(pending, this.current)
     if (this.current && next?.id !== this.current.id && this.screen === 'basis') this.screen = 'listen'
     this.current = next
@@ -640,6 +640,16 @@ export class Session {
     this.reports = { ...r, case: view }
     this.emit({ type: 'reports', reports: this.reports })
     return true
+  }
+
+  /**
+   * The consultation checklist ("Any medicines, even over the counter?", "Any breathlessness?") is what any doctor
+   * asks anyway, so it stays off the lens. The one kept: allergies before a prescription when none are recorded,
+   * which guards a prescription. CHECKLIST=on brings the whole list back. Interactions and red flags are untouched.
+   */
+  private checklistOn(c: Candidate) {
+    if (c.basis.source !== 'Consultation checklist') return true
+    return this.services.env.CHECKLIST === 'on' || c.id === 'ask-allergies'
   }
 
   /** A live connection from DeepSeek: shown above the pre-visit cues, below every rule-based safety prompt. */
