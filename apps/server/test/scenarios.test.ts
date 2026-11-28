@@ -52,7 +52,7 @@ describe('brief rows', () => {
   })
 
   it('uses the exact measured rows for the Menon brief', () => {
-    const s = new Session()
+    const s = new Session({}, services([INR(3.8)]))
     sessions.push(s)
     expect(s.state().brief).toEqual({
       name: 'R. Menon, 61 · allergy: penicillin',

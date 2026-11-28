@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import type { VisitOutputs } from '../../../packages/protocol/index'
 import { inboxMessages } from '../src/engine/rules-data'
 import { patients } from '../src/engine/rules-data'
-import { buildEmail, buildIcs, calendarConsults, calendarInsert, GOOGLE_TOKEN_FILE, gmailLabs, resolveFollowup } from '../src/integrations/google'
+import { buildEmail, buildIcs, calendarConsults, calendarInsert, gmailLabs, resolveFollowup } from '../src/integrations/google'
 import { createNotionVisit, readNotionLastVisit } from '../src/integrations/notion'
 import { integrationSinks, refreshIntegrationReads } from '../src/integrations/runtime'
 import { rewriteOutputs } from '../src/integrations/writer'
@@ -29,6 +30,8 @@ function outputs(): VisitOutputs {
   }
 }
 
+const TEST_GOOGLE_TOKEN_FILE = join(tmpdir(), `even-consult-google-${process.pid}.json`)
+
 const env = {
   GOOGLE_CLIENT_ID: 'client',
   GOOGLE_CLIENT_SECRET: 'secret',
@@ -39,18 +42,16 @@ const env = {
   NOTION_TOKEN: 'notion-token',
   NOTION_DATABASE_ID: 'database-id',
   LAB_SENDER: 'results@citylab.example',
+  GOOGLE_TOKEN_FILE: TEST_GOOGLE_TOKEN_FILE,
 }
 
-let oldToken: string | undefined
 beforeEach(() => {
-  oldToken = existsSync(GOOGLE_TOKEN_FILE) ? readFileSync(GOOGLE_TOKEN_FILE, 'utf8') : undefined
-  mkdirSync(dirname(GOOGLE_TOKEN_FILE), { recursive: true })
-  writeFileSync(GOOGLE_TOKEN_FILE, JSON.stringify({ access_token: 'fake-access', refresh_token: 'fake-refresh', expires_at: Date.now() + 3_600_000 }))
+  mkdirSync(dirname(TEST_GOOGLE_TOKEN_FILE), { recursive: true })
+  writeFileSync(TEST_GOOGLE_TOKEN_FILE, JSON.stringify({ access_token: 'fake-access', refresh_token: 'fake-refresh', expires_at: Date.now() + 3_600_000 }))
 })
 
 afterEach(() => {
-  if (oldToken === undefined) rmSync(GOOGLE_TOKEN_FILE, { force: true })
-  else writeFileSync(GOOGLE_TOKEN_FILE, oldToken)
+  rmSync(TEST_GOOGLE_TOKEN_FILE, { force: true })
 })
 
 describe('integration request shapes', () => {
@@ -79,7 +80,7 @@ describe('integration request shapes', () => {
   })
 
   it('posts a Calendar event with the resolved start and timezone while deduplicating concurrent refreshes', async () => {
-    writeFileSync(GOOGLE_TOKEN_FILE, JSON.stringify({ access_token: 'expired-access', refresh_token: 'fake-refresh', expires_at: Date.now() - 1000 }))
+    writeFileSync(TEST_GOOGLE_TOKEN_FILE, JSON.stringify({ access_token: 'expired-access', refresh_token: 'fake-refresh', expires_at: Date.now() - 1000 }))
     const calls: { url: string; body?: unknown }[] = []
     let tokenCalls = 0
     const fake = async (url: string, init?: RequestInit) => {
@@ -195,7 +196,7 @@ describe('real delivery sinks with fake fetch', () => {
 
   it('uses SMTP email and a clinic-only METHOD:REQUEST .ics fallback when OAuth is unavailable', async () => {
     const { unlinkSync } = await import('node:fs')
-    unlinkSync(GOOGLE_TOKEN_FILE)
+    unlinkSync(TEST_GOOGLE_TOKEN_FILE)
     const mail: any[] = []
     const transport = { async sendMail(args: any) { mail.push(args); return { messageId: `smtp-${mail.length}` } } }
     const fake = async (url: string) => {
@@ -217,7 +218,7 @@ describe('real delivery sinks with fake fetch', () => {
 
   it('keeps zero-key sinks in honest demo mode when nothing is configured', async () => {
     const { unlinkSync } = await import('node:fs')
-    unlinkSync(GOOGLE_TOKEN_FILE)
+    unlinkSync(TEST_GOOGLE_TOKEN_FILE)
     const fake = async () => json({})
     const sinks = integrationSinks({}, fake, demoSinks)
     for (const sink of sinks) expect((await sink.deliver(outputs(), patients[0])).status).toBe('demo')
