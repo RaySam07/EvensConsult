@@ -137,12 +137,29 @@ function encodedWord(s: string) {
   return /[^\x20-\x7e]/.test(s) ? `=?UTF-8?B?${Buffer.from(s).toString('base64')}?=` : s
 }
 
+function headerText(s: string) {
+  return s.replace(/[\r\n]+/g, ' ').replace(/[\x00-\x1f\x7f]/g, '').trim()
+}
+
+function address(s: string, field: string) {
+  const clean = headerText(s)
+  if (!/^[^\s@,<>]+@[^\s@,<>]+$/.test(clean)) throw new Error(`${field} is not a single safe email address`)
+  return clean
+}
+
+function base64Lines(input: string) {
+  const encoded = Buffer.from(input, 'utf8').toString('base64')
+  const lines: string[] = []
+  for (let i = 0; i < encoded.length; i += 76) lines.push(encoded.slice(i, i + 76))
+  return lines.join('\r\n')
+}
+
 export function buildEmail(args: { to: string; subject: string; body: string; from?: string; cc?: string; ics?: string }) {
   const headers = [
-    `To: ${args.to}`,
-    ...(args.cc ? [`Cc: ${args.cc}`] : []),
-    ...(args.from ? [`From: ${args.from}`] : []),
-    `Subject: ${encodedWord(args.subject)}`,
+    `To: ${address(args.to, 'To')}`,
+    ...(args.cc ? [`Cc: ${address(args.cc, 'Cc')}`] : []),
+    ...(args.from ? [`From: ${address(args.from, 'From')}`] : []),
+    `Subject: ${encodedWord(headerText(args.subject))}`,
     'MIME-Version: 1.0',
   ]
   let body: string
@@ -154,18 +171,18 @@ export function buildEmail(args: { to: string; subject: string; body: string; fr
       'Content-Type: text/plain; charset="UTF-8"',
       'Content-Transfer-Encoding: base64',
       '',
-      Buffer.from(args.body, 'utf8').toString('base64'),
+      base64Lines(args.body),
       `--${boundary}`,
       'Content-Type: text/calendar; method=REQUEST; charset="UTF-8"',
       'Content-Transfer-Encoding: base64',
       'Content-Disposition: attachment; filename="invite.ics"',
       '',
-      Buffer.from(args.ics, 'utf8').toString('base64'),
+      base64Lines(args.ics),
       `--${boundary}--`,
     ].join('\r\n')
   } else {
     headers.push('Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64')
-    body = Buffer.from(args.body, 'utf8').toString('base64')
+    body = base64Lines(args.body)
   }
   return b64([...headers, '', body].join('\r\n'))
 }
@@ -266,12 +283,16 @@ export async function calendarInsert(fetchImpl: FetchLike, env: Env, title: stri
   return data
 }
 
+function icsText(s: string) {
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
+}
+
 export function buildIcs(title: string, when: string, env: Env) {
   const tz = env.CLINIC_TZ ?? 'Asia/Dubai'
   const time = resolveFollowup(when, new Date(), tz)
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
   const local = (s: string) => s.replace(/[-:]/g, '')
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Consult//EN', 'METHOD:REQUEST', 'BEGIN:VEVENT', `UID:${Date.now()}@consult.local`, `DTSTAMP:${stamp}`, `DTSTART;TZID=${tz}:${local(time.start.dateTime)}`, `DTEND;TZID=${tz}:${local(time.end.dateTime)}`, `SUMMARY:${title}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Consult//EN', 'METHOD:REQUEST', 'BEGIN:VEVENT', `UID:${Date.now()}@consult.local`, `DTSTAMP:${stamp}`, `DTSTART;TZID=${tz}:${local(time.start.dateTime)}`, `DTEND;TZID=${tz}:${local(time.end.dateTime)}`, `SUMMARY:${icsText(title)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
 }
 
 export function smtpConfigured(env: Env) {

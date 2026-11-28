@@ -62,6 +62,13 @@ describe('integration request shapes', () => {
     expect(mime).toContain('To: x@example.com')
     expect(mime).toContain('MIME-Version: 1.0')
     expect(mime).toContain('Content-Type: text/plain; charset="UTF-8"')
+    const longBody = buildEmail({ to: 'x@example.com', subject: 'long', body: 'x'.repeat(200) })
+    const longMime = Buffer.from(longBody, 'base64url').toString('utf8')
+    expect(longMime.split('\r\n').filter(line => line.length > 76 && !line.startsWith('Subject:'))).toEqual([])
+    const injected = buildEmail({ to: 'x@example.com', subject: 'Visit\r\nBcc: attacker@example.com', body: 'body' })
+    const injectedMime = Buffer.from(injected, 'base64url').toString('utf8')
+    expect(injectedMime).not.toMatch(/\r\nBcc: attacker@example\.com/)
+    expect(() => buildEmail({ to: 'x@example.com\r\nBcc: attacker@example.com', subject: 'x', body: 'x' })).toThrow('safe email')
   })
 
   it('resolves Tuesday morning to the next Tuesday 09:00 in the clinic timezone', () => {
@@ -70,6 +77,9 @@ describe('integration request shapes', () => {
     const ics = buildIcs('Follow-up · R. Menon', 'Tuesday morning', env)
     expect(ics).toContain('METHOD:REQUEST')
     expect(ics).toContain('DTSTART;TZID=Asia/Dubai:')
+    const escaped = buildIcs('Follow-up, urgent; bring results\nNo injection', 'Tuesday morning', env)
+    expect(escaped).toContain('SUMMARY:Follow-up\\, urgent\\; bring results\\nNo injection')
+    expect(escaped).not.toContain('SUMMARY:Follow-up, urgent')
   })
 
   it('resolves relative follow-ups in the clinic timezone, not the server timezone', () => {

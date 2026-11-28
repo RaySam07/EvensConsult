@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T00:38:19.510Z",
+  "generatedAt": "2026-11-28T00:40:01.010Z",
   "warning": "LOCAL SANDBOX ONLY: localhost fakes received these requests. No real Google, Notion or Anthropic service was contacted.",
   "records": [
     {
@@ -7,7 +7,7 @@
       "method": "POST",
       "url": "/oauth2/v4/token",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "content-type": "application/x-www-form-urlencoded",
         "accept": "*/*",
@@ -22,9 +22,9 @@
     {
       "service": "google",
       "method": "GET",
-      "url": "/calendar/v3/calendars/primary/events?timeMin=2026-11-28T00%3A38%3A14.818Z&maxResults=10&singleEvents=true&orderBy=startTime&q=Consult",
+      "url": "/calendar/v3/calendars/primary/events?timeMin=2026-11-28T00%3A39%3A56.323Z&maxResults=10&singleEvents=true&orderBy=startTime&q=Consult",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -40,7 +40,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example+newer_than%3A7d+INR+%22R.+Menon%22&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -56,7 +56,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -72,7 +72,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example+newer_than%3A7d+INR+%22A.+Patel%22&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -88,7 +88,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -104,7 +104,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example+newer_than%3A7d+INR+%22L.+Nasser%22&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -120,7 +120,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -136,7 +136,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example+newer_than%3A7d+INR+%22M.+Chen%22&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -152,7 +152,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -168,7 +168,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages?q=from%3Aresults%40citylab.example+newer_than%3A7d+INR+%22S.+Ali%22&maxResults=10",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -184,7 +184,7 @@
       "method": "GET",
       "url": "/gmail/v1/users/me/messages/lab-1?format=full",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -200,7 +200,7 @@
       "method": "POST",
       "url": "/oauth2/v4/token",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "content-type": "application/x-www-form-urlencoded",
         "accept": "*/*",
@@ -217,7 +217,7 @@
       "method": "POST",
       "url": "/calendar/v3/calendars/primary/events",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -246,7 +246,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -255,82 +255,19 @@
         "sec-fetch-mode": "cors",
         "user-agent": "node",
         "accept-encoding": "gzip, deflate",
-        "content-length": "880"
+        "content-length": "896"
       },
       "body": {
-        "raw": "<870 base64url chars; decoded below>"
+        "raw": "<886 base64url chars; decoded below>"
       },
-      "decodedMime": "To: patient.demo@example.com\r\nSubject: Summary of today's visit\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n4KSo4KSu4KS44KWN4KSk4KWHIOCktuCljeCksOClgCDgpK7gpYfgpKjgpKgsCuCkhuCknCDgpJXgpYAg4KSu4KWB4KSy4KS+4KSV4KS+4KSkIOCkleCkviDgpLjgpL7gpLDgpL7gpILgpLY6CuKAoiDgpIbgpIfgpKzgpYHgpKrgpY3gpLDgpYvgpKvgpYfgpKgg4KSoIOCksuClh+CkguClpArigKIg4KSm4KSw4KWN4KSmIOCkleClhyDgpLLgpL/gpI8g4KSq4KWI4KSw4KS+4KS44KS/4KSf4KS+4KSu4KWL4KSyIOCksuClh+CkguClpArigKIg4KSG4KScIOCkiOCkuOClgOCknOClgCDgpLngpYvgpJfgpL7gpaQK4oCiIOCkheCkl+CksuClgCDgpK7gpYHgpLLgpL7gpJXgpL7gpKQ6IOCkruCkguCkl+CksuCkteCkvuCksCDgpLjgpYHgpKzgpLngpaQ="
+      "decodedMime": "To: patient.demo@example.com\r\nSubject: Summary of today's visit\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n4KSo4KSu4KS44KWN4KSk4KWHIOCktuCljeCksOClgCDgpK7gpYfgpKjgpKgsCuCkhuCknCDgpJXg\r\npYAg4KSu4KWB4KSy4KS+4KSV4KS+4KSkIOCkleCkviDgpLjgpL7gpLDgpL7gpILgpLY6CuKAoiDg\r\npIbgpIfgpKzgpYHgpKrgpY3gpLDgpYvgpKvgpYfgpKgg4KSoIOCksuClh+CkguClpArigKIg4KSm\r\n4KSw4KWN4KSmIOCkleClhyDgpLLgpL/gpI8g4KSq4KWI4KSw4KS+4KS44KS/4KSf4KS+4KSu4KWL\r\n4KSyIOCksuClh+CkguClpArigKIg4KSG4KScIOCkiOCkuOClgOCknOClgCDgpLngpYvgpJfgpL7g\r\npaQK4oCiIOCkheCkl+CksuClgCDgpK7gpYHgpLLgpL7gpJXgpL7gpKQ6IOCkruCkguCkl+CksuCk\r\nteCkvuCksCDgpLjgpYHgpKzgpLngpaQ="
     },
     {
       "service": "google",
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:34585",
-        "connection": "keep-alive",
-        "authorization": "<redacted>",
-        "content-type": "application/json",
-        "accept": "*/*",
-        "accept-language": "*",
-        "sec-fetch-mode": "cors",
-        "user-agent": "node",
-        "accept-encoding": "gzip, deflate",
-        "content-length": "310"
-      },
-      "body": {
-        "raw": "<300 base64url chars; decoded below>"
-      },
-      "decodedMime": "To: nurse@example.com\r\nSubject: =?UTF-8?B?T3JkZXJzIMK3IFZpc2l0IMK3IFIuIE1lbm9uIMK3IDI4IE5vdg==?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n4oCiIEVDRyBmb3IgUi4gTWVub24="
-    },
-    {
-      "service": "google",
-      "method": "POST",
-      "url": "/gmail/v1/users/me/messages/send",
-      "headers": {
-        "host": "127.0.0.1:34585",
-        "connection": "keep-alive",
-        "authorization": "<redacted>",
-        "content-type": "application/json",
-        "accept": "*/*",
-        "accept-language": "*",
-        "sec-fetch-mode": "cors",
-        "user-agent": "node",
-        "accept-encoding": "gzip, deflate",
-        "content-length": "658"
-      },
-      "body": {
-        "raw": "<648 base64url chars; decoded below>"
-      },
-      "decodedMime": "To: clinic@example.com\r\nSubject: =?UTF-8?B?VmlzaXQgwrcgUi4gTWVub24gwrcgMjggTm92?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nUwpDaGVzdCB0aWdodG5lc3MgZm9yIHRocmVlIGRheXM7IHdvcnNlIG9uIHN0YWlyczsgZWFzZXMgd2l0aCByZXN0OyB0b29rIGlidXByb2ZlbiB0aGlzIHdlZWsuCgpPCkJQIDEzOC84Ni4KCkEKRm9yIHRoZSB0cmVhdGluZyBkb2N0b3IgdG8gYXNzZXNzLgoKUApTdG9wIGlidXByb2ZlbjsgdXNlIHBhcmFjZXRhbW9sIGlmIG5lZWRlZDsgRUNHIHRvZGF5OyByZXZpZXcgVHVlc2RheSBtb3JuaW5nLg=="
-    },
-    {
-      "service": "google",
-      "method": "POST",
-      "url": "/gmail/v1/users/me/messages/send",
-      "headers": {
-        "host": "127.0.0.1:34585",
-        "connection": "keep-alive",
-        "authorization": "<redacted>",
-        "content-type": "application/json",
-        "accept": "*/*",
-        "accept-language": "*",
-        "sec-fetch-mode": "cors",
-        "user-agent": "node",
-        "accept-encoding": "gzip, deflate",
-        "content-length": "880"
-      },
-      "body": {
-        "raw": "<870 base64url chars; decoded below>"
-      },
-      "decodedMime": "To: patient.demo@example.com\r\nSubject: Summary of today's visit\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n4KSo4KSu4KS44KWN4KSk4KWHIOCktuCljeCksOClgCDgpK7gpYfgpKjgpKgsCuCkhuCknCDgpJXgpYAg4KSu4KWB4KSy4KS+4KSV4KS+4KSkIOCkleCkviDgpLjgpL7gpLDgpL7gpILgpLY6CuKAoiDgpIbgpIfgpKzgpYHgpKrgpY3gpLDgpYvgpKvgpYfgpKgg4KSoIOCksuClh+CkguClpArigKIg4KSm4KSw4KWN4KSmIOCkleClhyDgpLLgpL/gpI8g4KSq4KWI4KSw4KS+4KS44KS/4KSf4KS+4KSu4KWL4KSyIOCksuClh+CkguClpArigKIg4KSG4KScIOCkiOCkuOClgOCknOClgCDgpLngpYvgpJfgpL7gpaQK4oCiIOCkheCkl+CksuClgCDgpK7gpYHgpLLgpL7gpJXgpL7gpKQ6IOCkruCkguCkl+CksuCkteCkvuCksCDgpLjgpYHgpKzgpLngpaQ="
-    },
-    {
-      "service": "google",
-      "method": "POST",
-      "url": "/gmail/v1/users/me/messages/send",
-      "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -351,7 +288,7 @@
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -360,19 +297,19 @@
         "sec-fetch-mode": "cors",
         "user-agent": "node",
         "accept-encoding": "gzip, deflate",
-        "content-length": "658"
+        "content-length": "666"
       },
       "body": {
-        "raw": "<648 base64url chars; decoded below>"
+        "raw": "<656 base64url chars; decoded below>"
       },
-      "decodedMime": "To: clinic@example.com\r\nSubject: =?UTF-8?B?VmlzaXQgwrcgUi4gTWVub24gwrcgMjggTm92?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nUwpDaGVzdCB0aWdodG5lc3MgZm9yIHRocmVlIGRheXM7IHdvcnNlIG9uIHN0YWlyczsgZWFzZXMgd2l0aCByZXN0OyB0b29rIGlidXByb2ZlbiB0aGlzIHdlZWsuCgpPCkJQIDEzOC84Ni4KCkEKRm9yIHRoZSB0cmVhdGluZyBkb2N0b3IgdG8gYXNzZXNzLgoKUApTdG9wIGlidXByb2ZlbjsgdXNlIHBhcmFjZXRhbW9sIGlmIG5lZWRlZDsgRUNHIHRvZGF5OyByZXZpZXcgVHVlc2RheSBtb3JuaW5nLg=="
+      "decodedMime": "To: clinic@example.com\r\nSubject: =?UTF-8?B?VmlzaXQgwrcgUi4gTWVub24gwrcgMjggTm92?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nUwpDaGVzdCB0aWdodG5lc3MgZm9yIHRocmVlIGRheXM7IHdvcnNlIG9uIHN0YWlyczsgZWFzZXMg\r\nd2l0aCByZXN0OyB0b29rIGlidXByb2ZlbiB0aGlzIHdlZWsuCgpPCkJQIDEzOC84Ni4KCkEKRm9y\r\nIHRoZSB0cmVhdGluZyBkb2N0b3IgdG8gYXNzZXNzLgoKUApTdG9wIGlidXByb2ZlbjsgdXNlIHBh\r\ncmFjZXRhbW9sIGlmIG5lZWRlZDsgRUNHIHRvZGF5OyByZXZpZXcgVHVlc2RheSBtb3JuaW5nLg=="
     },
     {
       "service": "google",
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -381,19 +318,19 @@
         "sec-fetch-mode": "cors",
         "user-agent": "node",
         "accept-encoding": "gzip, deflate",
-        "content-length": "658"
+        "content-length": "896"
       },
       "body": {
-        "raw": "<648 base64url chars; decoded below>"
+        "raw": "<886 base64url chars; decoded below>"
       },
-      "decodedMime": "To: clinic@example.com\r\nSubject: =?UTF-8?B?VmlzaXQgwrcgUi4gTWVub24gwrcgMjggTm92?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nUwpDaGVzdCB0aWdodG5lc3MgZm9yIHRocmVlIGRheXM7IHdvcnNlIG9uIHN0YWlyczsgZWFzZXMgd2l0aCByZXN0OyB0b29rIGlidXByb2ZlbiB0aGlzIHdlZWsuCgpPCkJQIDEzOC84Ni4KCkEKRm9yIHRoZSB0cmVhdGluZyBkb2N0b3IgdG8gYXNzZXNzLgoKUApTdG9wIGlidXByb2ZlbjsgdXNlIHBhcmFjZXRhbW9sIGlmIG5lZWRlZDsgRUNHIHRvZGF5OyByZXZpZXcgVHVlc2RheSBtb3JuaW5nLg=="
+      "decodedMime": "To: patient.demo@example.com\r\nSubject: Summary of today's visit\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n4KSo4KSu4KS44KWN4KSk4KWHIOCktuCljeCksOClgCDgpK7gpYfgpKjgpKgsCuCkhuCknCDgpJXg\r\npYAg4KSu4KWB4KSy4KS+4KSV4KS+4KSkIOCkleCkviDgpLjgpL7gpLDgpL7gpILgpLY6CuKAoiDg\r\npIbgpIfgpKzgpYHgpKrgpY3gpLDgpYvgpKvgpYfgpKgg4KSoIOCksuClh+CkguClpArigKIg4KSm\r\n4KSw4KWN4KSmIOCkleClhyDgpLLgpL/gpI8g4KSq4KWI4KSw4KS+4KS44KS/4KSf4KS+4KSu4KWL\r\n4KSyIOCksuClh+CkguClpArigKIg4KSG4KScIOCkiOCkuOClgOCknOClgCDgpLngpYvgpJfgpL7g\r\npaQK4oCiIOCkheCkl+CksuClgCDgpK7gpYHgpLLgpL7gpJXgpL7gpKQ6IOCkruCkguCkl+CksuCk\r\nteCkvuCksCDgpLjgpYHgpKzgpLngpaQ="
     },
     {
       "service": "google",
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -402,19 +339,82 @@
         "sec-fetch-mode": "cors",
         "user-agent": "node",
         "accept-encoding": "gzip, deflate",
-        "content-length": "880"
+        "content-length": "310"
       },
       "body": {
-        "raw": "<870 base64url chars; decoded below>"
+        "raw": "<300 base64url chars; decoded below>"
       },
-      "decodedMime": "To: patient.demo@example.com\r\nSubject: Summary of today's visit\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n4KSo4KSu4KS44KWN4KSk4KWHIOCktuCljeCksOClgCDgpK7gpYfgpKjgpKgsCuCkhuCknCDgpJXgpYAg4KSu4KWB4KSy4KS+4KSV4KS+4KSkIOCkleCkviDgpLjgpL7gpLDgpL7gpILgpLY6CuKAoiDgpIbgpIfgpKzgpYHgpKrgpY3gpLDgpYvgpKvgpYfgpKgg4KSoIOCksuClh+CkguClpArigKIg4KSm4KSw4KWN4KSmIOCkleClhyDgpLLgpL/gpI8g4KSq4KWI4KSw4KS+4KS44KS/4KSf4KS+4KSu4KWL4KSyIOCksuClh+CkguClpArigKIg4KSG4KScIOCkiOCkuOClgOCknOClgCDgpLngpYvgpJfgpL7gpaQK4oCiIOCkheCkl+CksuClgCDgpK7gpYHgpLLgpL7gpJXgpL7gpKQ6IOCkruCkguCkl+CksuCkteCkvuCksCDgpLjgpYHgpKzgpLngpaQ="
+      "decodedMime": "To: nurse@example.com\r\nSubject: =?UTF-8?B?T3JkZXJzIMK3IFZpc2l0IMK3IFIuIE1lbm9uIMK3IDI4IE5vdg==?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n4oCiIEVDRyBmb3IgUi4gTWVub24="
     },
     {
       "service": "google",
       "method": "POST",
       "url": "/gmail/v1/users/me/messages/send",
       "headers": {
-        "host": "127.0.0.1:34585",
+        "host": "127.0.0.1:34613",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "666"
+      },
+      "body": {
+        "raw": "<656 base64url chars; decoded below>"
+      },
+      "decodedMime": "To: clinic@example.com\r\nSubject: =?UTF-8?B?VmlzaXQgwrcgUi4gTWVub24gwrcgMjggTm92?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nUwpDaGVzdCB0aWdodG5lc3MgZm9yIHRocmVlIGRheXM7IHdvcnNlIG9uIHN0YWlyczsgZWFzZXMg\r\nd2l0aCByZXN0OyB0b29rIGlidXByb2ZlbiB0aGlzIHdlZWsuCgpPCkJQIDEzOC84Ni4KCkEKRm9y\r\nIHRoZSB0cmVhdGluZyBkb2N0b3IgdG8gYXNzZXNzLgoKUApTdG9wIGlidXByb2ZlbjsgdXNlIHBh\r\ncmFjZXRhbW9sIGlmIG5lZWRlZDsgRUNHIHRvZGF5OyByZXZpZXcgVHVlc2RheSBtb3JuaW5nLg=="
+    },
+    {
+      "service": "google",
+      "method": "POST",
+      "url": "/gmail/v1/users/me/messages/send",
+      "headers": {
+        "host": "127.0.0.1:34613",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "666"
+      },
+      "body": {
+        "raw": "<656 base64url chars; decoded below>"
+      },
+      "decodedMime": "To: clinic@example.com\r\nSubject: =?UTF-8?B?VmlzaXQgwrcgUi4gTWVub24gwrcgMjggTm92?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\nUwpDaGVzdCB0aWdodG5lc3MgZm9yIHRocmVlIGRheXM7IHdvcnNlIG9uIHN0YWlyczsgZWFzZXMg\r\nd2l0aCByZXN0OyB0b29rIGlidXByb2ZlbiB0aGlzIHdlZWsuCgpPCkJQIDEzOC84Ni4KCkEKRm9y\r\nIHRoZSB0cmVhdGluZyBkb2N0b3IgdG8gYXNzZXNzLgoKUApTdG9wIGlidXByb2ZlbjsgdXNlIHBh\r\ncmFjZXRhbW9sIGlmIG5lZWRlZDsgRUNHIHRvZGF5OyByZXZpZXcgVHVlc2RheSBtb3JuaW5nLg=="
+    },
+    {
+      "service": "google",
+      "method": "POST",
+      "url": "/gmail/v1/users/me/messages/send",
+      "headers": {
+        "host": "127.0.0.1:34613",
+        "connection": "keep-alive",
+        "authorization": "<redacted>",
+        "content-type": "application/json",
+        "accept": "*/*",
+        "accept-language": "*",
+        "sec-fetch-mode": "cors",
+        "user-agent": "node",
+        "accept-encoding": "gzip, deflate",
+        "content-length": "896"
+      },
+      "body": {
+        "raw": "<886 base64url chars; decoded below>"
+      },
+      "decodedMime": "To: patient.demo@example.com\r\nSubject: Summary of today's visit\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n4KSo4KSu4KS44KWN4KSk4KWHIOCktuCljeCksOClgCDgpK7gpYfgpKjgpKgsCuCkhuCknCDgpJXg\r\npYAg4KSu4KWB4KSy4KS+4KSV4KS+4KSkIOCkleCkviDgpLjgpL7gpLDgpL7gpILgpLY6CuKAoiDg\r\npIbgpIfgpKzgpYHgpKrgpY3gpLDgpYvgpKvgpYfgpKgg4KSoIOCksuClh+CkguClpArigKIg4KSm\r\n4KSw4KWN4KSmIOCkleClhyDgpLLgpL/gpI8g4KSq4KWI4KSw4KS+4KS44KS/4KSf4KS+4KSu4KWL\r\n4KSyIOCksuClh+CkguClpArigKIg4KSG4KScIOCkiOCkuOClgOCknOClgCDgpLngpYvgpJfgpL7g\r\npaQK4oCiIOCkheCkl+CksuClgCDgpK7gpYHgpLLgpL7gpJXgpL7gpKQ6IOCkruCkguCkl+CksuCk\r\nteCkvuCksCDgpLjgpYHgpKzgpLngpaQ="
+    },
+    {
+      "service": "google",
+      "method": "POST",
+      "url": "/gmail/v1/users/me/messages/send",
+      "headers": {
+        "host": "127.0.0.1:34613",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "content-type": "application/json",
@@ -435,7 +435,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -468,7 +468,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -485,7 +485,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -518,7 +518,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -535,7 +535,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -568,7 +568,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -585,7 +585,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -618,7 +618,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -635,7 +635,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -668,7 +668,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -685,7 +685,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -718,7 +718,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -735,7 +735,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -768,7 +768,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -785,7 +785,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -818,7 +818,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -835,7 +835,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -868,7 +868,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -885,7 +885,7 @@
       "method": "POST",
       "url": "/databases/database-id/query",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -918,7 +918,7 @@
       "method": "GET",
       "url": "/blocks/page-1/children?page_size=100",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -935,7 +935,7 @@
       "method": "POST",
       "url": "/pages",
       "headers": {
-        "host": "127.0.0.1:46379",
+        "host": "127.0.0.1:37531",
         "connection": "keep-alive",
         "authorization": "<redacted>",
         "notion-version": "2022-06-28",
@@ -1212,7 +1212,7 @@
       "method": "POST",
       "url": "/v1/messages",
       "headers": {
-        "host": "127.0.0.1:45669",
+        "host": "127.0.0.1:43751",
         "connection": "keep-alive",
         "x-api-key": "<redacted>",
         "anthropic-version": "2023-06-01",
