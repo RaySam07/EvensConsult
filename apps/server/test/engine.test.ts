@@ -3,10 +3,11 @@ import { Extractor } from '../src/engine/extract'
 import { loadVisit } from '../src/engine/rules'
 import { Session } from '../src/session'
 import { buildOutputs } from '../src/outputs'
+import { isolatedServices } from './isolated-services'
 
 const sessions: Session[] = []
 function visit() {
-  const s = new Session()
+  const s = new Session({}, isolatedServices())
   sessions.push(s)
   s.start()
   return s
@@ -212,7 +213,7 @@ describe('the lens keeps up', () => {
 
 describe('memory', () => {
   it('shows the last visit in the brief', () => {
-    const s = new Session()
+    const s = new Session({}, isolatedServices())
     sessions.push(s)
     const rows = s.state().brief!.rows
     expect(rows.at(-1)).toEqual(['Last', '12 Nov · BP 152/94', 'Memory'])

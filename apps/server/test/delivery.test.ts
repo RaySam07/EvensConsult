@@ -2,11 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { Sink } from '../src/delivery'
 import { loadVisit } from '../src/engine/rules'
 import { InMemoryStore } from '../src/memory-core'
+import { isolatedServices } from './isolated-services'
 import { Session } from '../src/session'
 
 const sessions: Session[] = []
 function session(opts: ConstructorParameters<typeof Session>[0] = {}, services?: ConstructorParameters<typeof Session>[1]) {
-  const s = new Session(opts, services)
+  const s = new Session(opts, services ?? isolatedServices())
   sessions.push(s)
   return s
 }
