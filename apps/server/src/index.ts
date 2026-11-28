@@ -12,6 +12,7 @@ import { onReports, readAuditEntries, reportDesk, verifyAudit } from './node-ser
 import { MAX_REPORT_BYTES, REPORT_TYPES } from './reports-desk'
 import { deepseekReady } from './integrations/deepseek'
 import { startTelegramIntake, telegramIntakeReady } from './integrations/telegram-intake'
+import { LivePartner } from './live-partner'
 
 const PORT = Number(process.env.PORT ?? 8787)
 const HOST = process.env.HOST ?? '127.0.0.1'
@@ -70,22 +71,33 @@ function broadcast(msg: ServerMsg) {
   for (const ws of clients) if (ws.readyState === ws.OPEN) ws.send(s)
 }
 
+// The live partner reasons over each patient sentence; in test mode a voiced doctor answers the patient.
+const partner = new LivePartner(process.env, fetch, session, (text, ms) => broadcast({ type: 'say', text, ms }))
+session.on(msg => {
+  if (msg.type === 'utterance') partner.utterance(msg.utterance)
+  else if (msg.type === 'state') partner.screen(msg.state.screen)
+})
+
 function info(): LiveInfo {
-  return { stt: !STT_ON ? 'off' : stt?.ready ? 'ready' : 'loading', device: stt?.device, speaker: session.speaker, replay: !!REPLAY }
+  return { stt: !STT_ON ? 'off' : stt?.ready ? 'ready' : 'loading', device: stt?.device, speaker: session.speaker, replay: !!REPLAY, doctorBot: partner.doctorOn }
 }
 
 const stt = STT_ON
   ? new Stt({
       ready: () => broadcast({ type: 'live', info: info() }),
-      speech: () => session.listening && broadcast({ type: 'hearing', speaking: true }),
+      speech: () => {
+        partner.activity()
+        if (session.listening) broadcast({ type: 'hearing', speaking: true })
+      },
       partial: text => {
+        partner.activity()
         if (!session.listening) return
         broadcast({ type: 'hearing', speaking: true, partial: text })
         session.preview(text)
       },
       final: (text, ms) => {
         if (!session.listening) return
-        if (process.env.DEBUG_INPUT) console.log(`heard (${ms} ms): ${text}`)
+        if (process.env.DEBUG_INPUT || process.env.LATENCY) console.log(`[heard] whisper ${ms} ms · ${text}`)
         broadcast({ type: 'hearing', speaking: false })
         session.heardLive(text)
       },
@@ -270,7 +282,14 @@ wss.on('connection', (ws: WebSocket) => {
         session.menu(msg.action)
         break
       case 'replay':
+        partner.setDoctor(false)
         session.replay(msg.visit, msg.speed ?? 1)
+        broadcast({ type: 'live', info: info() })
+        break
+      case 'doctorbot':
+        partner.setDoctor(!!msg.on)
+        if (partner.doctorOn) session.setSpeaker('patient')
+        broadcast({ type: 'live', info: info() })
         break
       case 'hear':
         if (typeof msg.text === 'string' && msg.text.trim() && msg.text.length <= 1000) {

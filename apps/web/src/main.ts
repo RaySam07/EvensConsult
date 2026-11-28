@@ -7,7 +7,7 @@ import '@fontsource/oxanium/300.css'
 import '@fontsource/oxanium/400.css'
 import '@fontsource/doto/700.css'
 import './style.css'
-import type { CaseLine, CaseLink, ClientMsg, Coded, CueState, Delivery, LensState, LiveInfo, MemoryView, ReportFile, ReportsView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { CaseLine, CaseLink, ClientMsg, Coded, CueState, Delivery, LensState, LiveInfo, LiveLink, MemoryView, ReportFile, ReportsView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
 interface AuditEntry {
@@ -115,6 +115,8 @@ let roster: RosterPatient[] = []
 type Health = { integrations?: Record<string, string> }
 let health: Health | undefined
 let pickerKey = ''
+let doctorTalking = false
+let lastDoctorMs: number | undefined
 
 const API = ((import.meta.env.VITE_SERVER_URL as string | undefined) || `http://${location.hostname || 'localhost'}:8787`).replace(/\/+$/, '')
 const tokenQ = (sep: '?' | '&') => {
@@ -129,6 +131,7 @@ function send(m: ClientMsg) {
 }
 
 const mic = new Mic(pcm => {
+  if (doctorTalking) return
   if (ws?.readyState === WebSocket.OPEN && (state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close')) ws.send(pcm)
 })
 
@@ -208,6 +211,10 @@ function connect() {
         if (m.reports.patient !== reports?.patient) reportPick = undefined
         reports = m.reports
         break
+      case 'say':
+        lastDoctorMs = m.ms
+        speak(m.text)
+        break
     }
     render()
   }
@@ -274,11 +281,13 @@ function controls(): Btn[] {
         return [
           { label: 'Patient agrees', primary: true, act: g({ type: 'consent', ok: true }) },
           { label: 'Not today', act: g({ type: 'consent', ok: false }) },
+          doctorSwitch(),
           sample,
         ]
       }
       return [
         { label: 'Start visit', primary: true, act: async () => { await ensureMic(); send({ type: 'menu', action: 'start' }) } },
+        doctorSwitch(),
         sample,
       ]
     }
@@ -288,6 +297,7 @@ function controls(): Btn[] {
         ...(state.bullets.length ? [{ label: 'Strike last line', act: g({ type: 'strike' }) }] : []),
         { label: 'Pause', act: g({ type: 'menu', action: 'pause' }) },
         { label: 'End visit', act: g({ type: 'menu', action: 'end' }) },
+        doctorSwitch(),
       ]
     case 'basis':
       return [{ label: 'Handled', primary: true, act: g({ type: 'gesture', gesture: 'tap' }) }, { label: 'Back', act: g({ type: 'gesture', gesture: 'double' }) }]
@@ -300,6 +310,43 @@ function controls(): Btn[] {
     default:
       return []
   }
+}
+
+/** Test mode: you speak as the patient, a voiced doctor answers, Consult listens to both. */
+function doctorSwitch(): Btn {
+  return {
+    label: live.doctorBot ? 'Live doctor on' : 'Talk to a live doctor',
+    primary: false,
+    act: () => {
+      if (!live.doctorBot) window.speechSynthesis?.getVoices()
+      send({ type: 'doctorbot', on: !live.doctorBot })
+    },
+  }
+}
+
+/** The test doctor's voice: the browser's own English voice for now. The mic is muted while it speaks. */
+function speak(text: string) {
+  const synth = window.speechSynthesis
+  if (!synth) return
+  const u = new SpeechSynthesisUtterance(text)
+  const voices = synth.getVoices()
+  const pick =
+    voices.find(v => /en-GB/i.test(v.lang) && /natural|online|neural/i.test(v.name)) ??
+    voices.find(v => /^en/i.test(v.lang) && /natural|online|neural/i.test(v.name)) ??
+    voices.find(v => /en-GB/i.test(v.lang)) ??
+    voices.find(v => /^en/i.test(v.lang))
+  if (pick) u.voice = pick
+  u.rate = 1.03
+  doctorTalking = true
+  const done = () => setTimeout(() => {
+    doctorTalking = false
+    renderCaption()
+  }, 250)
+  u.onend = done
+  u.onerror = done
+  synth.cancel()
+  synth.speak(u)
+  renderCaption()
 }
 
 async function ensureMic() {
@@ -478,7 +525,9 @@ function renderCaption() {
   const listening = state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close'
   $('dot').classList.toggle('live', mic.on && listening)
   const who = live.speaker === 'auto' ? 'both voices' : live.speaker
-  $('chipText').textContent = !mic.on ? 'Microphone off' : !listening ? 'Microphone ready' : speaking ? `Hearing · ${who}` : `Listening · ${who}`
+  const lastLink = reports?.case?.live?.at(-1)
+  const speed = [lastLink ? `link ${(lastLink.ms / 1000).toFixed(1)} s` : '', live.doctorBot && lastDoctorMs ? `doctor ${(lastDoctorMs / 1000).toFixed(1)} s` : ''].filter(Boolean).join(' · ')
+  $('chipText').textContent = (doctorTalking ? 'Doctor speaking · mic paused' : !mic.on ? 'Microphone off' : !listening ? 'Microphone ready' : speaking ? `Hearing · ${who}` : `Listening · ${who}`) + (speed ? ` · ${speed}` : '')
   const last = said.at(-1)
   const line = $('line')
   if (notice) line.innerHTML = `<i>${esc(notice)}</i>`
@@ -636,15 +685,18 @@ function renderReasoning() {
   const i = r?.insight
   const who = !i ? (r?.ai === 'deepseek' ? 'DeepSeek' : 'Rules only') : i.by === 'deepseek' ? `DeepSeek · ${(i.model ?? '').replace(/^deepseek\//, '')}` : 'Rules only'
   const thinking = r?.thinking ? `<div class="thinking"><i></i>DeepSeek is reasoning over ${r.files.length === 1 ? 'the report' : `${r.files.length} reports`}…</div>` : ''
+  const liveLinks = r?.case?.live ?? []
+  const liveHtml = liveLinks.length ? `<div class="sec"><h3>Live · tied to what was just said</h3>${[...liveLinks].reverse().map(liveRow).join('')}</div>` : ''
   let body: string
   if (!r) body = `<div class="empty">Waiting for the Consult server.</div>`
-  else if (!i) body = thinking || `<div class="empty">${r.files.length ? 'The reasoning appears once a report is read.' : 'No reports for this patient. The safety rules still listen; reports give DeepSeek values to reason over.'}</div>`
+  else if (!i) body = liveHtml + (thinking || `<div class="empty">${r.files.length ? 'The reasoning appears once a report is read.' : 'No reports for this patient. The safety rules and DeepSeek still listen; reports give it values to tie what is said to.'}</div>`)
   else {
     const lines = r.case?.lines ?? i.possibilities.map(p => ({ ...p, links: [], heard: 0 }))
     const cues = r.case?.cues ?? i.cues.map(c => ({ id: c.id, verb: c.verb, text: c.text, words: c.words, tests: c.tests, state: 'waiting' as const }))
     const heard = cues.filter(c => c.state !== 'waiting').length
     body = `
       <div class="ri-lens"><span class="k">On the brief</span><b>${esc(i.headline)}</b></div>
+      ${liveHtml}
       ${thinking}
       ${r.error ? `<p class="rwarn">DeepSeek: ${esc(r.error)}. Showing the plain reading.</p>` : ''}
       ${lines.length ? `<div class="sec"><h3>Possibilities · each tied to its evidence</h3>${lines.map(caseLine).join('')}</div>` : ''}
@@ -661,13 +713,16 @@ function renderReasoning() {
   $('reasoning').innerHTML = html
 }
 
-/** A patient sentence that woke a cue says which one, so the transcript and the reasoning read as one. */
+/** A patient sentence that woke a cue or a live link says which one, so the transcript and the reasoning read as one. */
 function cueTags(u: Utterance) {
   if (u.speaker !== 'patient') return ''
-  return (reports?.case?.cues ?? [])
-    .filter(c => c.quote === u.text && c.at === u.at)
-    .map(c => `<span class="tag ${c.state}">${esc(c.verb)} · ${esc(c.text)}</span>`)
-    .join('')
+  const cues = (reports?.case?.cues ?? []).filter(c => c.quote === u.text && c.at === u.at)
+  const live = (reports?.case?.live ?? []).filter(l => l.quote === u.text && l.at === u.at)
+  return [...cues, ...live].map(c => `<span class="tag ${c.state}">${esc(c.verb)} · ${esc(c.text)}</span>`).join('')
+}
+
+function liveRow(l: LiveLink) {
+  return `<div class="cue live ${l.state}"><i></i><div><b>${esc(l.verb)} · ${esc(l.text)}<span>${(l.ms / 1000).toFixed(1)} s</span></b><small>“${esc(l.quote.replace(/[.?!]+$/, ''))}” · ${mmss(l.at)}</small><small class="bears">${esc(l.why)}</small><div class="evs">${l.evidence.map(e => `<span class="ev report" data-ev="${esc(e)}" tabindex="0"><em>rests on</em>${esc(e)}</span>`).join('')}</div></div></div>`
 }
 
 /** Hovering a chip shows its source: the report row, the imaging line, or the sentence in the transcript. */

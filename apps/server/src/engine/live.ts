@@ -1,0 +1,123 @@
+// Live: the partner beside the doctor while they talk, and, for testing, a voiced doctor to talk to.
+// The partner does not give advice. It catches the one connection a talking doctor cannot hold in their head:
+// what the patient just said, tied to a specific printed value, a medicine on the record, or something said earlier.
+// Isomorphic: no fs, no network.
+import type { LiveLink, ReportFile, ReportInsight, Utterance } from '../../../../packages/protocol/index'
+import type { Patient } from './rules-data'
+import { groundingSets, reportSummary, ungrounded, usable } from './reports'
+
+export const LIVE_SYSTEM = `You sit beside a doctor during a live consultation, on their smart glasses. You see the record, the reports the patient sent, and the conversation so far. The doctor is talking and has not memorised the reports.
+Your one job: when the patient's latest words connect to something specific that the doctor cannot hold in their head right now (a printed value or finding in the reports, a medicine or allergy on the record, or something the patient said earlier in this visit), show that connection.
+The connection must be clinically real: the symptom is a recognised effect or sign of that value, finding or medicine (thirst and passing urine at night with a high calcium; confusion with a low sodium; bone or back pain with a high ALP and calcium; a dry cough with an ACE inhibitor). A loose association is not a connection.
+Return {"link": null} unless there is such a connection. Most sentences need nothing.
+Never state the obvious. Never generic advice or textbook questions (ask about smoking, consider a CT, check for anaemia, take a history). Never the reason for the visit itself. Never what the report already recommends. Never repeat lens_now or anything in already_shown. Never what the doctor has just asked about.
+When there is one, return:
+{"link":{"verb":"Ask|Check","text":"2 to 6 words for the lens: their symptom · the value or fact it ties to, e.g. Thirst · Ca 2.71 high","why":"one plain sentence for the doctor","quote":"the patient's exact words you are reacting to","evidence":["each value, medicine or earlier statement it rests on, as printed"],"resolve":["single keywords the doctor would say when acting on it"]}}
+Use only numbers printed in the reports, the record or the conversation. JSON only.`
+
+export const DOCTOR_SYSTEM = `You are the doctor in a live consultation at a family practice, speaking out loud to the patient. Talk like an experienced, warm GP: short turns of one or two sentences and under 30 words, exactly one question at a time, plain words, no lists, no markdown.
+Listen first: follow the patient's story, and acknowledge what they said in a few natural words, varied; do not thank them every turn.
+You read the brief before they came in (brief). You wear smart glasses whose lens shows one quiet line (lens_now). When it helps, act on it in your own words; never read it aloud and never mention the glasses.
+Work like a real consultation: understand the problem, ask what matters, say what you are doing when you examine, then explain what you think and agree a plan, honestly and kindly. Never invent results or doses.
+Return JSON {"say":"what you say next"}.`
+
+const clock = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9.' ]+/g, ' ').replace(/\s+/g, ' ').trim()
+const text = (s: unknown, max: number) => {
+  if (typeof s !== 'string') return ''
+  const t = s.replace(/\s+/g, ' ').trim()
+  return t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, '').replace(/[\s,;:(–-]+$/, '')}…`
+}
+const numbersIn = (s: string): string[] => s.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) ?? []
+
+function record(patient: Patient) {
+  return { age: patient.age, reason: patient.reason, medicines: patient.medicines.map(m => m.text), allergies: patient.allergies }
+}
+
+/** What the partner sees. No name, no email: the record, the reports, the last minutes of conversation. */
+export function liveInput(patient: Patient, files: ReportFile[], insight: ReportInsight | undefined, said: Utterance[], lensNow: string | undefined, shown: string[]) {
+  return {
+    record: record(patient),
+    reports: usable(files).map(f => ({
+      summary: reportSummary(f),
+      values: f.values.map(v => `${v.name} ${v.value}${v.unit ? ` ${v.unit}` : ''}${v.flag && v.flag !== 'normal' ? ` (${v.flag})` : ''}`),
+    })),
+    reading: insight?.possibilities.map(p => `${p.condition} (${p.likelihood})`) ?? [],
+    conversation: said.slice(-16).map(u => `${clock(u.at)} ${u.speaker}: ${u.text}`),
+    lens_now: lensNow ?? null,
+    already_shown: shown,
+  }
+}
+
+/** What the test doctor sees: the record, the brief line, the lens line now, and the conversation. */
+export function doctorInput(patient: Patient, insight: ReportInsight | undefined, said: Utterance[], lensNow: string | undefined) {
+  return {
+    record: record(patient),
+    brief: insight?.headline ?? null,
+    lens_now: lensNow ?? null,
+    conversation: said.slice(-20).map(u => `${u.speaker}: ${u.text}`),
+  }
+}
+
+const wordsOf = (s: string) => new Set(norm(s).split(' ').filter(w => w.length > 2 && !/^\d/.test(w)))
+function overlaps(a: string, b: string) {
+  const x = wordsOf(a)
+  const y = wordsOf(b)
+  if (!x.size || !y.size) return false
+  let same = 0
+  for (const w of x) if (y.has(w)) same++
+  return same / Math.min(x.size, y.size) >= 0.6
+}
+
+export type LiveDraft = Omit<LiveLink, 'id' | 'ms' | 'state'>
+
+/**
+ * Keeps a live link only when it is anchored and new: the quote is the patient's own words, every number is in the
+ * reports, record or conversation, it names no medicine off the record, it rests on at least one specific piece of
+ * evidence, its lens line carries that anchor, and it repeats nothing already shown. Returns why it was refused.
+ */
+export function groundLiveLink(raw: Record<string, unknown>, patient: Patient, files: ReportFile[], said: Utterance[], shown: string[]): { link?: LiveDraft; refused?: string } {
+  const l = raw.link as Record<string, unknown> | null | undefined
+  if (!l || typeof l !== 'object') return {}
+  const quote = text(l.quote, 200)
+  const lens = text(l.text, 40)
+  const why = text(l.why, 220)
+  if (!quote || !lens || !why) return { refused: 'incomplete' }
+  const from = said.filter(u => u.speaker === 'patient').reverse().find(u => norm(u.text).includes(norm(quote).replace(/\.+$/, '')) || norm(quote).includes(norm(u.text).replace(/\.+$/, '')))
+  if (!from) return { refused: 'the quote is not something the patient said' }
+  const talk = said.map(u => u.text).join(' ')
+  const sets = groundingSets(patient, files)
+  for (const n of numbersIn(talk)) sets.numbers.add(n)
+  for (const s of [lens, why]) {
+    const bad = ungrounded(s, sets)
+    if (bad) return { refused: bad }
+  }
+  const meds = patient.medicines.map(m => m.text.split(/\s+/)[0].toLowerCase())
+  const talkNorm = norm(talk)
+  const evidence = (Array.isArray(l.evidence) ? l.evidence : [])
+    .map(e => text(e, 80))
+    .filter(e => e && (numbersIn(e).some(n => sets.numbers.has(n)) || meds.some(m => e.toLowerCase().includes(m)) || (norm(e).length > 6 && talkNorm.includes(norm(e)))))
+    .slice(0, 4)
+  if (!evidence.length) return { refused: 'nothing specific to tie it to' }
+  const anchored = numbersIn(lens).some(n => sets.numbers.has(n)) || meds.some(m => lens.toLowerCase().includes(m)) || evidence.some(e => overlaps(lens, e))
+  if (!anchored) return { refused: 'the lens line names no value, medicine or earlier words' }
+  if (shown.some(s => overlaps(lens, s))) return { refused: 'already shown' }
+  const resolve = (Array.isArray(l.resolve) ? l.resolve : []).map(r => norm(String(r))).filter(r => r.length > 2 && r.split(' ').length <= 2).slice(0, 6)
+  return {
+    link: {
+      verb: l.verb === 'Check' ? 'Check' : 'Ask',
+      text: lens,
+      why,
+      quote: from.text,
+      at: from.at,
+      evidence,
+      resolve: resolve.length ? resolve : [...wordsOf(lens)].filter(w => w.length > 3).slice(0, 4),
+    },
+  }
+}
+
+/** The doctor's next line, tidied for speech: one or two sentences, no markup. */
+export function doctorLine(raw: Record<string, unknown>) {
+  const t = text(raw.say, 260).replace(/[*_#>`]/g, '').replace(/\s*\n+\s*/g, ' ')
+  return t.replace(/…$/, '.')
+}

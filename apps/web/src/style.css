@@ -253,6 +253,8 @@ blockquote { margin: 0; padding: 12px 14px; background: var(--mist); font-size: 
 .cue small { display: block; margin-top: 2px; font-size: 13px; color: var(--mute); line-height: 1.4; }
 .cue.heard small:first-of-type, .cue.asked small:first-of-type { color: var(--ink); }
 .cue .bears { font-size: 12px; }
+.cue.live.heard i { background: var(--night); border-color: var(--night); box-shadow: 0 0 0 2px var(--lens) inset; }
+.cue.live .evs { margin-top: 6px; }
 .tag { display: inline-block; margin-left: 8px; font-size: 12px; padding: 1px 7px; border: 1px solid var(--ink); vertical-align: 0.1em; white-space: nowrap; }
 .tag.asked { border-color: #2fb54a; color: #1f7a33; }
 .vals tr.lit td { background: #eefbea; }

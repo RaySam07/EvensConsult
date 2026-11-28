@@ -6,11 +6,12 @@
 //   memory         the patient's past visits feed the brief and the lens; the visit is written at close;
 //                  the doctor's fixes and habits are kept between visits
 //   instant        a safety note can fire from the live partial, before the sentence ends
-import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, ReportsView, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { Bullet, CaseView, CloseItem, Coded, Delivery, Gesture, LensState, LiveLink, MemoryView, MenuAction, ReportsView, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, parseFollowup, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
 import type { LabResult } from './engine/labs'
-import { correlate, cueCandidates } from './engine/reports'
+import { correlate, cueCandidates, handledByDoctor } from './engine/reports'
+import type { LiveDraft } from './engine/live'
 import { allergyClasses, askRules, drugById, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { shortDate } from './memory-core'
@@ -159,6 +160,10 @@ export class Session {
   /** Reports the patient sent before the visit, and DeepSeek's reading of them, tied live to what is said. */
   reports?: ReportsView
   private caseJson = ''
+  /** Connections DeepSeek made live during this visit. */
+  private liveLinks: LiveLink[] = []
+  private liveSeq = 0
+  private shownLines = new Map<string, string>()
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
@@ -206,12 +211,14 @@ export class Session {
     this.replayName = undefined
     this.handled.clear()
     this.shown.clear()
+    this.shownLines.clear()
     this.struck.clear()
     this.current = undefined
     this.pausedTotal = 0
     this.lexicon = new Lexicon([...this.services.memory.doctor.terms])
     this.reports = this.services.readReports?.(this.patient.id)
     this.caseJson = ''
+    this.liveLinks = []
     this.clearFacts()
     this.writeSttPrompt()
     this.emit({ type: 'memory', memory: this.memoryView() })
@@ -611,7 +618,10 @@ export class Session {
     const next = choose(pending, this.current)
     if (this.current && next?.id !== this.current.id && this.screen === 'basis') this.screen = 'listen'
     this.current = next
-    if (next) this.shown.add(next.id)
+    if (next) {
+      this.shown.add(next.id)
+      this.shownLines.set(next.id, `${next.verb} · ${next.text}`)
+    }
     this.correlateReports()
   }
 
@@ -621,8 +631,9 @@ export class Session {
    */
   private correlateReports(): boolean {
     const r = this.reports
-    if (!r?.insight) return false
-    const view = correlate(r.insight, this.patient, r.files, this.utterances, this.handled)
+    if (!r || (!r.insight && !this.liveLinks.length)) return false
+    const view: CaseView = r.insight ? correlate(r.insight, this.patient, r.files, this.utterances, this.handled) : { lines: [], cues: [] }
+    if (this.liveLinks.length) view.live = this.liveLinks.map(l => ({ ...l, state: this.liveAsked(l) ? 'asked' : 'heard' }))
     const json = JSON.stringify(view)
     if (json === this.caseJson) return false
     this.caseJson = json
@@ -631,10 +642,39 @@ export class Session {
     return true
   }
 
+  /** A live connection from DeepSeek: shown above the pre-visit cues, below every rule-based safety prompt. */
+  addLiveLink(draft: LiveDraft, ms: number) {
+    if (!this.listening) return
+    this.liveLinks.push({ ...draft, id: `live-${++this.liveSeq}`, ms, state: 'heard' })
+    this.evaluate()
+    this.push()
+  }
+
+  /** What the lens shows now, and every report or live line shown this visit, so nothing repeats. */
+  lensLines() {
+    const now = this.current ? `${this.current.verb} · ${this.current.text}` : undefined
+    return { now, shown: [...this.shownLines.values()] }
+  }
+
+  private liveAsked(l: LiveLink) {
+    return this.handled.has(l.id) || handledByDoctor(l.resolve, l.at, this.utterances)
+  }
+
   /** Report cues the patient has triggered, ranked below every rule-based Ask, Check and Note. */
   private reportCandidates(): Candidate[] {
     if (this.screen === 'brief' || this.screen === 'close' || this.screen === 'sent') return []
-    return cueCandidates(this.reports?.insight, this.utterances).map(c => ({
+    const live: Candidate[] = this.liveLinks
+      .filter(l => !this.liveAsked(l))
+      .map(l => ({
+        id: l.id,
+        verb: l.verb,
+        text: l.text,
+        basis: { heard: `“${l.quote.replace(/[.?!]+$/, '').slice(0, 60)}”`, at: clock(l.at), record: l.evidence.join(' · '), risk: l.why, source: `DeepSeek live · ${(l.ms / 1000).toFixed(1)} s` },
+        priority: 0.85,
+        createdAt: l.at,
+        resolve: l.resolve,
+      }))
+    const cues = cueCandidates(this.reports?.insight, this.utterances).map(c => ({
       id: c.id,
       verb: c.verb,
       text: c.text,
@@ -643,6 +683,10 @@ export class Session {
       createdAt: c.createdAt,
       resolve: c.resolve,
     }))
+    // The partner follows the conversation: of everything tied to the reports, only the newest unhandled
+    // connection competes for the lens (a live link wins a tie). Rule-based safety prompts still outrank it.
+    const newest = [...live, ...cues].sort((a, b) => b.createdAt - a.createdAt || (b.id.startsWith('live-') ? 1 : 0) - (a.id.startsWith('live-') ? 1 : 0))[0]
+    return newest ? [{ ...newest, priority: 0.85 }] : []
   }
 
   private tick() {

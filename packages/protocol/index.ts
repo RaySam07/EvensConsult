@@ -79,6 +79,8 @@ export interface LiveInfo {
   device?: string
   speaker: SpeakerMode
   replay: boolean
+  /** Test mode: a voiced doctor answers the person speaking as the patient. */
+  doctorBot?: boolean
 }
 
 export type ClientMsg =
@@ -93,6 +95,7 @@ export type ClientMsg =
   | { type: 'reset'; patient?: string }
   | { type: 'correct'; index: number; text?: string; speaker?: 'doctor' | 'patient' }
   | { type: 'strike' }
+  | { type: 'doctorbot'; on: boolean }
 
 export interface TranscriptFix {
   from: string
@@ -245,6 +248,22 @@ export interface CueState {
 export interface CaseView {
   lines: CaseLine[]
   cues: CueState[]
+  /** Connections DeepSeek made live, from what the patient just said to a value, medicine or earlier words. */
+  live?: LiveLink[]
+}
+
+export interface LiveLink {
+  id: string
+  verb: 'Ask' | 'Check'
+  text: string // lens line: what they said · what it ties to, e.g. "Thirst · Ca 2.71 high"
+  why: string
+  quote: string // the patient's words it reacts to
+  at: number // seconds into the visit
+  evidence: string[]
+  resolve: string[]
+  /** From the patient's sentence to the link on the lens, milliseconds. */
+  ms: number
+  state: 'heard' | 'asked'
 }
 
 export type ServerMsg =
@@ -258,4 +277,5 @@ export type ServerMsg =
   | { type: 'outputs'; outputs: VisitOutputs }
   | { type: 'deliveries'; items: Delivery[] }
   | { type: 'reports'; reports: ReportsView }
+  | { type: 'say'; text: string; ms: number }
   | { type: 'error'; message: string }

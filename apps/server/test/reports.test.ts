@@ -103,7 +103,8 @@ describe('cues on the lens', () => {
     expect(cueCandidates(insight, [{ speaker: 'doctor', text: 'Any weight loss?', at: 3 }])).toEqual([])
     expect(cueCandidates(insight, [{ speaker: 'patient', text: 'No weight change at all.', at: 4 }])).toEqual([])
     const [c] = cueCandidates(insight, [{ speaker: 'patient', text: "I think I've lost weight.", at: 9 }])
-    expect(c).toMatchObject({ id: 'report-cue1', verb: 'Ask', text: 'Coughing blood? Night sweats?', createdAt: 9 })
+    // a bare question gets the value it rests on, so the lens shows the connection, not a textbook prompt
+    expect(c).toMatchObject({ id: 'report-cue1', verb: 'Ask', text: 'Coughing blood · Na 129 low', createdAt: 9 })
     expect(c.basis.source).toBe('DeepSeek · X-ray 20 Nov')
   })
 

@@ -17,17 +17,18 @@ Rules:
 - JSON only, no commentary.`
 
 export const REASON_SYSTEM = `You are the clinical reasoning layer of Even Consult, a doctor's assistant on smart glasses. The doctor is about to see this patient. You get the record (age, medicines, allergies, why they booked) and the reports the patient sent.
-Think like a careful senior physician: connect the abnormal results to each other, to the medicines and to the reason for the visit; build a short differential that includes the dangerous thing to rule out; decide what the doctor should ask or check; and describe the likely course honestly and kindly.
+Think like a careful senior physician who is a partner to this doctor, not a textbook. The doctor knows medicine; they have not read these reports and will be talking, not reading. Tell them what this combination of values means for this patient that no single value shows: connect the results to each other, to the medicines and to the reason for the visit; build a short differential that includes the dangerous thing to rule out; and describe the likely course honestly and kindly.
 Return one JSON object:
 {"headline":"two or three key findings for the glasses, joined by ' · ', numbers as printed, e.g. RUL nodule · Na 129 · Ca 2.71",
 "findings":["one short sentence each: one abnormal result and what it means, citing the value as printed"],
 "possibilities":[{"condition":"name","likelihood":"likely|possible|rule out","why":"one sentence citing the values it rests on","ask":"optional question for the patient","check":"optional exam or test"}],
 "links":["one short sentence: how a result relates to a recorded medicine, allergy or the reason for the visit"],
 "outlook":"two sentences a doctor could say to a worried patient: honest about uncertainty, warm, no false reassurance, no percentages unless a report prints them",
-"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"2 to 5 words for the lens, e.g. Bone pain? Ca 2.71","why":"one short sentence citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["single keywords the doctor says when asking about it or acting on it, e.g. weight, blood, calcium, ct"],"tests":"the condition, named exactly as in possibilities, that the patient's answer makes more or less likely"}]}
+"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"the patient's symptom · the value it ties to, e.g. Thirst · Ca 2.71 high","why":"one short sentence citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["single keywords the doctor says when asking about it or acting on it, e.g. weight, blood, calcium, ct"],"tests":"the condition, named exactly as in possibilities, that the patient's answer makes more or less likely"}]}
 Rules:
 - Keep every string short, but never count characters or letters: the app trims each line to fit the lens. Spend your thinking on the medicine, then answer.
-- 2 to 5 possibilities, most important first. 2 to 6 cues; a cue appears on the lens only when the patient says one of its words, so pick symptoms and history that would change what the doctor does.
+- 2 to 5 possibilities, most important first. Skip the obvious: never a line any doctor would say without the reports.
+- 2 to 6 cues. A cue is a connection a talking doctor who has not read these reports would miss: when the patient mentions a symptom, the lens shows the specific value or finding it ties to. Never a generic question (smoking? weight loss? anaemia?), never what a report already recommends, never the reason for the visit.
 - Cue words are the everyday words a patient uses (tired, thirsty, lost weight, back ache, coughing blood, sweats at night), not medical terms. Do not use the reason for the visit itself as a cue word: it is said in the first minute.
 - Use only numbers printed in the reports or the record. Name only medicines on the record. Never invent a result, a dose or a new prescription.
 - These are suggestions for the doctor, never a diagnosis and never instructions to the patient.
@@ -315,7 +316,7 @@ export function groundInsight(raw: Record<string, unknown>, patient: Patient, fi
       id: `cue${i + 1}`,
       words: (Array.isArray(c?.words) ? c.words : []).map(phrase).filter(w => w.length > 2 && w.split(' ').length <= 3).slice(0, 8),
       verb: c?.verb === 'Check' ? ('Check' as const) : ('Ask' as const),
-      text: clean(c?.text, 32),
+      text: clean(c?.text, 34),
       why: clean(c?.why, 160),
       source: short(clean(c?.source, 30) || 'Reports', 20),
       resolve: (Array.isArray(c?.resolve) ? c.resolve : []).map(phrase).filter(w => w.length > 2 && w.split(' ').length <= 2).slice(0, 8),
@@ -323,6 +324,8 @@ export function groundInsight(raw: Record<string, unknown>, patient: Patient, fi
     }))
     // Done once the doctor says one of its keywords; with none usable, the words of its own lens line.
     .map(c => ({ ...c, resolve: c.resolve.length ? c.resolve : [...new Set(phrase(c.text).split(' ').filter(w => w.length > 3 && !/\d/.test(w)))] }))
+    // A bare question ("Weight loss?") is what any doctor would ask; the lens line carries the value it ties to.
+    .map(c => ({ ...c, text: anchored(c.text, c.why, patient, files) }))
     .filter(c => c.words.length && c.text && c.why && keep(`${c.text}. ${c.why}`))
     .slice(0, 6)
 
@@ -372,7 +375,7 @@ export function cueHit(cue: ReportCue, said: CueUtterance[]): { quote: string; a
  * Ask being done. Also when the doctor raised it just before the patient said it, so the lens never repeats them.
  */
 const RAISED_BEFORE_S = 20
-function handledByDoctor(resolve: string[], at: number, said: CueUtterance[]) {
+export function handledByDoctor(resolve: string[], at: number, said: CueUtterance[]) {
   return said.some(u => {
     if (u.speaker !== 'doctor' || u.at < at - RAISED_BEFORE_S) return false
     const tokens = u.text.toLowerCase().replace(/[^a-z0-9' -]/g, ' ').split(/[\s-]+/).filter(Boolean)
@@ -428,6 +431,25 @@ export function cueCandidates(insight: ReportInsight | undefined, said: CueUtter
 const mmss = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const IMAGING_NOUNS = /\b(nodule|opacity|mass|lesion|shadow|effusion|consolidation|fracture|pneumothorax|cardiomegaly|collapse|infiltrate)\b/i
+
+/** A cue's lens line with its anchor: "Weight loss?" becomes "Weight loss · Ca 2.71 high", the value kept whole. */
+function anchored(lens: string, why: string, patient: Patient, files: ReportFile[]) {
+  if (/\d/.test(lens) || !lens) return lens
+  const link = evidenceFor(why, patient, files).find(l => l.kind === 'report' && /\d/.test(l.text))
+  if (!link) return lens
+  const room = 34 - link.text.length - 3
+  // "Coughing blood? Night sweats?" is two questions: the lens keeps the first, then the value
+  const words = lens.split('?')[0].replace(/[?.!]+$/, '').trim().split(' ')
+  let head = ''
+  for (const w of words) {
+    const next = head ? `${head} ${w}` : w
+    if (next.length > room) break
+    head = next
+  }
+  // never end the symptom on a dangling "and" or "or": "Thirst and · Ca 2.71" reads broken
+  const tidy = head.replace(/[?.!,]+$/, '').replace(/\s+(and|or|with|of|in|to|the|a)$/i, '').replace(/[?.!,]+$/, '')
+  return tidy ? `${tidy} · ${link.text}` : lens
+}
 
 /** "Bloods", "X-ray", "CT" or the report's own title: how a report is named next to a value. */
 export function reportLabel(f: ReportFile) {

@@ -147,7 +147,7 @@ last_partial = 0.0
 last_audio = time.monotonic()
 
 START_FRAMES = 4  # 80 ms of voice to start
-END_FRAMES = 35  # 700 ms of quiet to end
+END_FRAMES = max(15, int(os.environ.get("STT_END_MS", "700")) // 20)  # quiet that ends a sentence; 700 ms by default
 MAX_FRAMES = 15 * 50  # 15 s cap
 
 
