@@ -160,3 +160,9 @@ h2, h3, h4 { font-weight: 300; margin: 0; }
 .fixbar button { height: 32px; padding: 0 12px; border: 1px solid var(--ink); background: #fff; font-size: 13.5px; }
 .fixbar button[data-save] { background: var(--ink); color: #fff; }
 .row s { color: var(--mute); }
+
+.textline { display: flex; gap: 7px; margin-top: 10px; }
+.textline select, .textline input, .textline button { border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 12.5px; padding: 7px 8px; }
+.textline input { flex: 1; min-width: 0; }
+.textline input::placeholder { color: rgba(255,255,255,.48); }
+.textline button { cursor: pointer; background: #fff; color: #101820; font-weight: 650; }
