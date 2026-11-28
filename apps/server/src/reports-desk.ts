@@ -1,5 +1,5 @@
 // The reports desk: files arrive (Telegram, the studio, demo fixtures), get read, then reasoned over per patient.
-// With DEEPSEEK_API_KEY: deepseek-flash reads photos and PDFs, deepseek-v4-pro reasons with thinking on.
+// With DEEPSEEK_API_KEY (or OPENROUTER_API_KEY): deepseek-flash reads photos and PDFs, deepseek-v4-pro reasons with thinking on.
 // Without it: typed and PDF text is still read by plain rules and abnormal values are flagged; photos wait for a key.
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -8,11 +8,18 @@ import type { ReportFile, ReportsView } from '../../../packages/protocol/index'
 import { coerceRead, groundInsight, nameMatches, parseReportText, READ_SYSTEM, REASON_SYSTEM, reasoningInput, rulesInsight, usable } from './engine/reports'
 import { patients, type Patient } from './engine/rules-data'
 import { repoRoot } from './engine/rules'
-import { deepseekJson, deepseekReady, readModel, reasonModel } from './integrations/deepseek'
+import { deepseekJson, deepseekReady, readModel, reasonModel, type DeepSeekReply } from './integrations/deepseek'
 import type { FetchLike } from './integrations/http'
 import { hardenFile } from './secure-file'
 
 type Env = Record<string, string | undefined>
+
+/** One line per paid call: model, tokens and (on OpenRouter) the dollar cost. Never the content. */
+function spent(job: string, reply: DeepSeekReply<unknown>) {
+  const u = reply.usage
+  if (!u || process.env.VITEST) return
+  console.log(`[reports] ${job} · ${reply.model} · ${u.prompt_tokens ?? '?'} in / ${u.completion_tokens ?? '?'} out${u.cost !== undefined ? ` · $${u.cost.toFixed(4)}` : ''}`)
+}
 
 export const MAX_REPORT_BYTES = 15 * 1024 * 1024
 export const REPORT_TYPES: Record<string, string> = {
@@ -147,6 +154,7 @@ export class ReportDesk {
                 { type: 'text' as const, text: 'Read this report.' },
               ]
         const reply = await deepseekJson<Record<string, unknown>>(this.env, this.fetchImpl, { model: readModel(this.env), system: READ_SYSTEM, user, thinking: false, maxTokens: 3000, timeoutMs: 90_000 })
+        spent('read', reply)
         read = coerceRead(reply.json)
         file.readBy = 'deepseek'
         this.cache('read', bytes, read)
@@ -154,7 +162,7 @@ export class ReportDesk {
         read = { ...parseReportText(text), nameOnReport: undefined }
         file.readBy = 'text'
       } else {
-        throw new Error('reading photos needs DeepSeek: add DEEPSEEK_API_KEY')
+        throw new Error('reading photos needs DeepSeek: add DEEPSEEK_API_KEY or OPENROUTER_API_KEY')
       }
       Object.assign(file, read, { title: file.title !== 'Report' && file.from !== 'demo' ? file.title : read.title })
       file.nameMatches = nameMatches(file.nameOnReport, this.patient(file.patient))
@@ -214,6 +222,7 @@ export class ReportDesk {
         maxTokens: 16_000,
         timeoutMs: 180_000,
       })
+      spent('reason', reply)
       if (this.runs.get(patientId) !== run) return
       const insight = groundInsight(reply.json, patient, files, reply.model)
       this.insights.set(patientId, insight)

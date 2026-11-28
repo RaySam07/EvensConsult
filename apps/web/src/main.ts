@@ -529,7 +529,7 @@ function insightView(r: ReportsView) {
   const i = r.insight
   const by = r.thinking ? `<div class="thinking"><i></i>DeepSeek is reasoning over ${r.files.length === 1 ? 'the report' : `${r.files.length} reports`}…</div>` : ''
   if (!i) return by || `<div class="empty">${r.files.length ? 'The reading appears once a report is read.' : 'No reports for this patient yet.'}</div>`
-  const who = i.by === 'deepseek' ? `DeepSeek · ${esc(i.model ?? 'reasoning')}` : r.ai === 'off' ? 'Rules only · add DEEPSEEK_API_KEY for the full reading' : 'Rules only'
+  const who = i.by === 'deepseek' ? `DeepSeek · ${esc(i.model ?? 'reasoning')}` : r.ai === 'off' ? 'Rules only · add a DeepSeek or OpenRouter key for the full reading' : 'Rules only'
   return `
     ${by}
     <div class="ri-lens"><span class="k">${who}</span><b>${esc(i.headline)}</b></div>

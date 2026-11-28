@@ -1,5 +1,5 @@
-// DeepSeek over its OpenAI-compatible Chat Completions API.
-// Two jobs: deepseek-flash reads a report image (it accepts images), deepseek-v4-pro reasons over what was read.
+// DeepSeek over an OpenAI-compatible Chat Completions API: DeepSeek's own, or OpenRouter.
+// Two jobs: a flash model reads a report image (it accepts images), a pro model reasons over what was read.
 // Base URL and models are configurable, so the same code can point at a self-hosted DeepSeek for real patient data.
 import type { FetchLike } from './http'
 
@@ -21,13 +21,16 @@ export interface DeepSeekReply<T> {
   json: T
   model: string
   reasoning?: string
-  usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_cache_hit_tokens?: number }
+  usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_cache_hit_tokens?: number; cost?: number }
 }
 
-export const deepseekReady = (env: Env) => !!env.DEEPSEEK_API_KEY && env.DEEPSEEK !== 'off'
-export const deepseekBase = (env: Env) => (env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '')
-export const readModel = (env: Env) => env.DEEPSEEK_READ_MODEL || 'deepseek-flash'
-export const reasonModel = (env: Env) => env.DEEPSEEK_REASON_MODEL || 'deepseek-v4-pro'
+/** OpenRouter when only its key is set (or the base URL says so); DeepSeek's own API otherwise. */
+export const viaOpenRouter = (env: Env) => /openrouter\.ai/.test(env.DEEPSEEK_BASE_URL ?? '') || (!env.DEEPSEEK_API_KEY && !!env.OPENROUTER_API_KEY)
+const key = (env: Env) => env.DEEPSEEK_API_KEY || env.OPENROUTER_API_KEY
+export const deepseekReady = (env: Env) => !!key(env) && env.DEEPSEEK !== 'off'
+export const deepseekBase = (env: Env) => (env.DEEPSEEK_BASE_URL || (viaOpenRouter(env) ? 'https://openrouter.ai/api/v1' : 'https://api.deepseek.com')).replace(/\/+$/, '')
+export const readModel = (env: Env) => env.DEEPSEEK_READ_MODEL || (viaOpenRouter(env) ? 'deepseek/deepseek-v4.1-flash' : 'deepseek-flash')
+export const reasonModel = (env: Env) => env.DEEPSEEK_REASON_MODEL || (viaOpenRouter(env) ? 'deepseek/deepseek-v4-pro' : 'deepseek-v4-pro')
 
 /** The first JSON object in a reply, tolerant of code fences or a sentence before it. */
 export function firstJson<T>(text: string): T | undefined {
@@ -44,7 +47,8 @@ export function firstJson<T>(text: string): T | undefined {
 }
 
 export async function deepseekJson<T>(env: Env, fetchImpl: FetchLike, call: DeepSeekCall): Promise<DeepSeekReply<T>> {
-  const official = /api\.deepseek\.com/.test(deepseekBase(env))
+  const base = deepseekBase(env)
+  const router = /openrouter\.ai/.test(base)
   const body: Record<string, unknown> = {
     model: call.model,
     messages: [
@@ -54,18 +58,24 @@ export async function deepseekJson<T>(env: Env, fetchImpl: FetchLike, call: Deep
     max_tokens: call.maxTokens ?? 4000,
     stream: false,
   }
-  if (official) {
+  if (/api\.deepseek\.com/.test(base)) {
     body.thinking = { type: call.thinking ? 'enabled' : 'disabled' }
     if (call.thinking && call.effort) body.reasoning_effort = call.effort
+  }
+  if (router) {
+    body.reasoning = call.thinking ? { effort: call.effort === 'max' ? 'high' : call.effort ?? 'high' } : { enabled: false }
+    // Only providers that neither store nor train on what they are sent.
+    body.provider = { data_collection: env.OPENROUTER_DATA_COLLECTION === 'allow' ? 'allow' : 'deny' }
+    body.usage = { include: true }
   }
   if (!call.thinking) body.response_format = { type: 'json_object' }
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), call.timeoutMs ?? 120_000)
   let res: Response
   try {
-    res = await fetchImpl(`${deepseekBase(env)}/chat/completions`, {
+    res = await fetchImpl(`${base}/chat/completions`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${env.DEEPSEEK_API_KEY}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${key(env)}`, 'content-type': 'application/json', ...(router ? { 'x-title': 'Even Consult' } : {}) },
       body: JSON.stringify(body),
       signal: ctrl.signal,
     })
@@ -76,16 +86,20 @@ export async function deepseekJson<T>(env: Env, fetchImpl: FetchLike, call: Deep
   }
   const text = await res.text()
   if (!res.ok) {
-    const hint = res.status === 401 ? 'check DEEPSEEK_API_KEY' : res.status === 402 ? 'the DeepSeek balance is empty' : text.slice(0, 160)
+    const hint =
+      res.status === 401 ? `check ${router ? 'OPENROUTER_API_KEY' : 'DEEPSEEK_API_KEY'}`
+      : res.status === 402 ? `the ${router ? 'OpenRouter credit' : 'DeepSeek balance'} is empty`
+      : router && res.status === 404 ? 'no provider that keeps no data serves this model right now'
+      : text.slice(0, 160)
     throw new Error(`DeepSeek ${res.status}: ${hint}`)
   }
   const data = JSON.parse(text) as {
     model?: string
     usage?: DeepSeekReply<T>['usage']
-    choices?: { message?: { content?: string; reasoning_content?: string } }[]
+    choices?: { message?: { content?: string; reasoning_content?: string; reasoning?: string } }[]
   }
   const message = data.choices?.[0]?.message
   const json = firstJson<T>(message?.content ?? '')
   if (!json) throw new Error('DeepSeek replied without JSON')
-  return { json, model: data.model ?? call.model, reasoning: message?.reasoning_content, usage: data.usage }
+  return { json, model: data.model ?? call.model, reasoning: message?.reasoning_content ?? message?.reasoning, usage: data.usage }
 }

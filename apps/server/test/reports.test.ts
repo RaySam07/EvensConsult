@@ -133,14 +133,18 @@ describe('cues on the lens', () => {
 /** A stand-in for DeepSeek's API that records what was asked. */
 function fakeDeepSeek() {
   const calls: Record<string, unknown>[] = []
-  const fetchImpl = async (_url: string, init?: RequestInit) => {
+  const urls: string[] = []
+  const auth: string[] = []
+  const fetchImpl = async (url: string, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body))
     calls.push(body)
-    const reading = body.model === 'deepseek-flash'
+    urls.push(url)
+    auth.push(String((init?.headers as Record<string, string>).authorization))
+    const reading = /flash/.test(body.model)
     const content = reading ? JSON.stringify({ ...fixture('okafor-bloods.json'), values: fixture('okafor-bloods.json').values }) : `Here it is:\n\`\`\`json\n${JSON.stringify(modelReply)}\n\`\`\``
     return new Response(JSON.stringify({ model: body.model, choices: [{ message: { content, reasoning_content: reading ? undefined : 'thinking…' } }], usage: { prompt_tokens: 900, completion_tokens: 400 } }), { status: 200 })
   }
-  return { calls, fetchImpl }
+  return { calls, urls, auth, fetchImpl }
 }
 
 describe('the reports desk', () => {
@@ -166,6 +170,21 @@ describe('the reports desk', () => {
     expect(view.insight?.by).toBe('deepseek')
     expect(view.insight?.possibilities.length).toBeGreaterThan(0)
     expect(seen.some(v => v.thinking)).toBe(true)
+  })
+
+  it('with only an OpenRouter key, reaches the same DeepSeek models there and keeps no-data providers', async () => {
+    const { calls, urls, auth, fetchImpl } = fakeDeepSeek()
+    const desk = new ReportDesk({ OPENROUTER_API_KEY: 'or-test' }, fetchImpl, () => {}, null, 5)
+    desks.push(desk)
+    desk.add('okafor', Buffer.from('png-bytes'), 'image/png', 'telegram', 'Bloods')
+    const view = await desk.settled('okafor', 5000)
+    const [read, reason] = calls as { model: string; reasoning: unknown; provider: unknown; thinking?: unknown; response_format?: unknown }[]
+    expect(urls.every(u => u === 'https://openrouter.ai/api/v1/chat/completions')).toBe(true)
+    expect(auth.every(a => a === 'Bearer or-test')).toBe(true)
+    expect(read).toMatchObject({ model: 'deepseek/deepseek-v4.1-flash', reasoning: { enabled: false }, provider: { data_collection: 'deny' }, response_format: { type: 'json_object' } })
+    expect(reason).toMatchObject({ model: 'deepseek/deepseek-v4-pro', reasoning: { effort: 'high' }, provider: { data_collection: 'deny' } })
+    expect(read.thinking).toBeUndefined()
+    expect(view.insight?.by).toBe('deepseek')
   })
 
   it('without a key, reads text by rules and waits for a key on photos', async () => {
