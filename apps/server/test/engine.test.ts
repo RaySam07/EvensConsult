@@ -469,6 +469,40 @@ describe('safety rules', () => {
     s.hear('patient', 'I get a pain in my chest sometimes.', 4)
     s.hear('doctor', 'Okay, let me have a look.', 20)
     expect(s.state().suggestion).toMatchObject({ verb: 'Ask', text: 'Does it spread to the arm or jaw?' })
+
+    const answeredSpread = visit()
+    answeredSpread.hear('patient', 'I have chest pain spreading to my arm.', 1)
+    answeredSpread.hear('doctor', 'I have done an ECG.', 5)
+    answeredSpread.hear('doctor', 'Anything else?', 16)
+    expect(answeredSpread.state().suggestion).toBeUndefined()
+
+    const breathless = visit()
+    breathless.hear('patient', 'I have chest pain and I am short of breath.', 1)
+    breathless.hear('doctor', 'Does it spread to your arm?', 3)
+    breathless.hear('patient', 'No.', 4)
+    breathless.hear('doctor', 'Anything else?', 24)
+    expect(breathless.state().suggestion).toBeUndefined()
+
+    const blood = visit()
+    blood.reset('chen')
+    blood.start()
+    blood.hear('patient', 'I have been coughing up blood for two days.', 1)
+    blood.hear('doctor', 'Anything else?', 20)
+    expect(blood.state().suggestion?.text).toBe('Any weight loss?')
+
+    const weight = visit()
+    weight.reset('chen')
+    weight.start()
+    weight.hear('patient', 'I have a cough and weight loss.', 1)
+    weight.hear('doctor', 'Anything else?', 20)
+    expect(weight.state().suggestion?.text).toBe('Any blood?')
+
+    const both = visit()
+    both.reset('chen')
+    both.start()
+    both.hear('patient', 'I have a cough with weight loss and I am coughing up blood.', 1)
+    both.hear('doctor', 'Anything else?', 20)
+    expect(both.state().suggestion).toBeUndefined()
   })
 
   it('never shows a handled suggestion again', () => {
@@ -507,6 +541,7 @@ describe('recalibration', () => {
       deniedAllergies: new Map(),
       noncurrentDrugs: new Map(),
       spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 4 }]]),
+      negatedTags: new Map(),
       tags: new Map([['black_stool', { quote: 'My stools have turned black.', at: 8 }]]),
       doctor: [],
     })
@@ -530,6 +565,7 @@ describe('recalibration', () => {
       deniedAllergies: new Map(),
       noncurrentDrugs: new Map(),
       spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 5 }]]),
+      negatedTags: new Map(),
       tags: new Map(),
       doctor: [],
     })
@@ -546,6 +582,7 @@ describe('recalibration', () => {
         ['oxycodone', { drug: oxycodone, quote: 'I take oxycodone.', at: 3 }],
         ['alprazolam', { drug: alprazolam, quote: 'I took alprazolam last night.', at: 4 }],
       ]),
+      negatedTags: new Map(),
       tags: new Map(),
       doctor: [],
     })
