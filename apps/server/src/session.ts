@@ -11,7 +11,7 @@ import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, parseFollowup, type Sp
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
 import type { LabResult } from './engine/labs'
 import { correlate, cueCandidates, handledByDoctor } from './engine/reports'
-import type { LiveDraft } from './engine/live'
+import type { Finding, LiveDraft } from './engine/live'
 import { allergyClasses, askRules, drugById, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { shortDate } from './memory-core'
@@ -164,6 +164,8 @@ export class Session {
   private liveLinks: LiveLink[] = []
   private liveSeq = 0
   private shownLines = new Map<string, string>()
+  /** What DeepSeek took from the patient's sentences: the history, in clinical words. */
+  findings: (Finding & { at: number })[] = []
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
@@ -219,6 +221,7 @@ export class Session {
     this.reports = this.services.readReports?.(this.patient.id)
     this.caseJson = ''
     this.liveLinks = []
+    this.findings = []
     this.clearFacts()
     this.writeSttPrompt()
     this.emit({ type: 'memory', memory: this.memoryView() })
@@ -339,10 +342,47 @@ export class Session {
     const u: Utterance = { id: this.utterances.length, speaker, text: r.text, at, ...(r.fixes.length ? { heard: text, fixes: r.fixes } : {}) }
     this.utterances.push(u)
     this.emit({ type: 'utterance', utterance: u })
+    const before = new Set(this.bullets.map(b => b.text))
     this.absorb(u)
+    const took = this.tookFrom(u, before)
+    if (took.length) {
+      u.took = took
+      this.emit({ type: 'utterance', utterance: u })
+    }
     this.recode()
     this.evaluate()
     this.push()
+  }
+
+  /** DeepSeek's reading of one patient sentence: shown under the line, and written into the note's history. */
+  addFindings(u: Utterance, items: Finding[]) {
+    if (!this.utterances.includes(u)) return
+    // A finding already in this visit's history is not news: each one is written once, under the sentence that said it.
+    const head = (f: Finding) => f.finding.split(/\s*[·(]\s*/)[0].trim().toLowerCase()
+    const known = new Set(this.findings.map(head))
+    const fresh = items.filter(f => !known.has(head(f)))
+    if (!fresh.length) return
+    u.took = [...(u.took ?? []), ...fresh.map(f => (f.detail ? `${f.finding} · ${f.detail}` : f.finding))]
+    for (const f of fresh) this.findings.push({ ...f, at: u.at })
+    this.emit({ type: 'utterance', utterance: u })
+  }
+
+  /** What this sentence added: new lens lines, coded findings, medicines and allergies, in plain words. */
+  private tookFrom(u: Utterance, before: Set<string>): string[] {
+    const out = this.bullets.filter(b => !before.has(b.text)).map(b => b.text)
+    for (const [tag, m] of this.facts.tags) {
+      if (m.at !== u.at || m.quote !== u.text) continue
+      const c = terminology.icd10cm[tag]
+      if (c) out.push(`${c.name} · ICD-10 ${c.code}`)
+    }
+    for (const [, m] of this.facts.spokenDrugs) if (m.at === u.at && m.quote === u.text) out.push(`${m.drug.label} · ${m.speaker === 'doctor' ? 'plan' : 'taking'}`)
+    for (const [a, m] of this.facts.spokenAllergies) if (m.at === u.at && m.quote === u.text) out.push(`Allergy · ${a}`)
+    for (const [tag, m] of this.facts.negatedTags) {
+      if (m.at !== u.at || m.quote !== u.text) continue
+      const c = terminology.icd10cm[tag]
+      out.push(`No ${(c?.name ?? tag.replace(/_/g, ' ')).toLowerCase()}`)
+    }
+    return [...new Set(out)]
   }
 
   /** Read one corrected sentence into the visit's facts and the lens. */
@@ -655,6 +695,8 @@ export class Session {
   /** A live connection from DeepSeek: shown above the pre-visit cues, below every rule-based safety prompt. */
   addLiveLink(draft: LiveDraft, ms: number) {
     if (!this.listening) return
+    // one connection per patient sentence: a second wording of the same link is a repeat
+    if (this.liveLinks.some(l => l.quote === draft.quote && l.at === draft.at)) return
     this.liveLinks.push({ ...draft, id: `live-${++this.liveSeq}`, ms, state: 'heard' })
     this.evaluate()
     this.push()

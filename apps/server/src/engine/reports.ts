@@ -316,7 +316,7 @@ export function groundInsight(raw: Record<string, unknown>, patient: Patient, fi
       id: `cue${i + 1}`,
       words: (Array.isArray(c?.words) ? c.words : []).map(phrase).filter(w => w.length > 2 && w.split(' ').length <= 3).slice(0, 8),
       verb: c?.verb === 'Check' ? ('Check' as const) : ('Ask' as const),
-      text: clean(c?.text, 34),
+      text: clean(c?.text, 80),
       why: clean(c?.why, 160),
       source: short(clean(c?.source, 30) || 'Reports', 20),
       resolve: (Array.isArray(c?.resolve) ? c.resolve : []).map(phrase).filter(w => w.length > 2 && w.split(' ').length <= 2).slice(0, 8),
@@ -325,7 +325,7 @@ export function groundInsight(raw: Record<string, unknown>, patient: Patient, fi
     // Done once the doctor says one of its keywords; with none usable, the words of its own lens line.
     .map(c => ({ ...c, resolve: c.resolve.length ? c.resolve : [...new Set(phrase(c.text).split(' ').filter(w => w.length > 3 && !/\d/.test(w)))] }))
     // A bare question ("Weight loss?") is what any doctor would ask; the lens line carries the value it ties to.
-    .map(c => ({ ...c, text: anchored(c.text, c.why, patient, files) }))
+    .map(c => ({ ...c, text: clean(anchored(c.text, c.why, patient, files), 34) }))
     .filter(c => c.words.length && c.text && c.why && keep(`${c.text}. ${c.why}`))
     .slice(0, 6)
 
@@ -434,12 +434,26 @@ const IMAGING_NOUNS = /\b(nodule|opacity|mass|lesion|shadow|effusion|consolidati
 
 /** A cue's lens line with its anchor: "Weight loss?" becomes "Weight loss · Ca 2.71 high", the value kept whole. */
 function anchored(lens: string, why: string, patient: Patient, files: ReportFile[]) {
-  if (/\d/.test(lens) || !lens) return lens
+  if (!lens) return lens
+  if (/\d/.test(lens)) {
+    // already anchored; too long for the lens, it keeps the first symptom and the whole value:
+    // "Thirst or constipation? Ca 2.71 high" becomes "Thirst · Ca 2.71 high", never "Thirst or constipation · Ca 2.71…"
+    if (lens.length <= 34) return lens
+    const m = lens.match(/^(.*?)(?:\?|\s·\s)\s*(.*\d.*)$/)
+    if (!m) return lens
+    const symptom = m[1].split(/\s+(?:or|and|with)\s+/i)[0].replace(/[?.!,]+$/, '').trim()
+    const value = m[2].replace(/^[·\s]+/, '').trim()
+    // two values do not fit: keep the first one whole ("ALP 160 high with Ca 2.71" keeps "ALP 160 high")
+    const first = value.split(/\s+(?:with|and|plus)\s+|,\s*/i)[0].trim()
+    for (const v of [value, first]) if (`${symptom} · ${v}`.length <= 34) return `${symptom} · ${v}`
+    return lens
+  }
   const link = evidenceFor(why, patient, files).find(l => l.kind === 'report' && /\d/.test(l.text))
   if (!link) return lens
   const room = 34 - link.text.length - 3
   // "Coughing blood? Night sweats?" is two questions: the lens keeps the first, then the value
-  const words = lens.split('?')[0].replace(/[?.!]+$/, '').trim().split(' ')
+  const first = lens.split('?')[0].replace(/[?.!]+$/, '').trim()
+  const words = (first.length + link.text.length + 3 > 34 ? first.split(/\s+(?:or|and|with)\s+/i)[0] : first).split(' ')
   let head = ''
   for (const w of words) {
     const next = head ? `${head} ${w}` : w

@@ -7,13 +7,17 @@ import type { Patient } from './rules-data'
 import { groundingSets, reportSummary, ungrounded, usable } from './reports'
 
 export const LIVE_SYSTEM = `You sit beside a doctor during a live consultation, on their smart glasses. You see the record, the reports the patient sent, and the conversation so far. The doctor is talking and has not memorised the reports.
-Your one job: when the patient's latest words connect to something specific that the doctor cannot hold in their head right now (a printed value or finding in the reports, a medicine or allergy on the record, or something the patient said earlier in this visit), show that connection.
+Two jobs, on the patient's latest sentence only.
+1. took: every clinical finding in that sentence, as a doctor would write it in the history: symptoms, their timing, severity and pattern, habits, worries, what they deny. Short clinical words (e.g. "Thirst · constant", "Nocturia", "Low back pain · worse at night", "Weight loss · trousers loose", "No fever"). Only what the patient said; nothing inferred, no diagnosis. Empty when the sentence holds none.
+2. link: when the patient's latest words connect to something specific that the doctor cannot hold in their head right now (a printed value or finding in the reports, a medicine or allergy on the record, or something the patient said earlier in this visit), show that connection.
 The connection must be clinically real: the symptom is a recognised effect or sign of that value, finding or medicine (thirst and passing urine at night with a high calcium; confusion with a low sodium; bone or back pain with a high ALP and calcium; a dry cough with an ACE inhibitor). A loose association is not a connection.
-Return {"link": null} unless there is such a connection. Most sentences need nothing.
+link is null unless there is such a connection. Most sentences need none.
 Never state the obvious. Never generic advice or textbook questions (ask about smoking, consider a CT, check for anaemia, take a history). Never the reason for the visit itself. Never what the report already recommends. Never repeat lens_now or anything in already_shown. Never what the doctor has just asked about.
-When there is one, return:
-{"link":{"verb":"Ask|Check","text":"2 to 6 words for the lens: their symptom · the value or fact it ties to, e.g. Thirst · Ca 2.71 high","why":"one plain sentence for the doctor","quote":"the patient's exact words you are reacting to","evidence":["each value, medicine or earlier statement it rests on, as printed"],"resolve":["single keywords the doctor would say when acting on it"]}}
-Use only numbers printed in the reports, the record or the conversation. JSON only.`
+Return:
+{"took":[{"finding":"1 to 4 words","detail":"timing, severity or pattern as said, or null"}],
+"link":null or {"verb":"Ask|Check","text":"2 to 6 words for the lens: their symptom · the value or fact it ties to, e.g. Thirst · Ca 2.71 high","why":"one plain sentence for the doctor","quote":"the patient's exact words you are reacting to","evidence":["each value, medicine or earlier statement it rests on, as printed"],"resolve":["single keywords the doctor would say when acting on it"]}}
+Use only numbers printed in the reports, the record or the conversation.}
+JSON only.`
 
 export const DOCTOR_SYSTEM = `You are the doctor in a live consultation at a family practice, speaking out loud to the patient. Talk like an experienced, warm GP: short turns of one or two sentences and under 30 words, exactly one question at a time, plain words, no lists, no markdown.
 Listen first: follow the patient's story, and acknowledge what they said in a few natural words, varied; do not thank them every turn.
@@ -101,6 +105,9 @@ export function groundLiveLink(raw: Record<string, unknown>, patient: Patient, f
   if (!evidence.length) return { refused: 'nothing specific to tie it to' }
   const anchored = numbersIn(lens).some(n => sets.numbers.has(n)) || meds.some(m => lens.toLowerCase().includes(m)) || evidence.some(e => overlaps(lens, e))
   if (!anchored) return { refused: 'the lens line names no value, medicine or earlier words' }
+  // what they booked for is the one thing the doctor is already thinking about: never lead with it
+  const booked = patient.reason.split(/[\s,]+/)[0].toLowerCase()
+  if (booked.length > 3 && lens.toLowerCase().startsWith(booked)) return { refused: 'the reason for the visit' }
   if (shown.some(s => overlaps(lens, s))) return { refused: 'already shown' }
   const resolve = (Array.isArray(l.resolve) ? l.resolve : []).map(r => norm(String(r))).filter(r => r.length > 2 && r.split(' ').length <= 2).slice(0, 6)
   return {
@@ -114,6 +121,27 @@ export function groundLiveLink(raw: Record<string, unknown>, patient: Patient, f
       resolve: resolve.length ? resolve : [...wordsOf(lens)].filter(w => w.length > 3).slice(0, 4),
     },
   }
+}
+
+export interface Finding {
+  finding: string
+  detail?: string
+}
+
+/** The findings in the patient's latest sentence, kept short; a number counts only if the patient said it. */
+export function groundTook(raw: Record<string, unknown>, sentence: string): Finding[] {
+  const said = new Set(numbersIn(sentence))
+  const out: Finding[] = []
+  for (const t of Array.isArray(raw.took) ? raw.took : []) {
+    const finding = text((t as Record<string, unknown>)?.finding, 40).replace(/[.;:]+$/, '')
+    const detailRaw = (t as Record<string, unknown>)?.detail
+    const detail = detailRaw === null || detailRaw === 'null' ? '' : text(detailRaw, 60).replace(/[.;:]+$/, '')
+    if (!finding) continue
+    if ([finding, detail].some(x => numbersIn(x).some(n => !said.has(n)))) continue
+    if (out.some(o => o.finding.toLowerCase() === finding.toLowerCase())) continue
+    out.push(detail && detail.toLowerCase() !== finding.toLowerCase() ? { finding, detail } : { finding })
+  }
+  return out.slice(0, 5)
 }
 
 /** The doctor's next line, tidied for speech: one or two sentences, no markup. */

@@ -201,6 +201,14 @@ describe('cues on the lens', () => {
     expect(impressionLine('Heart size normal. Lungs clear.')).toBe('Heart size normal')
   })
 
+  it('fits a long anchored cue on the lens: the first symptom and the whole value', () => {
+    const raw = { ...modelReply, cues: [{ words: ['thirsty'], verb: 'Ask', text: 'Thirst or constipation? Ca 2.71 high', why: 'Calcium 2.71 is high', source: 'Bloods 21 Nov', resolve: ['calcium'] }] }
+    expect(groundInsight(raw, okafor, [bloods, xray], 'm').cues[0].text).toBe('Thirst · Ca 2.71 high')
+
+    const two = { ...modelReply, cues: [{ words: ['back ache'], verb: 'Ask', text: 'Bone pain? ALP 160 high with Ca 2.71 high', why: 'ALP 160 and calcium 2.71', source: 'Bloods 21 Nov', resolve: ['bone'] }] }
+    expect(groundInsight(two, okafor, [bloods, xray], 'm').cues[0].text).toBe('Bone pain · ALP 160 high')
+  })
+
   it('puts back the space some providers drop before a number', () => {
     const i = groundInsight({ ...modelReply, findings: ['Adjusted calcium is high at2.71 mmol/L.'] }, okafor, [bloods, xray], 'm')
     expect(i.findings[0]).toBe('Adjusted calcium is high at 2.71 mmol/L.')

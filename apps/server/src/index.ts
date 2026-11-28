@@ -13,6 +13,7 @@ import { MAX_REPORT_BYTES, REPORT_TYPES } from './reports-desk'
 import { deepseekReady } from './integrations/deepseek'
 import { startTelegramIntake, telegramIntakeReady } from './integrations/telegram-intake'
 import { LivePartner } from './live-partner'
+import { Tts, ttsPython } from './tts'
 
 const PORT = Number(process.env.PORT ?? 8787)
 const HOST = process.env.HOST ?? '127.0.0.1'
@@ -73,9 +74,15 @@ function broadcast(msg: ServerMsg) {
 
 // The live partner reasons over each patient sentence; in test mode a voiced doctor answers the patient.
 // Only the studio tab that switched the test doctor on speaks it: every other tab would be a second voice.
+// Kokoro makes the voice on this machine; without it the tab uses the browser's own voice.
 let doctorTab: WebSocket | undefined
-const partner = new LivePartner(process.env, fetch, session, (text, ms) => {
-  if (doctorTab?.readyState === doctorTab?.OPEN) doctorTab?.send(JSON.stringify({ type: 'say', text, ms } satisfies ServerMsg))
+// The voice is off unless TTS=on: in the studio the doctor's questions are text, and the patient speaks.
+const voicePython = process.env.TTS === 'on' ? ttsPython(process.env) : undefined
+const tts = voicePython ? new Tts(voicePython) : undefined
+const partner = new LivePartner(process.env, fetch, session, async (text, ms) => {
+  const spoken = await tts?.say(text)
+  if (spoken && (process.env.LATENCY || process.env.DEBUG_INPUT)) console.log(`[voice] ${spoken.ms} ms for ${spoken.seconds} s of speech`)
+  if (doctorTab?.readyState === doctorTab?.OPEN) doctorTab?.send(JSON.stringify({ type: 'say', text, ms, audio: spoken?.wav, voiceMs: spoken?.ms } satisfies ServerMsg))
 })
 session.on(msg => {
   if (msg.type === 'utterance') partner.utterance(msg.utterance)
@@ -83,7 +90,7 @@ session.on(msg => {
 })
 
 function info(): LiveInfo {
-  return { stt: !STT_ON ? 'off' : stt?.ready ? 'ready' : 'loading', device: stt?.device, speaker: session.speaker, replay: !!REPLAY, doctorBot: partner.doctorOn }
+  return { stt: !STT_ON ? 'off' : stt?.ready ? 'ready' : 'loading', device: stt?.device, speaker: session.speaker, replay: !!REPLAY, doctorBot: partner.doctorOn, voice: tts?.ready ? 'kokoro' : 'browser' }
 }
 
 const stt = STT_ON

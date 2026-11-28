@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { ReportFile, ReportsView, ServerMsg, Utterance } from '../../../packages/protocol/index'
-import { doctorInput, doctorLine, groundLiveLink, liveInput } from '../src/engine/live'
+import { doctorInput, doctorLine, groundLiveLink, groundTook, liveInput } from '../src/engine/live'
+import { buildOutputs } from '../src/outputs'
 import { patients } from '../src/engine/rules-data'
 import { repoRoot } from '../src/engine/rules'
 import { LivePartner } from '../src/live-partner'
@@ -29,6 +30,11 @@ describe('live links: only what is anchored and new reaches the lens', () => {
   it('refuses generic advice that rests on nothing specific', () => {
     expect(groundLiveLink(link({ text: 'Ask about smoking', why: 'Smoking is a risk factor.', evidence: ['general practice'] }), okafor, [bloods, xray], said, []).refused).toBe('nothing specific to tie it to')
     expect(groundLiveLink(link({ text: 'Consider a CT scan', evidence: ['Adjusted calcium 2.71 mmol/L (high)'] }), okafor, [bloods, xray], said, []).refused).toBe('the lens line names no value, medicine or earlier words')
+  })
+
+  it('never leads with the reason for the visit: the doctor is already on it', () => {
+    const cough: Utterance[] = [...said, { speaker: 'patient', text: "The cough's still there, six weeks now.", at: 12 }]
+    expect(groundLiveLink(link({ text: 'Cough · Ca 2.71 high', quote: "The cough's still there" }), okafor, [bloods, xray], cough, []).refused).toBe('the reason for the visit')
   })
 
   it('refuses words the patient never said, invented numbers, medicines off the record, and repeats', () => {
@@ -104,6 +110,72 @@ describe('the live partner in a session', () => {
     await wait(60)
     expect(s.state().suggestion?.text).toBe('Muddled · Na 129 low')
     expect(s.lensLines().shown).toEqual(['Check · Thirst · Ca 2.71 high', 'Ask · Muddled · Na 129 low'])
+    off()
+    s.reset()
+  })
+
+  it('writes DeepSeek\'s breakdown under the sentence and into the note, dropping numbers the patient never said', async () => {
+    expect(groundTook({ took: [{ finding: 'Thirst', detail: 'constant' }, { finding: 'Nocturia', detail: null }, { finding: 'Weight loss', detail: '7 kg' }] }, "I'm thirsty all the time and up at night to pee.")).toEqual([{ finding: 'Thirst', detail: 'constant' }, { finding: 'Nocturia' }])
+    const s = visit()
+    const { fetchImpl } = fakeModel(job => (job === 'live' ? { took: [{ finding: 'Thirst', detail: 'constant' }, { finding: 'Nocturia', detail: null }], link: null } : { say: '' }))
+    const p = new LivePartner({ OPENROUTER_API_KEY: 'k' }, fetchImpl, s, () => {}, () => {}, { reasonAfterMs: 5, doctorAfterMs: 5 })
+    const off = s.on(m => m.type === 'utterance' && p.utterance(m.utterance))
+    s.hear('patient', "I'm thirsty all the time and up at night to pee.", 6)
+    await wait(60)
+    expect(s.utterances.at(-1)?.took).toEqual(expect.arrayContaining(['Thirst · constant', 'Nocturia']))
+    expect(buildOutputs(s).note.soap.s).toContain('Thirst (constant); Nocturia.')
+    off()
+    s.reset()
+  })
+
+  it('breaks each sentence down once: its own update is not a new sentence, and a known finding is not repeated', async () => {
+    const s = visit()
+    const { calls, fetchImpl } = fakeModel(job => (job === 'live' ? { took: [{ finding: 'Thirst', detail: 'constant' }], link: null } : { say: '' }))
+    const p = new LivePartner({ OPENROUTER_API_KEY: 'k' }, fetchImpl, s, () => {}, () => {}, { reasonAfterMs: 5, doctorAfterMs: 5 })
+    const off = s.on(m => m.type === 'utterance' && p.utterance(m.utterance))
+    s.hear('patient', "I'm thirsty all the time.", 6)
+    await wait(80)
+    s.hear('patient', 'Really thirsty, honestly.', 12)
+    await wait(80)
+    expect(calls.filter(c => c === 'live').length).toBe(2)
+    expect(s.utterances[0].took).toEqual(['Thirst · constant'])
+    expect(s.utterances[1].took).toBeUndefined()
+    off()
+    s.reset()
+  })
+
+  it('says what it took from each patient sentence: lens lines and coded findings', () => {
+    const s = visit()
+    s.hear('patient', "I've had a dry cough for six weeks.", 4)
+    const took = s.utterances.at(-1)?.took ?? []
+    expect(took.length).toBeGreaterThan(0)
+    expect(took.join(' | ')).toMatch(/cough/i)
+    s.hear('patient', 'Okay.', 9)
+    expect(s.utterances.at(-1)?.took).toBeUndefined()
+    s.reset()
+  })
+
+  it('the test doctor never talks over the patient: a reply asked for before they carried on is dropped', async () => {
+    const s = visit()
+    const spoken: string[] = []
+    const fetchImpl = async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body))
+      const doctor = !String(body.messages[0].content).startsWith('You sit beside a doctor')
+      await wait(doctor ? 40 : 0)
+      const content = JSON.stringify(doctor ? { say: `Reply ${spoken.length + 1}.` } : { link: null })
+      return new Response(JSON.stringify({ model: body.model, choices: [{ message: { content } }], usage: {} }), { status: 200 })
+    }
+    const p = new LivePartner({ OPENROUTER_API_KEY: 'k' }, fetchImpl, s, t => spoken.push(t), () => {}, { reasonAfterMs: 5, doctorAfterMs: 5 })
+    const off = s.on(m => m.type === 'utterance' && p.utterance(m.utterance))
+    p.doctorOn = true
+    s.hear('patient', 'I have been thirsty.', 5)
+    await wait(20) // the doctor is thinking
+    p.activity() // the patient carries on
+    await wait(40)
+    expect(spoken).toEqual([]) // the first reply was dropped
+    await wait(80)
+    expect(spoken).toEqual(['Reply 1.']) // answered once they paused
+    p.setDoctor(false)
     off()
     s.reset()
   })

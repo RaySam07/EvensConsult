@@ -66,6 +66,7 @@ app.innerHTML = `
       <span class="chip"><i class="dot" id="dot"></i><span id="chipText">Microphone off</span></span>
       <p class="line" id="line"></p>
     </div>
+    <div class="ask" id="ask" hidden aria-live="polite"></div>
     <nav class="controls" id="controls" aria-label="Visit controls"></nav>
     <form class="textline" id="textline"><select id="textwho" aria-label="Speaker for text input"><option value="auto">Auto voice</option><option value="doctor">Doctor</option><option value="patient">Patient</option></select><input id="spoken" autocomplete="off" placeholder="Type a spoken sentence or close command" aria-label="Type a spoken sentence or close command" /><button type="submit">Hear</button></form>
   </section>
@@ -115,8 +116,8 @@ let roster: RosterPatient[] = []
 type Health = { integrations?: Record<string, string> }
 let health: Health | undefined
 let pickerKey = ''
-let doctorTalking = false
 let lastDoctorMs: number | undefined
+let doctorAsk = ''
 
 const API = ((import.meta.env.VITE_SERVER_URL as string | undefined) || `http://${location.hostname || 'localhost'}:8787`).replace(/\/+$/, '')
 const tokenQ = (sep: '?' | '&') => {
@@ -131,7 +132,6 @@ function send(m: ClientMsg) {
 }
 
 const mic = new Mic(pcm => {
-  if (doctorTalking) return
   if (ws?.readyState === WebSocket.OPEN && (state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close')) ws.send(pcm)
 })
 
@@ -173,6 +173,7 @@ function connect() {
           outputs = undefined
           deliveries = []
           said = []
+          doctorAsk = ''
         }
         state = m.state
         break
@@ -213,7 +214,7 @@ function connect() {
         break
       case 'say':
         lastDoctorMs = m.ms
-        speak(m.text)
+        doctorAsk = m.text
         break
     }
     render()
@@ -312,52 +313,13 @@ function controls(): Btn[] {
   }
 }
 
-/** Test mode: you speak as the patient, a voiced doctor answers, Consult listens to both. */
+/** Test mode: you speak as the patient; a doctor's questions appear as text; Consult listens to both. */
 function doctorSwitch(): Btn {
   return {
-    label: live.doctorBot ? 'Live doctor on' : 'Talk to a live doctor',
+    label: live.doctorBot ? 'Doctor questions on' : 'Doctor asks by text',
     primary: false,
-    act: () => {
-      if (!live.doctorBot) window.speechSynthesis?.getVoices()
-      send({ type: 'doctorbot', on: !live.doctorBot })
-    },
+    act: () => send({ type: 'doctorbot', on: !live.doctorBot }),
   }
-}
-
-/**
- * One clear female English voice, the same choice in every browser: Edge's natural voices first, then Chrome's
- * Google voice, then the Windows voices. Never a male fallback, so the doctor never changes voice mid-visit.
- */
-const VOICE_ORDER = [
-  /Sonia.*Natural/i, /Libby.*Natural/i, /Maisie.*Natural/i, /Aria.*Natural/i, /Jenny.*Natural/i, /Ava.*Natural/i, /Emma.*Natural/i,
-  /Google UK English Female/i, /Google US English/i, /Hazel/i, /Susan/i, /Zira/i,
-]
-function doctorVoice(voices: SpeechSynthesisVoice[]) {
-  for (const re of VOICE_ORDER) {
-    const v = voices.find(x => re.test(x.name) && /^en/i.test(x.lang))
-    if (v) return v
-  }
-  return voices.find(v => /^en/i.test(v.lang) && /female/i.test(v.name)) ?? voices.find(v => /^en/i.test(v.lang))
-}
-
-/** The test doctor's voice: the browser's own voice for now. The mic is muted while it speaks. */
-function speak(text: string) {
-  const synth = window.speechSynthesis
-  if (!synth) return
-  const u = new SpeechSynthesisUtterance(text)
-  const pick = doctorVoice(synth.getVoices())
-  if (pick) u.voice = pick
-  u.rate = 1
-  doctorTalking = true
-  const done = () => setTimeout(() => {
-    doctorTalking = false
-    renderCaption()
-  }, 250)
-  u.onend = done
-  u.onerror = done
-  synth.cancel()
-  synth.speak(u)
-  renderCaption()
 }
 
 async function ensureMic() {
@@ -459,7 +421,7 @@ function renderTranscript() {
       .map((u, i) =>
         editing === i
           ? `<div class="u ${u.speaker} edit" data-i="${i}"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><div class="fix"><textarea rows="2">${esc(u.text)}</textarea><div class="fixbar"><button type="button" data-save>Save fix</button><button type="button" data-flip>Said by ${u.speaker === 'doctor' ? 'patient' : 'doctor'}</button><button type="button" data-cancel>Cancel</button></div></div></div>`
-          : `<div class="u ${u.speaker}" data-i="${i}" data-at="${mmss(u.at)}" tabindex="0" title="Click to fix this line"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><p>${marked(u)}${cueTags(u)}</p></div>`,
+          : `<div class="u ${u.speaker}" data-i="${i}" data-at="${mmss(u.at)}" tabindex="0" title="Click to fix this line"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><p>${marked(u)}${cueTags(u)}</p>${u.took?.length ? `<div class="took">${u.took.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`,
       )
       .join('') +
     (partial ? `<div class="u partial"><span class="who">hearing</span><p>${esc(partial)}</p></div>` : '') +
@@ -537,8 +499,15 @@ function renderCaption() {
   $('dot').classList.toggle('live', mic.on && listening)
   const who = live.speaker === 'auto' ? 'both voices' : live.speaker
   const lastLink = reports?.case?.live?.at(-1)
-  const speed = [lastLink ? `link ${(lastLink.ms / 1000).toFixed(1)} s` : '', live.doctorBot && lastDoctorMs ? `doctor ${(lastDoctorMs / 1000).toFixed(1)} s` : ''].filter(Boolean).join(' · ')
-  $('chipText').textContent = (doctorTalking ? 'Doctor speaking · mic paused' : !mic.on ? 'Microphone off' : !listening ? 'Microphone ready' : speaking ? `Hearing · ${who}` : `Listening · ${who}`) + (speed ? ` · ${speed}` : '')
+  const speed = [lastLink ? `link ${(lastLink.ms / 1000).toFixed(1)} s` : '', live.doctorBot && lastDoctorMs ? `question ${(lastDoctorMs / 1000).toFixed(1)} s` : ''].filter(Boolean).join(' · ')
+  $('chipText').textContent = (!mic.on ? 'Microphone off' : !listening ? 'Microphone ready' : speaking ? `Hearing · ${who}` : `Listening · ${who}`) + (speed ? ` · ${speed}` : '')
+  const ask = $('ask')
+  const showAsk = !!live.doctorBot && listening && !!doctorAsk
+  ask.hidden = !showAsk
+  if (showAsk && ask.dataset.text !== doctorAsk) {
+    ask.dataset.text = doctorAsk
+    ask.innerHTML = `<span class="k">Doctor asks</span><p>${esc(doctorAsk)}</p>`
+  }
   const last = said.at(-1)
   const line = $('line')
   if (notice) line.innerHTML = `<i>${esc(notice)}</i>`

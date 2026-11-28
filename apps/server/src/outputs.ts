@@ -26,7 +26,11 @@ export function buildOutputs(s: Session): VisitOutputs {
   const reading = caseForNote(s.reports?.case)
   // What the patient said that the reports made important, word for word, so Subjective and Assessment agree.
   const spoken = [...new Set((s.reports?.case?.cues ?? []).filter(c => c.state !== 'waiting' && c.quote).map(c => c.quote!.trim().replace(/[.?!]+$/, '')))]
-  const reported = spoken.length ? `Patient said: ${spoken.map(q => `“${q}”`).join('; ')}.` : ''
+  // DeepSeek's dissection of what the patient said, in clinical words; their own words only when there is none.
+  const history = s.findings.filter(f => !s.bullets.some(b => b.text.toLowerCase().startsWith(f.finding.toLowerCase())))
+  const reported = history.length
+    ? `${history.map(f => (f.detail ? `${f.finding} (${f.detail})` : f.finding)).join('; ')}.`
+    : spoken.length ? `Patient said: ${spoken.map(q => `“${q}”`).join('; ')}.` : ''
 
   const letterLines = [
     `Dear ${p.name},`,

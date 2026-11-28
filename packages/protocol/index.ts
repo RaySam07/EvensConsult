@@ -81,6 +81,8 @@ export interface LiveInfo {
   replay: boolean
   /** Test mode: a voiced doctor answers the person speaking as the patient. */
   doctorBot?: boolean
+  /** The test doctor's voice: Kokoro on this machine, or the browser's own when Kokoro is not installed. */
+  voice?: 'kokoro' | 'browser'
 }
 
 export type ClientMsg =
@@ -110,6 +112,8 @@ export interface Utterance {
   at: number // seconds since the visit started
   heard?: string // what speech-to-text produced, when it was corrected
   fixes?: TranscriptFix[]
+  /** What Consult took from this sentence: lens lines, coded findings, medicines, allergies. */
+  took?: string[]
 }
 
 export interface MemoryView {
@@ -277,5 +281,5 @@ export type ServerMsg =
   | { type: 'outputs'; outputs: VisitOutputs }
   | { type: 'deliveries'; items: Delivery[] }
   | { type: 'reports'; reports: ReportsView }
-  | { type: 'say'; text: string; ms: number }
+  | { type: 'say'; text: string; ms: number; audio?: string; voiceMs?: number }
   | { type: 'error'; message: string }

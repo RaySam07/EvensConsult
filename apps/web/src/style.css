@@ -98,6 +98,9 @@ h2, h3, h4 { font-weight: 300; margin: 0; }
 .line i { font-style: normal; opacity: 0.55; }
 .line .who, .u .who { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; margin-right: 10px; opacity: 0.55; vertical-align: 0.15em; }
 
+.ask { padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.06); }
+.ask .k { color: rgba(255, 255, 255, 0.55); }
+.ask p { margin: 6px 0 0; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.35; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto; }
 .btn { height: 42px; padding: 0 20px; background: transparent; border: 1px solid rgba(255, 255, 255, 0.4); font-size: 15px; transition: background 0.2s; }
 .btn:hover { background: rgba(255, 255, 255, 0.08); }
@@ -255,6 +258,8 @@ blockquote { margin: 0; padding: 12px 14px; background: var(--mist); font-size: 
 .cue .bears { font-size: 12px; }
 .cue.live.heard i { background: var(--night); border-color: var(--night); box-shadow: 0 0 0 2px var(--lens) inset; }
 .cue.live .evs { margin-top: 6px; }
+.took { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.took span { font-size: 12px; padding: 2px 7px; background: var(--mist); color: #4a4a48; }
 .tag { display: inline-block; margin-left: 8px; font-size: 12px; padding: 1px 7px; border: 1px solid var(--ink); vertical-align: 0.1em; white-space: nowrap; }
 .tag.asked { border-color: #2fb54a; color: #1f7a33; }
 .vals tr.lit td { background: #eefbea; }
