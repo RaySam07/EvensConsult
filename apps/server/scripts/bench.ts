@@ -202,6 +202,14 @@ function adversarialLanguage() {
   }
   const nearFaint = new Extractor().run('I nearly passed out.', 'patient')
   results.push({ label: 'near faint is not overclaimed as fainting', pass: nearFaint.tags.includes('faint') && nearFaint.bullets.includes('Nearly fainted') && !nearFaint.bullets.includes('Fainted'), actual: nearFaint.bullets })
+  for (const [text, tag] of [['My throat hurts.', 'sore_throat'], ['I am vomiting.', 'vomiting'], ['I have diarrhoea.', 'diarrhoea'], ['I have lost weight.', 'weight_loss'], ['I am coughing up blood.', 'coughing_blood']]) {
+    const common = new Extractor().run(text, 'patient')
+    results.push({ label: `common symptom is captured: ${text}`, pass: common.tags.includes(tag), actual: { tags: common.tags, bullets: common.bullets } })
+  }
+  const bloodOnly = new Extractor().run('I am coughing up blood.', 'patient')
+  results.push({ label: 'coughing blood is not duplicated as an ordinary cough bullet', pass: bloodOnly.bullets.includes('Coughed blood') && !bloodOnly.bullets.includes('Cough'), actual: bloodOnly.bullets })
+  const noWeightLoss = new Extractor().run('I have no weight loss.', 'patient')
+  results.push({ label: 'weight-loss denial is not affirmative', pass: !noWeightLoss.tags.includes('weight_loss') && noWeightLoss.negated.includes('weight_loss'), actual: { tags: noWeightLoss.tags, negated: noWeightLoss.negated } })
   const negativeReaction = new Extractor().run('I had no reaction to penicillin.', 'patient')
   results.push({ label: 'negative reaction does not create nonuse bullet', pass: negativeReaction.negatedAllergies.includes('penicillin') && negativeReaction.bullets.length === 0, actual: { negatedAllergies: negativeReaction.negatedAllergies, bullets: negativeReaction.bullets } })
   for (const [text, bullet] of [['I started ibuprofen today.', 'Started ibuprofen today'], ['I just started ibuprofen.', 'Started ibuprofen']]) {
