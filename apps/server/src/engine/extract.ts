@@ -23,6 +23,8 @@ export interface Extraction {
   cancelledDrugs: Drug[]
   allergies: string[]
   negatedAllergies: string[]
+  /** Explicit patient statement that they have no known allergies. */
+  noKnownAllergies: boolean
   question: boolean
   /** "Actually it's been more like a week": a new duration for the last symptom, not a new symptom. */
   revise?: { duration: string }
@@ -336,6 +338,15 @@ function thirdPartySymptom(before: string): boolean {
     || /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|child|friend|uncle|aunt|grandmother|grandfather)|his|her)'s\s+$/.test(before)
 }
 
+/** Explicit no-known-allergy history. Family history, questions and uncertain language are not the patient's allergy status. */
+function noKnownAllergiesStatement(clause: string): boolean {
+  if (/^(?:do|does|did|am|is|are|can|could|should|would)\s/.test(clause)) return false
+  if (/\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|child|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:has|have|is|was)\b/.test(clause)) return false
+  if (/\b(?:not sure|unsure|uncertain)\b/.test(clause)) return false
+  return /\b(?:no known(?:\s+drug)?\s+allergies|nil known(?:\s+drug)?\s+allergies|no(?:\s+drug)?\s+allergies|not allergic to anything)\b/.test(clause)
+    || /\b(?:don't|do not|haven't|have not)\s+(?:have\s+)?any\s+(?:drug\s+)?allergies\b/.test(clause)
+}
+
 /** Questions, hypotheticals and uncertainty are not affirmative patient symptoms. */
 function uncertainSymptom(clause: string): boolean {
   return /^(?:do|does|did|am|is|are|can|could|should|would)\s+(?:i|this|that|it)\b/.test(clause)
@@ -425,7 +436,7 @@ export class Extractor {
   private lastQuestionPenicillinAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], cancelledOrders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], cancelledFollowup: false, allergies: [], negatedAllergies: [], question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], cancelledOrders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], cancelledFollowup: false, allergies: [], negatedAllergies: [], noKnownAllergies: false, question: false }
     const lower = text.toLowerCase()
     // Known-medicine allergies are structured exactly as spoken. Class-level penicillin
     // allergy keeps its deterministic cross-agent rule; other exact drug allergies still
@@ -470,6 +481,14 @@ export class Extractor {
     if (speaker === 'doctor') {
       this.doctor(lower, out)
       return out
+    }
+
+    const bareNoKnownAnswer = this.lastQuestionAllergy && !this.lastQuestionAllergyDrugs.length
+      && (/^(?:no|nope|none)(?:\s*,?\s*not that i know of)?\s*[.!?]?\s*$/.test(lower.trim()) || /^not that i know of\s*[.!?]?\s*$/.test(lower.trim()))
+    if (bareNoKnownAnswer || clauses(text).some(noKnownAllergiesStatement)) {
+      // A positive allergy in the same correction is the safer fact; never carry both forward.
+      out.noKnownAllergies = !out.allergies.length
+      if (out.noKnownAllergies) out.bullets.push('No known allergies')
     }
 
     // "Are you taking ibuprofen?" — "Yes, I took some this week." The pronoun carries the medicine.

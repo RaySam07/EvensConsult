@@ -22,6 +22,8 @@ export interface VisitFacts {
   noncurrentDrugs: Map<string, Mention & { drug: Drug }>
   spokenAllergies: Map<string, Mention>
   deniedAllergies: Map<string, Mention>
+  /** Patient says they have no known allergies; exact positives or corrections can supersede it. */
+  noKnownAllergies?: Mention
   tags: Map<string, Mention>
   prescribingAt?: number
   doctor: Mention[]
@@ -174,6 +176,26 @@ export function candidates(f: VisitFacts): Candidate[] {
     })
   }
 
+  if (f.noKnownAllergies && f.record.allergies.length && !f.record.allergies.some(allergy => f.deniedAllergies.has(allergy))) {
+    const labels = f.record.allergies.map(allergy => allergy === 'penicillin' ? 'penicillin' : allergyClasses.find(c => c.key === allergy)?.label ?? drugById.get(allergy)?.label.toLowerCase() ?? allergy)
+    out.push({
+      id: 'allergy-reconcile:no-known',
+      verb: 'Ask',
+      text: labels.length === 1 ? `Confirm ${labels[0]} allergy` : 'Confirm recorded allergies',
+      basis: {
+        heard: quote(f.noKnownAllergies.quote),
+        at: clock(f.noKnownAllergies.at),
+        record: `Allergies: ${f.record.allergies.join(', ')}`,
+        risk: 'Record and patient statement differ',
+        source: 'Allergy reconciliation',
+      },
+      priority: PRIORITY.Ask + 0.2,
+      createdAt: f.noKnownAllergies.at,
+      resolve: ['is allergic', 'still allergic', 'allergy confirmed'],
+      resolveNegative: ['not allergic', 'no allergy'],
+    })
+  }
+
   const exactAllergyKeys = new Set([...f.record.allergies, ...f.spokenAllergies.keys()])
   for (const key of exactAllergyKeys) {
     if (key === 'penicillin') continue
@@ -248,7 +270,7 @@ export function candidates(f: VisitFacts): Candidate[] {
     } else if (a.after === 'plan_prescribe') trigger = f.prescribingAt
     else trigger = f.tags.get(a.after)?.at
     if (trigger === undefined) continue
-    if (a.noRecord === 'allergies' && f.record.allergies.length) continue
+    if (a.noRecord === 'allergies' && (f.record.allergies.length || f.spokenAllergies.size || f.noKnownAllergies)) continue
     const due = trigger + a.delay + (f.askDelay?.[a.id] ?? 0)
     if (f.now < due) continue
     if (f.doctor.some(d => a.asked.some(k => d.quote.toLowerCase().includes(k)))) continue

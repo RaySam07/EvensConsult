@@ -226,6 +226,22 @@ function adversarialLanguage() {
   classBareExtractor.run('Any allergies?', 'doctor')
   const classBare = classBareExtractor.run('NSAID.', 'patient')
   results.push({ label: 'bare drug-class answer after allergy question is captured', pass: classBare.allergies.includes('nsaid'), actual: classBare.allergies })
+  for (const text of ['I have no known allergies.', "I don't have any allergies.", 'I am not allergic to anything.', 'Nil known allergies.']) {
+    const noKnown = new Extractor().run(text, 'patient')
+    results.push({ label: `no-known-allergy statement is captured: ${text}`, pass: noKnown.noKnownAllergies && noKnown.bullets.includes('No known allergies'), actual: { noKnownAllergies: noKnown.noKnownAllergies, bullets: noKnown.bullets } })
+  }
+  const familyNoKnown = new Extractor().run('My father has no allergies.', 'patient')
+  results.push({ label: 'third-party no-allergy history is not attributed to patient', pass: !familyNoKnown.noKnownAllergies, actual: familyNoKnown.noKnownAllergies })
+  const genericNo = new Extractor()
+  genericNo.run('Any allergies?', 'doctor')
+  const genericNoAnswer = genericNo.run('No.', 'patient')
+  results.push({ label: 'bare no answers a generic allergy question', pass: genericNoAnswer.noKnownAllergies, actual: genericNoAnswer.noKnownAllergies })
+  const specificNo = new Extractor()
+  specificNo.run('Are you allergic to penicillin?', 'doctor')
+  const specificNoAnswer = specificNo.run('No.', 'patient')
+  results.push({ label: 'specific allergy denial is not a no-known-allergies statement', pass: !specificNoAnswer.noKnownAllergies && specificNoAnswer.negatedAllergies.includes('penicillin'), actual: { noKnownAllergies: specificNoAnswer.noKnownAllergies, negatedAllergies: specificNoAnswer.negatedAllergies } })
+  const contradictoryAllergy = new Extractor().run('I have no allergies, but actually I am allergic to penicillin.', 'patient')
+  results.push({ label: 'positive allergy wins over contradictory no-allergy phrasing', pass: contradictoryAllergy.allergies.includes('penicillin') && !contradictoryAllergy.noKnownAllergies && !contradictoryAllergy.bullets.includes('No known allergies'), actual: { allergies: contradictoryAllergy.allergies, noKnownAllergies: contradictoryAllergy.noKnownAllergies, bullets: contradictoryAllergy.bullets } })
   const negativeReaction = new Extractor().run('I had no reaction to penicillin.', 'patient')
   results.push({ label: 'negative reaction does not create nonuse bullet', pass: negativeReaction.negatedAllergies.includes('penicillin') && negativeReaction.bullets.length === 0, actual: { negatedAllergies: negativeReaction.negatedAllergies, bullets: negativeReaction.bullets } })
   for (const [text, bullet] of [['I started ibuprofen today.', 'Started ibuprofen today'], ['I just started ibuprofen.', 'Started ibuprofen']]) {
