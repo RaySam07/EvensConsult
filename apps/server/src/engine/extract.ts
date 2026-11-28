@@ -480,7 +480,7 @@ export class Extractor {
     const bpContext = (m: RegExpMatchArray) => lower.slice(Math.max(0, (m.index ?? 0) - 32), (m.index ?? 0) + m[0].length + 32)
     const currentBp = bpMentions.filter(m => /\b(?:today|now|currently)\b/.test(bpContext(m)))
     const undatedBp = bpMentions.filter(m => !/\b(?:was|were|last|previous|previously|before|ago)\b/.test(bpContext(m)))
-    const bp = (currentBp.at(-1) ?? undatedBp.at(-1) ?? bpMentions.at(-1))
+    const bp = currentBp.at(-1) ?? undatedBp.at(-1)
     if (bp && /\b(?:blood pressure|bp)\b/.test(lower)) out.obs.push(`BP ${bp[1]}/${bp[2]}`)
     for (const d of out.drugs) {
       const name = d.names.find(n => lower.includes(n)) ?? d.id

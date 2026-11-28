@@ -73,7 +73,7 @@ const scenarios: Scenario[] = [
 
 
 type InteractionStep = { speaker: 'doctor' | 'patient'; text: string }
-const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 'patient'; text?: string; steps?: InteractionStep[]; note: boolean; verb?: string; expectedText?: string; expectedPlans?: string[]; expectedOrders?: string[]; expectedFollowup?: string }[] = [
+const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 'patient'; text?: string; steps?: InteractionStep[]; note: boolean; verb?: string; expectedText?: string; expectedPlans?: string[]; expectedOrders?: string[]; expectedFollowup?: string; expectedObs?: string[] }[] = [
   { label: 'doctor question is not use', speaker: 'doctor', text: 'Are you taking ibuprofen?', note: false },
   { label: 'stopped medicine is not current use', speaker: 'patient', text: 'I stopped taking ibuprofen last month.', note: false },
   { label: 'past medicine is not current use', speaker: 'patient', text: 'I used to take ibuprofen years ago.', note: false },
@@ -109,6 +109,8 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'cancelled test retracts earlier order', steps: [{ speaker: 'doctor', text: 'I would like an ECG today.' }, { speaker: 'doctor', text: "Actually, we don't need an ECG." }], note: false, expectedOrders: [] },
   { label: 'cancelled follow-up retracts earlier review', steps: [{ speaker: 'doctor', text: 'Come back on Tuesday morning.' }, { speaker: 'doctor', text: 'Actually, no follow-up is needed.' }], note: false, expectedFollowup: '' },
   { label: 'later follow-up correction restores review', steps: [{ speaker: 'doctor', text: 'No follow-up is needed.' }, { speaker: 'doctor', text: 'Actually, come back Tuesday morning.' }], note: false, expectedFollowup: 'Tuesday morning' },
+  { label: 'later blood-pressure correction replaces earlier reading', steps: [{ speaker: 'doctor', text: 'Your blood pressure is 138 over 86.' }, { speaker: 'doctor', text: 'Sorry, blood pressure is 128 over 80.' }], note: false, expectedObs: ['BP 128/80'] },
+  { label: 'explicitly historical blood pressure is not current observation', speaker: 'doctor', text: 'Your blood pressure was 152 over 94 last week.', note: false, expectedObs: [] },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 
@@ -135,8 +137,8 @@ function adversarialLanguage() {
     const suggestion = session.state().suggestion
     const note = suggestion?.verb === 'Note'
     const semanticPass = c.verb ? suggestion?.verb === c.verb && (!c.expectedText || suggestion?.text === c.expectedText) : note === c.note
-    const pass = semanticPass && (!c.expectedPlans || JSON.stringify(session.plans) === JSON.stringify(c.expectedPlans)) && (!c.expectedOrders || JSON.stringify(session.orders) === JSON.stringify(c.expectedOrders)) && (c.expectedFollowup === undefined || (session.followup ?? '') === c.expectedFollowup)
-    results.push({ label: c.label, pass, actual: { suggestion: suggestion ? `${suggestion.verb}: ${suggestion.text}` : 'none', plans: session.plans, orders: session.orders, followup: session.followup } })
+    const pass = semanticPass && (!c.expectedPlans || JSON.stringify(session.plans) === JSON.stringify(c.expectedPlans)) && (!c.expectedOrders || JSON.stringify(session.orders) === JSON.stringify(c.expectedOrders)) && (c.expectedFollowup === undefined || (session.followup ?? '') === c.expectedFollowup) && (!c.expectedObs || JSON.stringify(session.obs) === JSON.stringify(c.expectedObs))
+    results.push({ label: c.label, pass, actual: { suggestion: suggestion ? `${suggestion.verb}: ${suggestion.text}` : 'none', plans: session.plans, orders: session.orders, followup: session.followup, obs: session.obs } })
     session.reset()
   }
   for (const c of planCases) {
