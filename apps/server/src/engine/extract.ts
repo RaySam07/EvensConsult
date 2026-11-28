@@ -17,6 +17,7 @@ export interface Extraction {
   cancelledOrders: string[]
   obs: string[]
   followup?: string
+  cancelledFollowup: boolean
   prescribing: boolean
   prescribedDrugs: Drug[]
   cancelledDrugs: Drug[]
@@ -255,6 +256,16 @@ function orderedTest(lower: string, re: RegExp): boolean {
   return /\b(?:order|arrange|book|send for|do|perform|get|run|add|need|want|like)\b/.test(clause)
 }
 
+function followupCancellation(lower: string): number | undefined {
+  const re = /\b(?:no\s+(?:need\s+(?:for\s+|to\s+)?)?|don't\s+need\s+(?:for\s+|to\s+)?|do\s+not\s+need\s+(?:for\s+|to\s+)?|don't|do\s+not|cancel|skip)\s*(?:a\s+|the\s+)?(?:follow[- ]?up|appointment|review|come\s+back|see\s+you)\b|\b(?:follow[- ]?up|appointment|review)\b[^.!?]{0,24}\b(?:not\s+needed|cancelled|canceled)\b/
+  const match = lower.match(re)
+  if (!match) return
+  const before = lower.slice(0, match.index ?? 0)
+  const clause = before.split(/[.!?;]/).pop() ?? before
+  if (/^\s*(?:should|shall|can|could|would|did|does|have|has|is|are)\b|^\s*do\s+(?:we|you|they|i)\b/.test(clause)) return
+  return match.index ?? 0
+}
+
 function exactTime(lower: string): string | undefined {
   const meridiem = lower.match(/\b(?:at\s+)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm)\b/)
   if (meridiem) {
@@ -295,7 +306,7 @@ export class Extractor {
   private lastQuestionPenicillinAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], cancelledOrders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], allergies: [], negatedAllergies: [], question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], cancelledOrders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], cancelledFollowup: false, allergies: [], negatedAllergies: [], question: false }
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
@@ -486,7 +497,9 @@ export class Extractor {
       }
     }
     const back = lower.match(/\bcome back\b([^.]*)/) ?? lower.match(/\bsee you\b([^.]*)/)
-    if (back) out.followup = parseFollowup(back[1])
+    const cancelFollowup = followupCancellation(lower)
+    if (back && (cancelFollowup === undefined || (back.index ?? 0) > cancelFollowup)) out.followup = parseFollowup(back[1])
+    if (cancelFollowup !== undefined && (!back || cancelFollowup > (back.index ?? 0))) out.cancelledFollowup = true
     out.prescribing = [...lower.matchAll(/\b(?:prescrib\w*|i'll give you|start you on|put you on)\b/g)].some(m => !negatedPrescriptionPrefix(lower.slice(0, m.index ?? 0)))
     out.prescribedDrugs = out.prescribing ? out.drugs.filter(d => prescribedMention(lower, d)) : []
     out.cancelledDrugs = out.drugs.filter(d => negatedPrescribedMention(lower, d))

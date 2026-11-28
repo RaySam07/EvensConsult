@@ -352,6 +352,7 @@ export class Session {
         const before = o.startsWith('BP ') ? this.services.memory.lastBp(this.patient.id) : undefined
         if (before) this.addBullet(`${o} · was ${before.value}`)
       }
+      if (x.cancelledFollowup) this.followup = undefined
       if (x.followup) this.followup = x.followup
       if (x.prescribing && this.facts.prescribingAt === undefined) this.facts.prescribingAt = at
       return

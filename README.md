@@ -59,9 +59,9 @@ These are reproducible repository checks, not marketing estimates:
 | Check | Current result |
 |---|---:|
 | Vitest suite | **74/74 passing** across 6 files |
-| Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **44/44** adversarial medication/allergy/red-flag language checks |
+| Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **46/46** adversarial medication/allergy/red-flag language checks |
 | Planted mishearings fixed | **16/16** |
-| Ordinary sentences left untouched | **44/44** |
+| Ordinary sentences left untouched | **46/46** |
 | Scripted misheard visits | **7/7 corrected to the same lens** |
 | Engine cost per sentence | **2.74-3.12 ms median · 6.44-7.37 ms p95** across repeated local runs |
 | Simulator proof | **5/5 scenarios pass**, with screenshots committed under `docs/proof/` |
