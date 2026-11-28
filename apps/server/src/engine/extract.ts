@@ -507,12 +507,15 @@ export class Extractor {
     // Known-medicine allergies are structured exactly as spoken. Class-level penicillin
     // allergy keeps its deterministic cross-agent rule; other exact drug allergies still
     // become reviewable facts without inventing a broader class reaction.
+    const allergyContext = /\ballerg\w*\b|\b(?:reaction|rash)\b|\b(?:cannot|can't|could not)\s+take\b/.test(lower)
     const allergyStates = new Map<string, 'positive' | 'negative'>()
-    for (const d of allergyAgents) {
-      const polarity = drugAllergyPolarity(lower, d)
-      if (polarity) allergyStates.set(allergyKey(d), polarity)
+    if (allergyContext) {
+      for (const d of allergyAgents) {
+        const polarity = drugAllergyPolarity(lower, d)
+        if (polarity) allergyStates.set(allergyKey(d), polarity)
+      }
     }
-    if (speaker === 'patient') {
+    if (speaker === 'patient' && allergyContext) {
       for (const [key, polarity] of allergyStates) {
         if (polarity === 'positive' && !out.allergies.includes(key)) out.allergies.push(key)
         if (polarity === 'negative' && !out.negatedAllergies.includes(key)) out.negatedAllergies.push(key)
