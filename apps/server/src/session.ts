@@ -325,7 +325,7 @@ export class Session {
       this.facts.spokenDrugs.delete(id)
       this.provisional.delete(id)
     }
-    const allergyLabel = (key: string) => key === 'penicillin' ? 'Penicillin' : allergyClasses.find(c => c.key === key)?.label ?? drugById.get(key)?.label ?? key
+    const allergyLabel = (key: string) => key === 'penicillin' ? 'Penicillin' : allergyClasses.find(c => c.key === key)?.label ?? drugById.get(key)?.label ?? `${key.charAt(0).toUpperCase()}${key.slice(1)}`
     for (const allergy of x.allergies) {
       this.facts.noKnownAllergies = undefined
       this.removeBullet('No known allergies')
