@@ -105,7 +105,7 @@ function notTaken(lower: string, d: Drug): boolean {
   const name = d.names.find(n => lower.includes(n))
   if (!name) return false
   const before = lower.slice(Math.max(0, lower.indexOf(name) - 28), lower.indexOf(name))
-  return /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+  return /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
 }
 
 function clauses(text: string): string[] {
