@@ -32,8 +32,9 @@ function matchesPatient(eventName: string, patient: Patient) {
   return a === b || a.includes(b) || b.includes(a) || a.includes(b.split(/\s+/).at(-1) ?? b)
 }
 
-/** Refresh the small read cache used by the synchronous SessionServices seam. */
-export async function refreshIntegrationReads(env: Env, patients: Patient[], fetchImpl: FetchLike) {
+const readRefreshes = new WeakMap<object, WeakMap<FetchLike, Promise<ReadCache>>>()
+
+async function updateIntegrationReads(env: Env, patients: Patient[], fetchImpl: FetchLike) {
   cache.errors = []
   cache.googleActive = googleConnected(env)
   cache.notionActive = notionConfigured(env)
@@ -68,6 +69,23 @@ export async function refreshIntegrationReads(env: Env, patients: Patient[], fet
     if (notionFailures === patients.length) cache.notionActive = false
   }
   return cache
+}
+
+/** Refresh the small read cache used by the synchronous SessionServices seam.
+ * Concurrent refreshes for the same environment/fetch share one flight, so a slow
+ * OAuth or Notion read cannot overlap the 10-second poll and tear the shared cache. */
+export function refreshIntegrationReads(env: Env, patients: Patient[], fetchImpl: FetchLike): Promise<ReadCache> {
+  let byFetch = readRefreshes.get(env)
+  if (!byFetch) readRefreshes.set(env, (byFetch = new WeakMap()))
+  const existing = byFetch.get(fetchImpl)
+  if (existing) return existing
+  const refreshing = updateIntegrationReads(env, patients, fetchImpl)
+  byFetch.set(fetchImpl, refreshing)
+  const done = () => {
+    if (byFetch.get(fetchImpl) === refreshing) byFetch.delete(fetchImpl)
+  }
+  refreshing.then(done, done)
+  return refreshing
 }
 
 export function cachedLabs(patient: Patient, env: Env) {
