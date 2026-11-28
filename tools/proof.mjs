@@ -1,9 +1,10 @@
 // State-driven simulator proof reel. Starts the real server, glasses app and EvenHub simulator,
 // then drives the simulator input API and captures the glasses framebuffer at each meaningful state.
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { decodePng, encodeGif, encodePng, flattenOverBlack, flattenPngBuffer } from './imaging.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const proofDir = resolve(root, 'docs/proof')
@@ -83,9 +84,8 @@ async function screenshot(file) {
   writeFileSync(file, Buffer.from(await res.arrayBuffer()))
   // The simulator framebuffer stores black pixels as transparent green. Flatten immediately so
   // screenshots and GIFs remain legible in browsers, image viewers and ffmpeg.
-  const cmd = process.platform === 'win32' ? 'magick' : 'convert'
-  const flat = spawnSync(cmd, [file, '-background', 'black', '-alpha', 'remove', '-alpha', 'off', file], { encoding: 'utf8' })
-  if (flat.status !== 0) throw new Error(`could not flatten simulator screenshot: ${flat.stderr || flat.error?.message || 'missing ImageMagick'}`)
+  // Pure-JS flatten: no ImageMagick/ffmpeg dependency on any platform.
+  writeFileSync(file, flattenPngBuffer(readFileSync(file)))
 }
 
 function connectWs() {
@@ -139,7 +139,7 @@ function connectWs() {
 function simulatorCommand() {
   const bin = resolve(root, 'apps/glasses/node_modules/.bin/evenhub-simulator')
   const args = [`http://127.0.0.1:${vitePort}`, '--automation-port', String(automationPort), '--no-aid']
-  if (process.platform === 'win32') return { cmd: `${bin}.cmd`, args }
+  if (process.platform === 'win32') return { cmd: process.execPath, args: [resolve(root, 'apps/glasses/node_modules/@evenrealities/evenhub-simulator/bin/index.js'), ...args] }
   if (process.platform === 'linux' && existsSync('/usr/bin/xvfb-run') && !process.env.DISPLAY) return { cmd: '/usr/bin/xvfb-run', args: ['-a', bin, ...args] }
   return { cmd: bin, args }
 }
@@ -157,10 +157,9 @@ async function main() {
   })
   await waitHttp(`http://127.0.0.1:${serverPort}/health`)
 
-  run(npm, ['run', 'dev', '--', '--host', '127.0.0.1'], {
+  run(process.execPath, [resolve(root, 'apps/glasses/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1'], {
     cwd: resolve(root, 'apps/glasses'),
     env: { ...process.env, VITE_SERVER_URL: `ws://127.0.0.1:${serverPort}/ws` },
-    shell: process.platform === 'win32',
   })
   await waitHttp(`http://127.0.0.1:${vitePort}`)
 
@@ -249,9 +248,45 @@ async function main() {
   const pngsIn = dir => (existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.png')).sort().map(f => resolve(dir, f)) : [])
   const pngs = scenarios.flatMap(sc => pngsIn(resolve(proofDir, sc.name)))
   if (pngs.length) {
-    spawnSync('montage', [...pngs, '-label', '%f', '-tile', '4x', '-geometry', '576x288+8+8', resolve(proofDir, 'contact.png')], { cwd: root })
+    // Contact sheet: ImageMagick montage when available (adds labels), otherwise a
+    // zero-dependency pure-JS tile grid so the artifact regenerates everywhere.
+    const montage = spawnSync('montage', [...pngs, '-label', '%f', '-tile', '4x', '-geometry', '576x288+8+8', resolve(proofDir, 'contact.png')], { cwd: root })
+    if (montage.error || montage.status !== 0) {
+      const tiles = pngs.map(f => decodePng(readFileSync(f)))
+      if (tiles.length) {
+        const tw = tiles[0].width
+        const th = tiles[0].height
+        const cols = 4
+        const pad = 8
+        const rows = Math.ceil(tiles.length / cols)
+        const sheetW = cols * (tw + pad) + pad
+        const sheetH = rows * (th + pad) + pad
+        const sheet = Buffer.alloc(sheetW * sheetH * 4)
+        for (let i = 0; i < sheetW * sheetH; i++) sheet[i * 4 + 3] = 255
+        tiles.forEach((t, n) => {
+          const ox = pad + (n % cols) * (tw + pad)
+          const oy = pad + Math.floor(n / cols) * (th + pad)
+          for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+            const s = (y * tw + x) * 4
+            const d = ((oy + y) * sheetW + ox + x) * 4
+            sheet[d] = t.data[s]
+            sheet[d + 1] = t.data[s + 1]
+            sheet[d + 2] = t.data[s + 2]
+            sheet[d + 3] = 255
+          }
+        })
+        writeFileSync(resolve(proofDir, 'contact.png'), encodePng(sheetW, sheetH, sheet))
+      }
+    }
     const menon = pngsIn(resolve(proofDir, 'menon'))
-    if (menon.length) spawnSync('convert', ['-delay', '70', '-loop', '0', ...menon, resolve(proofDir, 'menon.gif')], { cwd: root })
+    if (menon.length) {
+      const frames = menon.map(f => {
+        const { data } = decodePng(readFileSync(f))
+        return flattenOverBlack(data)
+      })
+      const { width, height } = decodePng(readFileSync(menon[0]))
+      writeFileSync(resolve(proofDir, 'menon.gif'), encodeGif(width, height, frames, 70))
+    }
   }
 
   let consoleText = ''
