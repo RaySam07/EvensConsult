@@ -47,7 +47,7 @@ const TAGS: { tag: string; re: RegExp }[] = [
   { tag: 'leg_swelling', re: /\b(leg|ankle|calf)\b[^.]*\bswoll?\w*|\bswollen (leg|ankle|calf)\b/ },
   { tag: 'calf_pain', re: /\bcalf\b[^.]*\b(pain|hurts|sore|tender)\b/ },
   { tag: 'one_leg', re: /\b(one|left|right) (leg|calf|ankle)\b/ },
-  { tag: 'black_stool', re: /\b(black|tarry) (stools?|poo\w*)\b|\bstools? (are|were|is|was) black\b/ },
+  { tag: 'black_stool', re: /\b(black|tarry) (stools?|poo\w*)\b|\bstools?\s+(?:are|were|is|was|have turned|turned|became|look)\s+black\b/ },
   { tag: 'blood_stool', re: /\bblood\b[^.]*\b(stools?|poo\w*|toilet)\b/ },
   { tag: 'vomiting_blood', re: /\b(vomit\w*|threw up|been sick)\b[^.]*\bblood\b/ },
   { tag: 'self_harm', re: /\bkill myself\b|\bend (it all|my life)\b|\bsuicid\w*|\bhurt myself\b|\bself[- ]harm\b/ },

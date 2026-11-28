@@ -73,7 +73,7 @@ const scenarios: Scenario[] = [
 
 
 type InteractionStep = { speaker: 'doctor' | 'patient'; text: string }
-const interactionCases: { label: string; speaker?: 'doctor' | 'patient'; text?: string; steps?: InteractionStep[]; note: boolean }[] = [
+const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 'patient'; text?: string; steps?: InteractionStep[]; note: boolean; verb?: string; expectedText?: string }[] = [
   { label: 'doctor question is not use', speaker: 'doctor', text: 'Are you taking ibuprofen?', note: false },
   { label: 'stopped medicine is not current use', speaker: 'patient', text: 'I stopped taking ibuprofen last month.', note: false },
   { label: 'past medicine is not current use', speaker: 'patient', text: 'I used to take ibuprofen years ago.', note: false },
@@ -81,6 +81,11 @@ const interactionCases: { label: string; speaker?: 'doctor' | 'patient'; text?: 
   { label: 'natural yes/sometimes answer confirms the doctor question medicine', steps: [{ speaker: 'doctor', text: 'Are you taking ibuprofen?' }, { speaker: 'patient', text: 'Sometimes, when my knee hurts.' }], note: true },
   { label: 'contrastive current use is caught', speaker: 'patient', text: 'I stopped taking ibuprofen last month, but I took some today.', note: true },
   { label: 'repeated positive mention is caught', speaker: 'patient', text: 'I stopped taking ibuprofen last month. Later I took ibuprofen today.', note: true },
+  { label: 'rejected prescribing alternative is not exposure', speaker: 'doctor', text: "I'll prescribe paracetamol rather than ibuprofen.", note: false },
+  { label: 'prescribed interacting medicine is exposure', speaker: 'doctor', text: "I'll prescribe ibuprofen.", note: true },
+  { label: 'spoken allergy alias warns without a record allergy', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to amoxicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
+  { label: 'denied allergy does not warn', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am not allergic to penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
+  { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 
 const planCases: { text: string; plans: string[] }[] = [
@@ -94,11 +99,14 @@ function adversarialLanguage() {
   const results: { label: string; pass: boolean; actual: unknown }[] = []
   for (const c of interactionCases) {
     const session = new Session()
+    if (c.patient) session.reset(c.patient)
     session.start()
     const steps = c.steps ?? [{ speaker: c.speaker!, text: c.text! }]
     for (const step of steps) session.hear(step.speaker, step.text, 5)
-    const note = session.state().suggestion?.verb === 'Note'
-    results.push({ label: c.label, pass: note === c.note, actual: session.state().suggestion?.text ?? 'none' })
+    const suggestion = session.state().suggestion
+    const note = suggestion?.verb === 'Note'
+    const pass = c.verb ? suggestion?.verb === c.verb && (!c.expectedText || suggestion?.text === c.expectedText) : note === c.note
+    results.push({ label: c.label, pass, actual: suggestion ? `${suggestion.verb}: ${suggestion.text}` : 'none' })
     session.reset()
   }
   for (const c of planCases) {
