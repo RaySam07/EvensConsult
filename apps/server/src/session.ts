@@ -29,6 +29,10 @@ export function guessSpeaker(text: string): Speaker {
 
 type Listener = (msg: ServerMsg) => void
 
+function compactSentLabel(label: string) {
+  return label.replace(/^Follow-up (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (am|pm)$/i, (_, day: string, part: string) => `Follow-up ${day.slice(0, 3)} ${part}`)
+}
+
 function fit(s: string, max: number) {
   return s.length <= max ? s : s.slice(0, max - 1).trimEnd() + '…'
 }
@@ -790,7 +794,7 @@ export class Session {
       case 'sent':
         s.status = 'Visit closed'
         s.sentTitle = this.sentTitle()
-        s.sent = this.deliveries.slice(0, 4).map(d => fit(`${d.label} · ${d.apps} · ${deliveryState(d)}`, 36))
+        s.sent = this.deliveries.slice(0, 4).map(d => fit(`${compactSentLabel(d.label)} · ${d.apps} · ${deliveryState(d)}`, 36))
         break
     }
     return s

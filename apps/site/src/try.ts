@@ -302,6 +302,24 @@ function sleep(ms: number) {
 
 let guidedRun = 0
 
+function waitForTranscript(predicate: (u: Utterance) => boolean, token: number, timeoutMs = 18000) {
+  return new Promise<void>((resolveWait, rejectWait) => {
+    const started = Date.now()
+    const timer = setInterval(() => {
+      if (token !== guidedRun) {
+        clearInterval(timer)
+        rejectWait(new Error('guided loop stopped'))
+      } else if ([...transcript.values()].some(predicate)) {
+        clearInterval(timer)
+        resolveWait()
+      } else if (Date.now() - started > timeoutMs) {
+        clearInterval(timer)
+        rejectWait(new Error('guided loop timed out'))
+      }
+    }, 100)
+  })
+}
+
 function waitForState(predicate: (s: LensState | undefined) => boolean, token: number, timeoutMs = 18000) {
   return new Promise<void>((resolveWait, rejectWait) => {
     const started = Date.now()
@@ -336,14 +354,15 @@ async function playGuidedLoop() {
     button.textContent = 'Stop guided loop'
     await sleep(250)
     gesture('tap')
-    await waitForState(s => s?.screen === 'listen' && !!s.suggestion, token)
+    await waitForState(s => s?.screen === 'listen' && !!s.suggestion?.text.toLowerCase().includes('warfarin'), token)
     await sleep(700)
     gesture('down')
     await waitForState(s => s?.screen === 'basis', token)
     await sleep(1900)
     gesture('double')
     await waitForState(s => s?.screen === 'listen', token)
-    await sleep(600)
+    await waitForTranscript(u => u.speaker === 'doctor' && u.text.toLowerCase().includes('come back on tuesday morning'), token, 24000)
+    await sleep(300)
     session.menu('end')
     await waitForState(s => s?.screen === 'close', token)
     await sleep(1200)
