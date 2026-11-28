@@ -8,6 +8,8 @@ import { STT_PROMPT_FILE } from './node-services'
 export interface SttEvents {
   ready(info: { model: string; device: string }): void
   speech(): void
+  /** the sound that started `speech` was not speech after all (noise, a click): nothing was heard */
+  end(): void
   partial(text: string): void
   final(text: string, ms: number): void
 }
@@ -40,6 +42,7 @@ export class Stt {
         console.log(`speech-to-text ready: ${m.model} on ${m.device}`)
         this.on.ready?.({ model: m.model ?? '', device: m.device ?? '' })
       } else if (m.type === 'speech') this.on.speech?.()
+      else if (m.type === 'end') this.on.end?.()
       else if (m.type === 'partial' && m.text) this.on.partial?.(m.text)
       else if (m.type === 'final' && m.text) this.on.final?.(m.text, m.ms ?? 0)
       else if (m.type === 'log') console.log('[stt]', m.message)

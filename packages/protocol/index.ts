@@ -280,6 +280,8 @@ export type ServerMsg =
   | { type: 'live'; info: LiveInfo }
   | { type: 'hearing'; speaking: boolean; partial?: string }
   | { type: 'coded'; items: Coded[] }
+  /** What DeepSeek heard in the patient's words, sentence by sentence: symptoms, timing, triggers, what they deny. */
+  | { type: 'findings'; items: { text: string; at: number }[] }
   | { type: 'utterance'; utterance: Utterance }
   | { type: 'transcript'; utterances: Utterance[] }
   | { type: 'memory'; memory: MemoryView }

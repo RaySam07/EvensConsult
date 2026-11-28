@@ -13,6 +13,7 @@ Return one JSON object:
 Rules:
 - One entry per result row, exactly as printed, in the order printed. Leave out any row you cannot read with certainty; never guess a digit.
 - Results only: skip method notes, interpretation tables, comments and footers.
+- range: when several bands are printed (deficient, insufficient, sufficient; non-diabetic, prediabetic, diabetic), give only the normal or sufficient band, as printed, e.g. 30-100.
 - flag: high or low when the report marks it (H, L, *, arrows, bold) or the value sits outside the printed range; critical only when the report says critical or panic; normal when inside the range.
 - If the picture is the scan itself (an X-ray, CT, MRI or ultrasound image) with no written report, return kind "scan", empty values and null impression. Do not describe or interpret the image.
 - JSON only, no commentary.`
@@ -32,7 +33,8 @@ Rules:
 - Weigh by the values: a mildly abnormal value in an otherwise normal report gets one plain line, not a differential of rare diseases. Normal values that matter (they rule something out) may be cited.
 - Group values that share one cause into one possibility and cite them all (raised fasting sugar and HbA1c, high triglycerides, low HDL, raised ALT and urate together are one picture: insulin resistance with a fatty liver). Never a possibility that only renames one out-of-range value (hyperuricaemia for a high uric acid, eosinophilia for high eosinophils): fold it into the picture it belongs to, or leave it to findings.
 - When patient.reason is "Their own report", there is no booking: patient.age and patient.sex come from the report, and the reason must never appear as a cue or a finding.
-- 2 to 6 cues. A cue is a connection a talking doctor who has not read these reports would miss: when the patient mentions a symptom, the lens shows the specific value or finding it ties to. Never a generic question (smoking? weight loss? anaemia?), never what a report already recommends, never the reason for the visit.
+- 3 to 8 cues. A cue is a connection a talking doctor who has not read these reports would miss: when the patient mentions a symptom, the lens shows the specific value or finding it ties to. Never a generic question (smoking? weight loss? anaemia?), never what a report already recommends, never the reason for the visit.
+- Map the symptoms: for each out-of-range or borderline value, think which complaints a patient might bring up that it can cause or worsen (low vitamin D: tired, aching bones, muscle cramps, hair thinning; high calcium: thirst, passing urine at night, constipation; low ferritin: tired, hair falling out, breathless on stairs), and make a cue for each one that is real. The patient may come in about any of them.
 - A cue's symptom must be a recognised effect of that value at the level printed: thirst fits a calcium well above range, not a fasting sugar just above it. If no symptom truly fits, fewer cues.
 - Cue words are the everyday words a patient uses (tired, thirsty, lost weight, back ache, coughing blood, sweats at night), not medical terms. Do not use the reason for the visit itself as a cue word: it is said in the first minute.
 - Use only numbers printed in the reports or the record. Name only medicines on the record. Never invent a result, a dose or a new prescription.
@@ -354,9 +356,9 @@ export function groundInsight(raw: Record<string, unknown>, patient: Patient, fi
     // Done once the doctor says one of its keywords; with none usable, the words of its own lens line.
     .map(c => ({ ...c, resolve: c.resolve.length ? c.resolve : [...new Set(phrase(c.text).split(' ').filter(w => w.length > 3 && !/\d/.test(w)))] }))
     // A bare question ("Weight loss?") is what any doctor would ask; the lens line carries the value it ties to.
-    .map(c => ({ ...c, text: clean(anchored(c.text, c.why, patient, files), 34) }))
+    .map(c => ({ ...c, text: clean(anchored(c.text, c.why, patient, files, c.words), 34) }))
     .filter(c => c.words.length && c.text && c.why && keep(`${c.text}. ${c.why}`))
-    .slice(0, 6)
+    .slice(0, 8)
 
   const headline = clean(raw.headline, 60)
   const outlook = clean(raw.outlook, 500)
@@ -462,7 +464,7 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const IMAGING_NOUNS = /\b(nodule|opacity|mass|lesion|shadow|effusion|consolidation|fracture|pneumothorax|cardiomegaly|collapse|infiltrate)\b/i
 
 /** A cue's lens line with its anchor: "Weight loss?" becomes "Weight loss · Ca 2.71 high", the value kept whole. */
-function anchored(lens: string, why: string, patient: Patient, files: ReportFile[]) {
+function anchored(lens: string, why: string, patient: Patient, files: ReportFile[], said: string[] = []) {
   if (!lens) return lens
   if (/\d/.test(lens)) {
     // already anchored; too long for the lens, it keeps the first symptom and the whole value:
@@ -475,7 +477,9 @@ function anchored(lens: string, why: string, patient: Patient, files: ReportFile
     // two values do not fit: keep the first one whole ("ALP 160 high with Ca 2.71" keeps "ALP 160 high")
     const first = value.split(/\s+(?:with|and|plus)\s+|,\s*/i)[0].trim()
     for (const v of [value, first]) if (`${symptom} · ${v}`.length <= 34) return `${symptom} · ${v}`
-    // still too long: the value stays whole and the symptom gives up its last words, never ending on "in" or "of"
+    // still too long: the patient's own words for it ("Loose motions"), else the symptom gives up its last words
+    const own = said.map(w => w.charAt(0).toUpperCase() + w.slice(1)).find(w => `${w} · ${first}`.length <= 34)
+    if (own) return `${own} · ${first}`
     let head = ''
     for (const w of symptom.split(/\s+/)) {
       const next = head ? `${head} ${w}` : w

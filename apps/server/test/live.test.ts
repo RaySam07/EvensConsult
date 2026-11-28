@@ -45,6 +45,15 @@ describe('live links: only what is anchored and new reaches the lens', () => {
     expect(groundLiveLink({ link: null }, okafor, [bloods, xray], said, [])).toEqual({})
   })
 
+  it('ties headaches on warfarin to the INR the lab emailed, which is in no report', () => {
+    const menon = patients.find(p => p.id === 'menon')!
+    const heard: Utterance[] = [{ speaker: 'patient', text: 'I also do have migraines and headaches that come up very often.', at: 40 }]
+    const raw = { link: { verb: 'Ask', text: 'Headaches · INR 3.8 on warfarin', why: 'Frequent headaches on warfarin with an INR of 3.8 need a bleed ruled out.', quote: 'headaches that come up very often', evidence: ['INR 3.8 on 26 Nov (lab result)', 'Warfarin 5 mg daily'], resolve: ['inr', 'bleed'] } }
+    // without the lab result the 3.8 is an invented number; with it the link stands
+    expect(groundLiveLink(raw, menon, [], heard, []).refused).toMatch(/number 3.8/)
+    expect(groundLiveLink(raw, menon, [], heard, [], ['INR 3.8 on 26 Nov (lab result)']).link).toMatchObject({ text: 'Headaches · INR 3.8 on warfarin', at: 40 })
+  })
+
   it('sends no name or email to the model, for the partner or the test doctor', () => {
     const a = JSON.stringify(liveInput(okafor, [bloods, xray], undefined, said, 'Check · Thirst · Ca 2.71 high', []))
     const b = JSON.stringify(doctorInput(okafor, undefined, said, undefined))
@@ -116,6 +125,10 @@ describe('the live partner in a session', () => {
 
   it('writes DeepSeek\'s breakdown under the sentence and into the note, dropping numbers the patient never said', async () => {
     expect(groundTook({ took: [{ finding: 'Thirst', detail: 'constant' }, { finding: 'Nocturia', detail: null }, { finding: 'Weight loss', detail: '7 kg' }] }, "I'm thirsty all the time and up at night to pee.")).toEqual([{ finding: 'Thirst', detail: 'constant' }, { finding: 'Nocturia' }])
+    // a finding quoting an earlier sentence is a repeat: "What can this be?" holds no finding
+    const asked = 'What can this be potentially? I need some consultation here.'
+    expect(groundTook({ took: [{ finding: 'Stomach pain', detail: 'started last week', words: 'my stomach pain started last week' }, { finding: 'Chest pain', words: "I've got some chest pain" }] }, asked)).toEqual([])
+    expect(groundTook({ took: [{ finding: 'Pain after dairy', words: 'whenever I have food that contains dairy' }] }, 'My stomach pain started last week and whenever I have, you know, food that contains dairy.')).toEqual([{ finding: 'Pain after dairy' }])
     const s = visit()
     const { fetchImpl } = fakeModel(job => (job === 'live' ? { took: [{ finding: 'Thirst', detail: 'constant' }, { finding: 'Nocturia', detail: null }], link: null } : { say: '' }))
     const p = new LivePartner({ OPENROUTER_API_KEY: 'k' }, fetchImpl, s, () => {}, () => {}, { reasonAfterMs: 5, doctorAfterMs: 5 })
@@ -123,7 +136,9 @@ describe('the live partner in a session', () => {
     s.hear('patient', "I'm thirsty all the time and up at night to pee.", 6)
     await wait(60)
     expect(s.utterances.at(-1)?.took).toEqual(expect.arrayContaining(['Thirst · constant', 'Nocturia']))
-    expect(buildOutputs(s).note.soap.s).toContain('Thirst (constant); Nocturia.')
+    expect(buildOutputs(s).note.soap.s).toContain('Thirst, constant; nocturia')
+    // and the lens shows what was heard, like the rules' own lines
+    expect(s.state().bullets.map(b => b.text)).toEqual(expect.arrayContaining(['Thirst · constant', 'Nocturia']))
     off()
     s.reset()
   })

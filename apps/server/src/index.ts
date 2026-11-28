@@ -100,6 +100,7 @@ const stt = STT_ON
         partner.activity()
         if (session.listening) broadcast({ type: 'hearing', speaking: true })
       },
+      end: () => session.listening && broadcast({ type: 'hearing', speaking: false }),
       partial: text => {
         partner.activity()
         if (!session.listening) return

@@ -6,17 +6,17 @@ import type { LiveLink, ReportFile, ReportInsight, Utterance } from '../../../..
 import type { Patient } from './rules-data'
 import { groundingSets, reportSummary, ungrounded, usable } from './reports'
 
-export const LIVE_SYSTEM = `You sit beside a doctor during a live consultation, on their smart glasses. You see the record, the reports the patient sent, and the conversation so far. The doctor is talking and has not memorised the reports.
-Two jobs, on the patient's latest sentence only.
-1. took: every clinical finding in that sentence, as a doctor would write it in the history: symptoms, their timing, severity and pattern, habits, worries, what they deny. Short clinical words (e.g. "Thirst · constant", "Nocturia", "Low back pain · worse at night", "Weight loss · trousers loose", "No fever"). Only what the patient said; nothing inferred, no diagnosis. Empty when the sentence holds none.
-2. link: when the patient's latest words connect to something specific that the doctor cannot hold in their head right now (a printed value or finding in the reports, a medicine or allergy on the record, or something the patient said earlier in this visit), show that connection.
-The connection must be clinically real: the symptom is a recognised effect or sign of that value, finding or medicine (thirst and passing urine at night with a high calcium; confusion with a low sodium; bone or back pain with a high ALP and calcium; a dry cough with an ACE inhibitor). A loose association is not a connection.
-link is null unless there is such a connection. Most sentences need none.
+export const LIVE_SYSTEM = `You sit beside a doctor during a live consultation, on their smart glasses. You see the record, the clinic's known results (known), the reports the patient sent, and the conversation so far. The doctor is talking and has not memorised any of it.
+Two jobs, on the patient's latest sentence only (latest). Earlier sentences are context, never findings.
+1. took: every clinical finding in latest, as a doctor would write it in the history: symptoms, their timing, severity and pattern, triggers, habits, worries, what they deny, and their own idea of the cause ("Thinks it is AGA"). Short clinical words (e.g. "Thirst · constant", "Nocturia", "Low back pain · worse at night", "Pain after dairy", "No fever"). Each one quotes the words of latest it comes from. Only what latest says; nothing from earlier sentences, nothing inferred, no diagnosis. Empty when latest holds none (a question, a greeting, a repeat).
+2. link: when the patient's latest words connect to something specific that the doctor cannot hold in their head right now (a printed value or finding in the reports, a known result, a medicine or allergy on the record, or something the patient said earlier in this visit), show that connection.
+The connection must be clinically real: the symptom is a recognised effect or sign of that value, finding or medicine (thirst and passing urine at night with a high calcium; confusion with a low sodium; bone or back pain with a high ALP and calcium; a dry cough with an ACE inhibitor; new or frequent headaches, or any bleeding, on warfarin, more so with a raised INR). A loose association is not a connection.
+link is null unless there is such a connection. Most sentences need none; but when latest names a symptom that a printed out-of-range value can cause or worsen, that is the link to show (hair thinning with a low vitamin D or ferritin; tiredness with a low haemoglobin), and expected lists the connections the reports were already read for.
 Never state the obvious. Never generic advice or textbook questions (ask about smoking, consider a CT, check for anaemia, take a history). Never the reason for the visit itself. Never what the report already recommends. Never repeat lens_now or anything in already_shown. Never what the doctor has just asked about.
 Return:
-{"took":[{"finding":"1 to 4 words","detail":"timing, severity or pattern as said, or null"}],
+{"took":[{"finding":"1 to 4 words","detail":"timing, severity or pattern as said, or null","words":"the patient's exact words in latest"}],
 "link":null or {"verb":"Ask|Check","text":"2 to 6 words for the lens: their symptom · the value or fact it ties to, e.g. Thirst · Ca 2.71 high","why":"one plain sentence for the doctor","quote":"the patient's exact words you are reacting to","evidence":["each value, medicine or earlier statement it rests on, as printed"],"resolve":["single keywords the doctor would say when acting on it"]}}
-Use only numbers printed in the reports, the record or the conversation.}
+Use only numbers printed in the reports, the known results, the record or the conversation.
 JSON only.`
 
 export const DOCTOR_SYSTEM = `You are the doctor in a live consultation at a family practice, speaking out loud to the patient. Talk like an experienced, warm GP: short turns of one or two sentences and under 30 words, exactly one question at a time, plain words, no lists, no markdown.
@@ -39,24 +39,29 @@ function record(patient: Patient) {
 }
 
 /** What the partner sees. No name, no email: the record, the reports, the last minutes of conversation. */
-export function liveInput(patient: Patient, files: ReportFile[], insight: ReportInsight | undefined, said: Utterance[], lensNow: string | undefined, shown: string[]) {
+export function liveInput(patient: Patient, files: ReportFile[], insight: ReportInsight | undefined, said: Utterance[], lensNow: string | undefined, shown: string[], known: string[] = []) {
+  const last = [...said].reverse().find(u => u.speaker === 'patient')
   return {
     record: record(patient),
+    known,
     reports: usable(files).map(f => ({
       summary: reportSummary(f),
       values: f.values.map(v => `${v.name} ${v.value}${v.unit ? ` ${v.unit}` : ''}${v.flag && v.flag !== 'normal' ? ` (${v.flag})` : ''}`),
     })),
     reading: insight?.possibilities.map(p => `${p.condition} (${p.likelihood})`) ?? [],
+    expected: insight?.cues.map(c => `${c.text}: if they mention ${c.words.slice(0, 4).join(', ')}`) ?? [],
     conversation: said.slice(-16).map(u => `${clock(u.at)} ${u.speaker}: ${u.text}`),
+    latest: last?.text ?? null,
     lens_now: lensNow ?? null,
     already_shown: shown,
   }
 }
 
 /** What the test doctor sees: the record, the brief line, the lens line now, and the conversation. */
-export function doctorInput(patient: Patient, insight: ReportInsight | undefined, said: Utterance[], lensNow: string | undefined) {
+export function doctorInput(patient: Patient, insight: ReportInsight | undefined, said: Utterance[], lensNow: string | undefined, known: string[] = []) {
   return {
     record: record(patient),
+    known,
     brief: insight?.headline ?? null,
     lens_now: lensNow ?? null,
     conversation: said.slice(-20).map(u => `${u.speaker}: ${u.text}`),
@@ -80,7 +85,7 @@ export type LiveDraft = Omit<LiveLink, 'id' | 'ms' | 'state'>
  * reports, record or conversation, it names no medicine off the record, it rests on at least one specific piece of
  * evidence, its lens line carries that anchor, and it repeats nothing already shown. Returns why it was refused.
  */
-export function groundLiveLink(raw: Record<string, unknown>, patient: Patient, files: ReportFile[], said: Utterance[], shown: string[]): { link?: LiveDraft; refused?: string } {
+export function groundLiveLink(raw: Record<string, unknown>, patient: Patient, files: ReportFile[], said: Utterance[], shown: string[], known: string[] = []): { link?: LiveDraft; refused?: string } {
   const l = raw.link as Record<string, unknown> | null | undefined
   if (!l || typeof l !== 'object') return {}
   const quote = text(l.quote, 200)
@@ -91,7 +96,7 @@ export function groundLiveLink(raw: Record<string, unknown>, patient: Patient, f
   if (!from) return { refused: 'the quote is not something the patient said' }
   const talk = said.map(u => u.text).join(' ')
   const sets = groundingSets(patient, files)
-  for (const n of numbersIn(talk)) sets.numbers.add(n)
+  for (const n of numbersIn(`${talk} ${known.join(' ')}`)) sets.numbers.add(n)
   for (const s of [lens, why]) {
     const bad = ungrounded(s, sets)
     if (bad) return { refused: bad }
@@ -128,11 +133,26 @@ export interface Finding {
   detail?: string
 }
 
-/** The findings in the patient's latest sentence, kept short; a number counts only if the patient said it. */
+/** Words the model says it took from the sentence: there word for word, or most of their words are. */
+function quotes(words: string, sentence: string) {
+  const w = norm(words).replace(/\.+$/, '')
+  const s = norm(sentence)
+  if (!w) return false
+  if (s.includes(w)) return true
+  const toks = w.split(' ').filter(t => t.length > 2)
+  return toks.length > 0 && toks.filter(t => s.includes(t)).length / toks.length >= 0.6
+}
+
+/**
+ * The findings in the patient's latest sentence, kept short; a number counts only if the patient said it.
+ * A finding that quotes words not in this sentence is an earlier sentence listed again, and is dropped.
+ */
 export function groundTook(raw: Record<string, unknown>, sentence: string): Finding[] {
   const said = new Set(numbersIn(sentence))
   const out: Finding[] = []
   for (const t of Array.isArray(raw.took) ? raw.took : []) {
+    const words = (t as Record<string, unknown>)?.words
+    if (typeof words === 'string' && words.trim() && !quotes(words, sentence)) continue
     const finding = text((t as Record<string, unknown>)?.finding, 40).replace(/[.;:]+$/, '')
     const detailRaw = (t as Record<string, unknown>)?.detail
     const detail = detailRaw === null || detailRaw === 'null' ? '' : text(detailRaw, 60).replace(/[.;:]+$/, '')

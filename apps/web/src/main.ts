@@ -94,6 +94,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 let state: LensState = { screen: 'idle', status: 'Connecting…', clock: '', bullets: [] }
 let live: LiveInfo = { stt: 'loading', speaker: 'auto', replay: false }
 let coded: Coded[] = []
+/** What DeepSeek heard in the patient's words: every symptom, its timing and triggers, as the history would say it. */
+let heard: { text: string; at: number }[] = []
 let outputs: VisitOutputs | undefined
 let deliveries: Delivery[] = []
 let said: Utterance[] = []
@@ -173,6 +175,7 @@ function connect() {
           outputs = undefined
           deliveries = []
           said = []
+          heard = []
           doctorAsk = ''
         }
         state = m.state
@@ -200,6 +203,10 @@ function connect() {
         break
       case 'coded':
         coded = m.items
+        break
+      case 'findings':
+        heard = m.items
+        renderUnderstood()
         break
       case 'outputs':
         outputs = m.outputs
@@ -386,7 +393,12 @@ function renderUnderstood() {
           ${g.basis.source ? `<span><em>Source</em>${esc(g.basis.source)}</span>` : ''}`
         : `<span>No suggestion on the lens. Consult stays quiet until something matters.</span>`}
     </div>
-    <div class="sec"><h3>Findings · ICD-10-CM</h3>${rows(symptoms)}</div>
+    <div class="sec"><h3>Heard · DeepSeek</h3>${
+      heard.length
+        ? heard.map(h => `<div class="row"><div>${esc(h.text)}</div><span class="code">${mmss(h.at)}</span></div>`).join('')
+        : `<div class="empty">Every symptom the patient describes, with its timing and triggers, lands here as it is said.</div>`
+    }</div>
+    <div class="sec"><h3>Coded · ICD-10-CM</h3>${rows(symptoms)}</div>
     <div class="sec"><h3>Medicines · RxNorm</h3>${rows(meds, true)}</div>
     <div class="sec"><h3>Remembered · ${esc(mem?.patient ?? '')}</h3>${
       mem?.visits.length

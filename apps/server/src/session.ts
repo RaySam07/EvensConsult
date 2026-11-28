@@ -177,6 +177,7 @@ export class Session {
     fn({ type: 'state', state: this.state() })
     fn({ type: 'memory', memory: this.memoryView() })
     if (this.coded.length) fn({ type: 'coded', items: this.coded })
+    if (this.findings.length) fn({ type: 'findings', items: this.findingsView() })
     if (this.utterances.length) fn({ type: 'transcript', utterances: this.utterances })
     if (this.outputs) fn({ type: 'outputs', outputs: this.outputs })
     if (this.deliveries.length) fn({ type: 'deliveries', items: this.deliveries })
@@ -362,9 +363,25 @@ export class Session {
     const known = new Set(this.findings.map(head))
     const fresh = items.filter(f => !known.has(head(f)))
     if (!fresh.length) return
-    u.took = [...(u.took ?? []), ...fresh.map(f => (f.detail ? `${f.finding} · ${f.detail}` : f.finding))]
+    const line = (f: Finding) => (f.detail ? `${f.finding} · ${f.detail}` : f.finding)
+    const onTook = new Set((u.took ?? []).map(t => t.split(' · ')[0].toLowerCase()))
+    u.took = [...(u.took ?? []), ...fresh.filter(f => !onTook.has(head(f))).map(line)]
     for (const f of fresh) this.findings.push({ ...f, at: u.at })
+    // What DeepSeek heard reaches the lens like the rules' own lines: "Hair thinning · early signs".
+    // A symptom the rules already put there ("Fever") is not written twice.
+    const onLens = new Set(this.bullets.map(b => b.text.split(' · ')[0].toLowerCase()))
+    for (const f of fresh) {
+      if (onLens.has(head(f))) continue
+      const full = line(f)
+      this.addBullet(full.length <= 30 ? full : f.finding.slice(0, 30))
+    }
     this.emit({ type: 'utterance', utterance: u })
+    this.emit({ type: 'findings', items: this.findingsView() })
+    this.push()
+  }
+
+  findingsView() {
+    return this.findings.map(f => ({ text: f.detail ? `${f.finding} · ${f.detail}` : f.finding, at: f.at }))
   }
 
   /** What this sentence added: new lens lines, coded findings, medicines and allergies, in plain words. */
@@ -1007,6 +1024,13 @@ export class Session {
     if (this.ticker) clearInterval(this.ticker)
     this.ticker = undefined
     this.startedAt = 0
+  }
+
+  /** What the clinic knew before anyone spoke, beyond the record: lab results (a lab email) and the last visit. */
+  knownFacts(): string[] {
+    const labs = this.facts.record.labs.map(l => `${l.name} ${l.value} on ${shortDate(l.date)} (lab result)`)
+    const last = this.lastVisitLine()
+    return [...labs, ...(last ? [`Last visit: ${last.line}`] : [])]
   }
 
   /** One short line for the brief: when, the reading, what changed, dropping right-side parts to fit. */

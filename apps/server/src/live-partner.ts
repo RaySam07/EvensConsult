@@ -102,14 +102,14 @@ export class LivePartner {
         job: 'live',
         model: readModel(this.env),
         system: LIVE_SYSTEM,
-        user: JSON.stringify(liveInput(s.patient, files, s.reports?.insight, s.utterances, now, shown)),
+        user: JSON.stringify(liveInput(s.patient, files, s.reports?.insight, s.utterances, now, shown, s.knownFacts())),
         thinking: false,
         maxTokens: 600,
         timeoutMs: 10_000,
       })
       const took = latest ? groundTook(reply.json, latest.text) : []
       if (latest && took.length) s.addFindings(latest, took)
-      const { link, refused } = groundLiveLink(reply.json, s.patient, files, s.utterances, [...shown, ...(now ? [now] : [])])
+      const { link, refused } = groundLiveLink(reply.json, s.patient, files, s.utterances, [...shown, ...(now ? [now] : [])], s.knownFacts())
       const ms = Date.now() - heard
       if (took.length) this.log(`[live] took ${took.map(f => (f.detail ? `${f.finding} · ${f.detail}` : f.finding)).join(' | ')} · ${Date.now() - t0} ms`)
       if (link) {
@@ -138,7 +138,7 @@ export class LivePartner {
         job: 'doctor',
         model: readModel(this.env),
         system: DOCTOR_SYSTEM,
-        user: JSON.stringify(doctorInput(s.patient, s.reports?.insight, s.utterances, s.lensLines().now)),
+        user: JSON.stringify(doctorInput(s.patient, s.reports?.insight, s.utterances, s.lensLines().now, s.knownFacts())),
         thinking: false,
         maxTokens: 160,
         timeoutMs: 10_000,
