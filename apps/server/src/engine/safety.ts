@@ -139,7 +139,7 @@ export function candidates(f: VisitFacts): Candidate[] {
       id: `${a.id}:${said.drug.id}`,
       verb: 'Note',
       text: `${a.allergy[0].toUpperCase()}${a.allergy.slice(1)} allergy · ${said.drug.label.toLowerCase()} ${a.say}`,
-      basis: { heard: quote(said.quote), at: clock(said.at), record: fromRecord ? `Allergy: ${a.allergy}` : `Allergy said ${clock(spokenAllergy!.at)}`, risk: a.risk, source: fromRecord ? a.source : 'Patient statement this visit' },
+      basis: { heard: quote(said.quote), at: clock(said.at), record: fromRecord ? `Allergy: ${a.allergy}` : `Allergy said ${clock(spokenAllergy!.at)}`, risk: fromRecord ? a.risk : 'Allergy said this visit', source: fromRecord ? a.source : 'Patient statement this visit' },
       priority: PRIORITY.Note,
       createdAt: said.at,
       resolve: a.resolve,

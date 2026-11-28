@@ -129,6 +129,7 @@ describe('safety rules', () => {
     spoken.hear('patient', 'I am allergic to penicillin.', 5)
     spoken.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(spoken.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(spoken.state().suggestion?.basis.risk).toBe('Allergy said this visit')
     const bareAnswer = visit()
     bareAnswer.reset('nasser')
     bareAnswer.start()
