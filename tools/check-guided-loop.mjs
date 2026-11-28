@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+// Verifies that the zero-key browser guided loop reaches the honest demo sent state.
+// Maintainers can run it with npm run demo:check; it is not required for the core product.
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const root = resolve(new URL('..', import.meta.url).pathname)
+const outFile = join(root, 'docs/proof/guided-loop.json')
+const demoUrl = process.env.TRY_URL ?? 'http://127.0.0.1:5175/try?guided=1'
+const chromeCandidates = [process.env.CHROME_PATH, '/opt/.devin/chrome/chrome/linux-156.0.8078.47/chrome-linux64/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean)
+const chrome = chromeCandidates.find(existsSync)
+if (!chrome) throw new Error('Chrome/Chromium not found; set CHROME_PATH')
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+async function reachable(url) {
+  try { return (await fetch(url, { signal: AbortSignal.timeout(1200) })).ok } catch { return false }
+}
+let siteProcess
+if (!(await reachable(demoUrl))) {
+  siteProcess = spawn('npm', ['run', 'dev', '--prefix', 'apps/site'], { cwd: root, stdio: 'ignore' })
+  const started = Date.now()
+  while (!(await reachable(demoUrl))) {
+    if (Date.now() - started > 12000) throw new Error(`Timed out waiting for ${demoUrl}`)
+    await sleep(250)
+  }
+}
+const port = 29400 + (process.pid % 500)
+const profile = mkdtempSync(join(tmpdir(), 'guided-loop-chrome-'))
+const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--window-size=1365,850', 'about:blank'], { stdio: 'ignore' })
+async function target() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
+      const page = pages.find(p => p.type === 'page')
+      if (page) return page
+    } catch {}
+    await sleep(150)
+  }
+  throw new Error('Timed out waiting for Chrome CDP')
+}
+const page = await target()
+const ws = new WebSocket(page.webSocketDebuggerUrl)
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej })
+let nextId = 0
+const pending = new Map()
+ws.onmessage = event => {
+  const msg = JSON.parse(event.data)
+  if (!msg.id || !pending.has(msg.id)) return
+  const [done, fail] = pending.get(msg.id)
+  pending.delete(msg.id)
+  msg.error ? fail(new Error(msg.error.message)) : done(msg.result)
+}
+const send = (method, params = {}) => new Promise((res, rej) => {
+  const id = ++nextId
+  pending.set(id, [res, rej])
+  ws.send(JSON.stringify({ id, method, params }))
+})
+async function evaluate(expression) {
+  const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text ?? 'Runtime.evaluate failed')
+  return result.result?.value
+}
+let result
+const started = Date.now()
+try {
+  await send('Page.enable')
+  await send('Runtime.enable')
+  await send('Page.navigate', { url: demoUrl })
+  let snap = {}
+  while (Date.now() - started < 60000) {
+    snap = await evaluate(`({screen:window.__consultState?.screen,text:document.body.innerText})`) ?? {}
+    if (snap.screen === 'sent') break
+    await sleep(500)
+  }
+  const text = snap.text ?? ''
+  result = {
+    generatedAt: new Date().toISOString(),
+    url: demoUrl,
+    result: snap.screen === 'sent' ? 'pass' : 'fail',
+    elapsedMs: Date.now() - started,
+    checks: {
+      reachedSent: snap.screen === 'sent',
+      exactFollowupVisible: text.includes('Wednesday 10:30 am'),
+      honestDemoBoundaryVisible: /Delivery state[\s\S]*demo/.test(text) || text.includes('Demo · nothing sent'),
+    },
+  }
+  if (!result.checks.reachedSent || !result.checks.exactFollowupVisible || !result.checks.honestDemoBoundaryVisible) result.result = 'fail'
+  mkdirSync(join(root, 'docs/proof'), { recursive: true })
+  writeFileSync(outFile, JSON.stringify(result, null, 2) + '\n')
+  console.log(`guided loop ${result.result} in ${result.elapsedMs}ms`)
+  if (result.result !== 'pass') process.exitCode = 1
+} finally {
+  try { ws.close() } catch {}
+  browser.kill('SIGTERM')
+  siteProcess?.kill('SIGTERM')
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
+}

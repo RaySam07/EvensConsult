@@ -1,0 +1,11 @@
+{
+  "generatedAt": "2026-11-28T02:38:56.782Z",
+  "url": "http://127.0.0.1:5175/try?guided=1",
+  "result": "pass",
+  "elapsedMs": 24804,
+  "checks": {
+    "reachedSent": true,
+    "exactFollowupVisible": true,
+    "honestDemoBoundaryVisible": true
+  }
+}
