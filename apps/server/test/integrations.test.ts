@@ -89,6 +89,7 @@ describe('integration request shapes', () => {
     expect(resolveFollowup('In two weeks', edge, 'Asia/Dubai').start.dateTime).toBe('2026-12-12T09:00:00')
     expect(resolveFollowup('Tuesday 2:00 pm', edge, 'Asia/Dubai').start.dateTime).toBe('2026-12-01T14:00:00')
     expect(resolveFollowup('Tuesday 10:30 am', edge, 'Asia/Dubai').end.dateTime).toBe('2026-12-01T11:30:00')
+    expect(resolveFollowup('Tuesday 11:30 pm', edge, 'Asia/Dubai').end.dateTime).toBe('2026-12-02T00:30:00')
   })
 
   it('posts a Calendar event with the resolved start and timezone while deduplicating concurrent refreshes', async () => {
