@@ -169,12 +169,12 @@ async function startClaudeFake() {
     if (req.method === 'POST' && url.pathname === '/v1/messages') {
       return json({ content: [{ text: JSON.stringify({
         soap: {
-          s: 'Chest tightness for three days; worse on stairs; eases with rest; took ibuprofen this week.',
+          s: 'Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.',
           o: 'BP 138/86.',
           a: 'For the treating doctor to assess.',
           p: 'Stop ibuprofen; use paracetamol if needed; ECG today; review Tuesday morning.',
         },
-        letterBody: 'नमस्ते श्री मेनन,\nआज की मुलाकात का सारांश:\n• आइबुप्रोफेन न लें।\n• दर्द के लिए पैरासिटामोल लें।\n• आज ईसीजी होगा।\n• अगली मुलाकात: मंगलवार सुबह।',
+        letterBody: 'नमस्ते R. Menon,\n\nआज की मुलाकात का सारांश:\n• Chest tightness, 3 days\n• सीढ़ियों पर बिगड़ता है\n• आराम से कम होता है\n• No spread to arm or jaw\n• सांस ठीक है\n• Took ibuprofen this week\n• BP 138/86, was 152/94\n• Stop ibuprofen\n• Paracetamol if needed\n• ECG today\n• Next visit: Tuesday morning',
       }) }] })
     }
   })

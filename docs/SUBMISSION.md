@@ -35,7 +35,7 @@ The zero-key demo always works with invented patients. The same engine and lens 
 
 ## Why it fits Track 04
 
-- **Claude:** optional writer for subjective/objective wording and patient-letter language, constrained to extracted facts with schema, medicine, grounding and letter-length checks; the assessment/diagnosis field remains doctor-authored.
+- **Claude:** optional writer for subjective/objective wording and patient-letter language, constrained to extracted facts with schema, medicine, number, negation, instruction, grounding, letter-length and letter-structure checks; the assessment/diagnosis field remains doctor-authored and critical patient-instruction lines stay verbatim.
 - **Gmail:** sender-locked lab-result reads; visit-note copy, patient letter and nurse order writes; SMTP fallback with `.ics` follow-up invite when OAuth is unavailable.
 - **Google Calendar:** read the next matching consultation for the brief and write the follow-up event.
 - **Notion:** read previous-visit memory and write the structured visit page.
