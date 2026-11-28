@@ -179,7 +179,7 @@ async function main() {
   const failures = []
   let state, outputs, deliveries = [], integrations
   try {
-    await waitHttp(`http://127.0.0.1:${serverPort}/health`)
+    await waitHttp(`http://127.0.0.1:${serverPort}/health?token=smtp-sandbox-token`)
     const ws = new WebSocket(`ws://127.0.0.1:${serverPort}/ws?token=smtp-sandbox-token`)
     await new Promise((resolveOpen, reject) => {
       ws.addEventListener('open', resolveOpen, { once: true })

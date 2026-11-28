@@ -300,6 +300,7 @@ async function main() {
   let oauthRedirect
   let preTapWriteCounts
   let failedDeliveries = []
+  let unauthenticatedHealthStatus
   let unauthenticatedStateStatus
   let unauthenticatedIntegrationsStatus
   let unauthenticatedAuditStatus
@@ -310,7 +311,8 @@ async function main() {
   let auditApiEntries = []
   let auditApiVerification
   try {
-    await waitHttp(`http://127.0.0.1:${serverPort}/health`)
+    await waitHttp(`http://127.0.0.1:${serverPort}/health?token=sandbox-token`)
+    unauthenticatedHealthStatus = (await fetch(`http://127.0.0.1:${serverPort}/health`)).status
     unauthenticatedStateStatus = (await fetch(`http://127.0.0.1:${serverPort}/state`)).status
     unauthenticatedIntegrationsStatus = (await fetch(`http://127.0.0.1:${serverPort}/integrations`)).status
     unauthenticatedAuditStatus = (await fetch(`http://127.0.0.1:${serverPort}/audit`)).status
@@ -420,6 +422,7 @@ async function main() {
   const records = [...google.records, ...notion.records, ...claude.records]
   decodeGmailRecords(records)
   const expectations = [
+    ['Token gate rejects unauthenticated health', unauthenticatedHealthStatus === 401],
     ['Token gate rejects unauthenticated state', unauthenticatedStateStatus === 401],
     ['Token gate rejects unauthenticated websocket', unauthenticatedWsRejected === true],
     ['Token gate rejects unauthenticated integrations', unauthenticatedIntegrationsStatus === 401],
@@ -483,7 +486,7 @@ ${auditRows}
 Raw artifact: \`audit.jsonl\`.
 `)
 
-  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedStateStatus, unauthenticatedIntegrationsStatus, unauthenticatedAuditStatus, unauthenticatedWsRejected, tokenFileMode, auditFileMode, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
+  writeFileSync(join(outDir, 'final-state.json'), JSON.stringify({ state: finalState, outputs, deliveries, integrations, preConnectIntegrations, oauthRedirect, preTapWriteCounts, failedDeliveries, unauthenticatedHealthStatus, unauthenticatedStateStatus, unauthenticatedIntegrationsStatus, unauthenticatedAuditStatus, unauthenticatedWsRejected, tokenFileMode, auditFileMode, auditEvents: auditEntries.length, auditValid: auditValidation.ok, initialBrief }, null, 2))
   const deliveryRows = deliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const failedRows = failedDeliveries.map(d => `| ${d.label} | ${d.apps} | ${d.status} | ${d.detail ?? ''} |`)
   const checkRows = expectations.map(([label, ok]) => `| ${label} | ${ok ? 'pass' : 'FAIL'} |`)

@@ -61,7 +61,7 @@ These are reproducible repository checks, not marketing estimates:
 | Vitest suite | **74/74 passing** across 6 files |
 | Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **48/48** adversarial medication/allergy/red-flag language checks |
 | Planted mishearings fixed | **16/16** |
-| Ordinary sentences left untouched | **48/48** |
+| Ordinary sentences left untouched | **34/34** |
 | Scripted misheard visits | **7/7 corrected to the same lens** |
 | Engine cost per sentence | **2.74-3.12 ms median · 6.44-7.37 ms p95** across repeated local runs |
 | Simulator proof | **5/5 scenarios pass**, with screenshots committed under `docs/proof/` |
@@ -139,7 +139,7 @@ Run `npm run preflight` before live validation; it checks configuration complete
 
 ### Network and access boundary
 
-The server binds to `127.0.0.1` by default. Clinical state, outputs, deliveries, integration status, audit entries and the websocket require `CONSULT_TOKEN` when it is set; OAuth connect/callback are localhost-only. Local token, memory, prompt, audit and demo-outbox files are owner-only (`0600`; outbox directories `0700`). Set `HOST=0.0.0.0` only for an explicit LAN/glasses deployment; the server refuses that mode unless a strong `CONSULT_TOKEN` is set.
+The server binds to `127.0.0.1` by default. Health/configuration status, clinical state, outputs, deliveries, integration status, audit entries and the websocket require `CONSULT_TOKEN` when it is set; OAuth connect/callback are localhost-only. Local token, memory, prompt, audit and demo-outbox files are owner-only (`0600`; outbox directories `0700`). Set `HOST=0.0.0.0` only for an explicit LAN/glasses deployment; the server refuses that mode unless a strong `CONSULT_TOKEN` is set.
 
 ### Local integration sandbox
 

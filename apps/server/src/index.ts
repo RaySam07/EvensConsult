@@ -85,6 +85,10 @@ const http = createServer(async (req, res) => {
   const origin = req.headers.origin
   // Never wildcard clinical state: a malicious website should not be able to read a local consultation.
   if (origin && configuredOrigins.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin)
+  if ((url.pathname === '/health' || url.pathname === '/state' || url.pathname === '/outputs' || url.pathname === '/deliveries' || url.pathname === '/integrations' || url.pathname === '/audit') && !authorized(url)) {
+    res.writeHead(401, { 'content-type': 'text/plain' }).end('token required')
+    return
+  }
   if (url.pathname === '/health') {
     const reads = integrationReads()
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
@@ -97,10 +101,6 @@ const http = createServer(async (req, res) => {
         claude: process.env.ANTHROPIC_API_KEY ? 'configured' : 'demo',
       },
     }))
-    return
-  }
-  if ((url.pathname === '/state' || url.pathname === '/outputs' || url.pathname === '/deliveries' || url.pathname === '/integrations' || url.pathname === '/audit') && !authorized(url)) {
-    res.writeHead(401, { 'content-type': 'text/plain' }).end('token required')
     return
   }
   if (url.pathname === '/state') {
