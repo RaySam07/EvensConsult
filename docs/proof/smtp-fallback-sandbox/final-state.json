@@ -78,14 +78,14 @@
       "label": "Letter in Hindi",
       "apps": "Gmail",
       "status": "sent",
-      "detail": "smtp"
+      "detail": "SMTP sent"
     },
     {
       "id": "orders",
       "label": "ECG order",
       "apps": "Gmail · nurse",
       "status": "sent",
-      "detail": "smtp"
+      "detail": "SMTP sent"
     }
   ],
   "integrations": {

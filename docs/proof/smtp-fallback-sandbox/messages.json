@@ -5,25 +5,25 @@
       "recipients": [
         "clinic@example.com"
       ],
-      "raw": "From: doctor@example.com\r\nTo: clinic@example.com\r\nSubject: =?UTF-8?Q?Follow-up_=C2=B7_R=2E_Menon?=\r\nMessage-ID: <25acc66f-fb40-cfd2-535c-8552d41c783b@example.com>\r\nDate: Sat, 28 Nov 2026 00:08:37 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"--_NmP-9119747647e6a6c8-Part_1\"\r\n\r\n----_NmP-9119747647e6a6c8-Part_1\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nFollow-up =C2=B7 R. Menon\r\nTuesday morning\r\n----_NmP-9119747647e6a6c8-Part_1\r\nContent-Type: text/calendar; method=REQUEST; name=invite.ics\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=invite.ics\r\n\r\nQkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KUFJPRElEOi0vL0NvbnN1bHQvL0VODQpNRVRI\r\nT0Q6UkVRVUVTVA0KQkVHSU46VkVWRU5UDQpVSUQ6MTc5NTgyNDUxNzMyMUBjb25zdWx0LmxvY2Fs\r\nDQpEVFNUQU1QOjIwMjYxMTI4VDAwMDgzN1oNCkRUU1RBUlQ7VFpJRD1Bc2lhL0R1YmFpOjIwMjYx\r\nMjAxVDA5MDAwMA0KRFRFTkQ7VFpJRD1Bc2lhL0R1YmFpOjIwMjYxMjAxVDEwMDAwMA0KU1VNTUFS\r\nWTpGb2xsb3ctdXAgwrcgUi4gTWVub24NCkVORDpWRVZFTlQNCkVORDpWQ0FMRU5EQVI=\r\n----_NmP-9119747647e6a6c8-Part_1--\r\n"
-    },
-    {
-      "recipients": [
-        "clinic@example.com"
-      ],
-      "raw": "From: doctor@example.com\r\nTo: clinic@example.com\r\nSubject: =?UTF-8?Q?Visit_=C2=B7_R=2E_Menon_=C2=B7_28_Nov?=\r\nMessage-ID: <1e8ed2a6-0eda-4af4-65ab-a65a1981da88@example.com>\r\nContent-Transfer-Encoding: quoted-printable\r\nDate: Sat, 28 Nov 2026 00:08:37 +0000\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nS\r\nChest tightness for three days; worse on stairs; eases with rest; took =\r\nibuprofen this week.\r\n\r\nO\r\nBP 138/86.\r\n\r\nA\r\nFor the treating doctor to assess.\r\n\r\nP\r\nStop ibuprofen; use paracetamol if needed; ECG today; review Tuesday =\r\nmorning.\r\n"
-    },
-    {
-      "recipients": [
-        "nurse@example.com"
-      ],
-      "raw": "From: doctor@example.com\r\nTo: nurse@example.com\r\nSubject: =?UTF-8?Q?Orders_=C2=B7_Visit_=C2=B7_R=2E_Menon_?=\r\n =?UTF-8?Q?=C2=B7_28_Nov?=\r\nMessage-ID: <a52ecd6a-ecac-fac9-7097-71f6b08f9403@example.com>\r\nContent-Transfer-Encoding: quoted-printable\r\nDate: Sat, 28 Nov 2026 00:08:37 +0000\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n=E2=80=A2 ECG for R. Menon\r\n"
+      "raw": "From: doctor@example.com\r\nTo: clinic@example.com\r\nSubject: =?UTF-8?Q?Follow-up_=C2=B7_R=2E_Menon?=\r\nMessage-ID: <45e4cd2d-6c3d-a1d7-43c1-14a7a82e5660@example.com>\r\nDate: Sat, 28 Nov 2026 00:14:19 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"--_NmP-c72d7e69869c9c55-Part_1\"\r\n\r\n----_NmP-c72d7e69869c9c55-Part_1\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nFollow-up =C2=B7 R. Menon\r\nTuesday morning\r\n----_NmP-c72d7e69869c9c55-Part_1\r\nContent-Type: text/calendar; method=REQUEST; name=invite.ics\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=invite.ics\r\n\r\nQkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KUFJPRElEOi0vL0NvbnN1bHQvL0VODQpNRVRI\r\nT0Q6UkVRVUVTVA0KQkVHSU46VkVWRU5UDQpVSUQ6MTc5NTgyNDg1OTg1NEBjb25zdWx0LmxvY2Fs\r\nDQpEVFNUQU1QOjIwMjYxMTI4VDAwMTQxOVoNCkRUU1RBUlQ7VFpJRD1Bc2lhL0R1YmFpOjIwMjYx\r\nMjAxVDA5MDAwMA0KRFRFTkQ7VFpJRD1Bc2lhL0R1YmFpOjIwMjYxMjAxVDEwMDAwMA0KU1VNTUFS\r\nWTpGb2xsb3ctdXAgwrcgUi4gTWVub24NCkVORDpWRVZFTlQNCkVORDpWQ0FMRU5EQVI=\r\n----_NmP-c72d7e69869c9c55-Part_1--\r\n"
     },
     {
       "recipients": [
         "patient.demo@example.com"
       ],
-      "raw": "From: doctor@example.com\r\nTo: patient.demo@example.com\r\nSubject: Summary of today's visit\r\nMessage-ID: <8db05dc4-99f8-51e1-97cb-7985feca651f@example.com>\r\nContent-Transfer-Encoding: base64\r\nDate: Sat, 28 Nov 2026 00:08:37 +0000\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n4KSo4KSu4KS44KWN4KSk4KWHIOCktuCljeCksOClgCDgpK7gpYfgpKjgpKgsCuCkhuCknCDgpJXg\r\npYAg4KSu4KWB4KSy4KS+4KSV4KS+4KSkIOCkleCkviDgpLjgpL7gpLDgpL7gpILgpLY6CuKAoiDg\r\npIbgpIfgpKzgpYHgpKrgpY3gpLDgpYvgpKvgpYfgpKgg4KSoIOCksuClh+CkguClpArigKIg4KSm\r\n4KSw4KWN4KSmIOCkleClhyDgpLLgpL/gpI8g4KSq4KWI4KSw4KS+4KS44KS/4KSf4KS+4KSu4KWL\r\n4KSyIOCksuClh+CkguClpArigKIg4KSG4KScIOCkiOCkuOClgOCknOClgCDgpLngpYvgpJfgpL7g\r\npaQK4oCiIOCkheCkl+CksuClgCDgpK7gpYHgpLLgpL7gpJXgpL7gpKQ6IOCkruCkguCkl+CksuCk\r\nteCkvuCksCDgpLjgpYHgpKzgpLngpaQ=\r\n"
+      "raw": "From: doctor@example.com\r\nTo: patient.demo@example.com\r\nSubject: Summary of today's visit\r\nMessage-ID: <3eef1e3c-fe70-2716-ccba-f3e75a1a2f4d@example.com>\r\nContent-Transfer-Encoding: base64\r\nDate: Sat, 28 Nov 2026 00:14:19 +0000\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n4KSo4KSu4KS44KWN4KSk4KWHIOCktuCljeCksOClgCDgpK7gpYfgpKjgpKgsCuCkhuCknCDgpJXg\r\npYAg4KSu4KWB4KSy4KS+4KSV4KS+4KSkIOCkleCkviDgpLjgpL7gpLDgpL7gpILgpLY6CuKAoiDg\r\npIbgpIfgpKzgpYHgpKrgpY3gpLDgpYvgpKvgpYfgpKgg4KSoIOCksuClh+CkguClpArigKIg4KSm\r\n4KSw4KWN4KSmIOCkleClhyDgpLLgpL/gpI8g4KSq4KWI4KSw4KS+4KS44KS/4KSf4KS+4KSu4KWL\r\n4KSyIOCksuClh+CkguClpArigKIg4KSG4KScIOCkiOCkuOClgOCknOClgCDgpLngpYvgpJfgpL7g\r\npaQK4oCiIOCkheCkl+CksuClgCDgpK7gpYHgpLLgpL7gpJXgpL7gpKQ6IOCkruCkguCkl+CksuCk\r\nteCkvuCksCDgpLjgpYHgpKzgpLngpaQ=\r\n"
+    },
+    {
+      "recipients": [
+        "nurse@example.com"
+      ],
+      "raw": "From: doctor@example.com\r\nTo: nurse@example.com\r\nSubject: =?UTF-8?Q?Orders_=C2=B7_Visit_=C2=B7_R=2E_Menon_?=\r\n =?UTF-8?Q?=C2=B7_28_Nov?=\r\nMessage-ID: <129c1bb0-acd4-2bab-49dd-7159b96848f7@example.com>\r\nContent-Transfer-Encoding: quoted-printable\r\nDate: Sat, 28 Nov 2026 00:14:19 +0000\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n=E2=80=A2 ECG for R. Menon\r\n"
+    },
+    {
+      "recipients": [
+        "clinic@example.com"
+      ],
+      "raw": "From: doctor@example.com\r\nTo: clinic@example.com\r\nSubject: =?UTF-8?Q?Visit_=C2=B7_R=2E_Menon_=C2=B7_28_Nov?=\r\nMessage-ID: <9ed6fa48-a852-3948-1d52-b218910b25af@example.com>\r\nContent-Transfer-Encoding: quoted-printable\r\nDate: Sat, 28 Nov 2026 00:14:19 +0000\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nS\r\nChest tightness for three days; worse on stairs; eases with rest; took =\r\nibuprofen this week.\r\n\r\nO\r\nBP 138/86.\r\n\r\nA\r\nFor the treating doctor to assess.\r\n\r\nP\r\nStop ibuprofen; use paracetamol if needed; ECG today; review Tuesday =\r\nmorning.\r\n"
     }
   ]
 }

@@ -208,6 +208,8 @@ describe('real delivery sinks with fake fetch', () => {
     for (const sink of sinks) results.push(await sink.deliver(outputs(), patients[0]))
     expect(results.map(r => (r as { status: string }).status)).toEqual(['sent', 'sent', 'sent', 'sent'])
     expect((results[0] as { detail?: string }).detail).toContain('SMTP sent')
+    expect((results[2] as { detail?: string }).detail).toBe('SMTP sent')
+    expect((results[3] as { detail?: string }).detail).toBe('SMTP sent')
     expect(mail.map(m => m.to)).toEqual(['clinic@example.com', 'clinic@example.com', 'patient.demo@example.com', 'nurse@example.com'])
     expect(mail[1].attachments?.[0].content).toContain('METHOD:REQUEST')
     expect(mail[1].attachments?.[0].content).toContain('DTSTART;TZID=Asia/Dubai:')
