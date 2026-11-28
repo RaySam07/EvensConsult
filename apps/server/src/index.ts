@@ -8,7 +8,7 @@ import { Stt } from './stt'
 import { patients } from './engine/rules-data'
 import { exchangeGoogleCode, googleAuthUrl, googleOAuthConfigured, oauthRedirectUri } from './integrations/google'
 import { integrationReads, refreshIntegrationReads } from './integrations/runtime'
-import { readAuditEntries } from './node-services'
+import { readAuditEntries, verifyAudit } from './node-services'
 
 const PORT = Number(process.env.PORT ?? 8787)
 const HOST = process.env.HOST ?? '127.0.0.1'
@@ -152,7 +152,7 @@ const http = createServer(async (req, res) => {
     return
   }
   if (url.pathname === '/audit') {
-    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ entries: readAuditEntries(process.env) }))
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ entries: readAuditEntries(process.env), verification: verifyAudit(process.env) }))
     return
   }
   res.writeHead(404).end()

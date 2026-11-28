@@ -10,6 +10,17 @@ import './style.css'
 import type { ClientMsg, Coded, Delivery, LensState, LiveInfo, MemoryView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
+interface AuditEntry {
+  at?: string
+  type?: string
+  writer?: string
+  delivery?: string
+  status?: string
+  detail?: string
+  ok?: boolean
+  hash?: string
+}
+
 const SCREENS: Record<string, string> = {
   idle: 'Connecting',
   brief: 'Brief',
@@ -60,6 +71,10 @@ app.innerHTML = `
     <div class="ph"><h2>One tap wrote</h2><span class="k">Notion · Calendar · Gmail</span></div>
     <div class="cards" id="outputs"></div>
   </section>
+  <section class="tile panel audit" aria-label="Local audit trail">
+    <div class="ph"><h2>Local audit trail</h2><span class="k" id="auditStatus">hash-chained metadata · no transcript content</span></div>
+    <div class="audit-list" id="audit"></div>
+  </section>
 </main>
 <p class="fine">Codes from the U.S. National Library of Medicine: RxNorm (RxNav) and ICD-10-CM (public domain). Consult suggests; the doctor decides. Never a diagnosis. A concept for Even G2, not an official Even Realities product, not for clinical use.</p>`
 
@@ -77,6 +92,9 @@ let partial = ''
 let notice = ''
 let patient = ''
 let speaking = false
+let audit: AuditEntry[] = []
+let auditVerification: { valid?: boolean; count?: number } | undefined
+let auditRequested = 0
 let ws: WebSocket | undefined
 
 function send(m: ClientMsg) {
@@ -86,6 +104,24 @@ function send(m: ClientMsg) {
 const mic = new Mic(pcm => {
   if (ws?.readyState === WebSocket.OPEN && (state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close')) ws.send(pcm)
 })
+
+async function loadAudit() {
+  const now = Date.now()
+  if (now - auditRequested < 1500) return
+  auditRequested = now
+  try {
+    const token = import.meta.env.VITE_CONSULT_TOKEN as string | undefined
+    const q = token ? `?token=${encodeURIComponent(token)}` : ''
+    const r = await fetch(`http://${location.hostname || 'localhost'}:8787/audit${q}`)
+    if (!r.ok) return
+    const body = (await r.json()) as { entries?: AuditEntry[]; verification?: { valid?: boolean; count?: number } }
+    audit = body.entries ?? []
+    auditVerification = body.verification
+    renderAudit()
+  } catch {
+    // Studio remains usable when the API is temporarily unreachable.
+  }
+}
 
 function connect() {
   const base = `ws://${location.hostname || 'localhost'}:8787/ws`
@@ -139,6 +175,7 @@ function connect() {
         break
       case 'deliveries':
         deliveries = m.items
+        void loadAudit()
         break
     }
     render()
@@ -384,6 +421,25 @@ function renderOutputs() {
     .join('')
 }
 
+function renderAudit() {
+  const box = $('audit')
+  $('auditStatus').textContent = auditVerification?.valid === false ? 'chain invalid · inspect locally' : auditVerification?.count ? `verified · ${auditVerification.count} events · no transcript content` : 'hash-chained metadata · no transcript content'
+  if (!audit.length) {
+    box.innerHTML = `<div class="empty">No local audit events yet. Consent, writer provenance, approval, corrections, retries and delivery metadata appear here.</div>`
+    return
+  }
+  box.innerHTML = audit
+    .slice(-8)
+    .reverse()
+    .map(e => {
+      const what = [e.type, e.delivery, e.status ?? (e.ok === undefined ? '' : e.ok ? 'ok' : 'declined'), e.writer].filter(Boolean).join(' · ')
+      const detail = [e.detail, e.hash ? `chain …${e.hash.slice(-8)}` : ''].filter(Boolean).join(' · ')
+      const at = e.at ? new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''
+      return `<div class="row audit-row"><div>${esc(what)}<small>${esc(detail)}</small></div><span class="code">${esc(at)}</span></div>`
+    })
+    .join('')
+}
+
 // ---------- the live line under the lens ----------
 function renderCaption() {
   const listening = state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close'
@@ -411,6 +467,7 @@ function render() {
   renderUnderstood()
   renderTranscript()
   renderOutputs()
+  renderAudit()
   renderCaption()
   const m = $('mic')
   m.classList.toggle('on', mic.on)
@@ -453,3 +510,5 @@ window.addEventListener('keydown', e => {
 
 render()
 connect()
+void loadAudit()
+setInterval(() => void loadAudit(), 5000)

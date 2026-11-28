@@ -1,6 +1,6 @@
 # Local integration sandbox proof
 
-Generated: 2026-11-28T00:41:50.194Z
+Generated: 2026-11-28T00:46:24.445Z
 Command: `npm run integration:sandbox` · replay speed 20x
 
 **This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
@@ -13,7 +13,7 @@ Command: `npm run integration:sandbox` · replay speed 20x
 | Token gate rejects unauthenticated websocket | pass |
 | Token gate rejects unauthenticated integrations | pass |
 | Token gate rejects unauthenticated audit API | pass |
-| Authorized audit API returns hash-chained events | pass |
+| Authorized audit API returns verified hash-chained events | pass |
 | Google token file is owner-only | pass |
 | Audit log file is owner-only | pass |
 | Google demo before OAuth | pass |
@@ -49,10 +49,10 @@ Command: `npm run integration:sandbox` · replay speed 20x
 
 | Output | Apps | Status | Detail |
 | --- | --- | --- | --- |
-| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:46155/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:37431/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 | Follow-up Tuesday am | Calendar | sent | Google Calendar |
-| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:46155/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
-| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:46155/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:37431/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:37431/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 
 ## Deliveries after swipe-up retry
 

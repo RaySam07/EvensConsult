@@ -308,6 +308,7 @@ async function main() {
   let tokenFileMode
   let auditFileMode
   let auditApiEntries = []
+  let auditApiVerification
   try {
     await waitHttp(`http://127.0.0.1:${serverPort}/health`)
     unauthenticatedStateStatus = (await fetch(`http://127.0.0.1:${serverPort}/state`)).status
@@ -395,7 +396,9 @@ async function main() {
     finalState = (await (await fetch(`http://127.0.0.1:${serverPort}/state?token=sandbox-token`)).json()).state
     integrations = await (await fetch(`http://127.0.0.1:${serverPort}/integrations?token=sandbox-token`)).json()
     outputs = await (await fetch(`http://127.0.0.1:${serverPort}/outputs?token=sandbox-token`)).json()
-    auditApiEntries = (await (await fetch(`http://127.0.0.1:${serverPort}/audit?token=sandbox-token`)).json()).entries ?? []
+    const auditApi = await (await fetch(`http://127.0.0.1:${serverPort}/audit?token=sandbox-token`)).json()
+    auditApiEntries = auditApi.entries ?? []
+    auditApiVerification = auditApi.verification
     ws.close()
   } catch (error) {
     failures.push(error instanceof Error ? error.message : String(error))
@@ -421,7 +424,7 @@ async function main() {
     ['Token gate rejects unauthenticated websocket', unauthenticatedWsRejected === true],
     ['Token gate rejects unauthenticated integrations', unauthenticatedIntegrationsStatus === 401],
     ['Token gate rejects unauthenticated audit API', unauthenticatedAuditStatus === 401],
-    ['Authorized audit API returns hash-chained events', auditApiEntries.length >= 10 && auditApiEntries.some(e => e.type === 'approve') && auditApiEntries.every(e => e.previous && e.hash)],
+    ['Authorized audit API returns verified hash-chained events', auditApiEntries.length >= 10 && auditApiEntries.some(e => e.type === 'approve') && auditApiEntries.every(e => e.previous && e.hash) && auditApiVerification?.valid === true],
     ['Google token file is owner-only', tokenFileMode === '600'],
     ['Audit log file is owner-only', auditFileMode === '600'],
     ['Google demo before OAuth', preConnectIntegrations?.google === 'demo'],

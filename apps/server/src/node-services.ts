@@ -63,6 +63,29 @@ export function readAuditEntries(env: NodeJS.ProcessEnv, limit = 100) {
   }
 }
 
+/** Verify the whole local audit chain and its privacy boundary. */
+export function verifyAudit(env: NodeJS.ProcessEnv) {
+  const file = auditFile(env)
+  if (!existsSync(file)) return { valid: true, count: 0, tail: 'genesis' }
+  const forbidden = ['transcript', 'soap', 'letterBody', 'body', 'text']
+  let previous = 'genesis'
+  let count = 0
+  try {
+    for (const line of readFileSync(file, 'utf8').trim().split('\n').filter(Boolean)) {
+      count++
+      const parsed = JSON.parse(line)
+      const { previous: seen, hash, ...entry } = parsed
+      const expected = auditHash(previous, entry)
+      if (seen !== previous || hash !== expected) throw new Error(`line ${count}: hash chain mismatch`)
+      for (const key of forbidden) if (key in entry) throw new Error(`line ${count}: forbidden content field ${key}`)
+      previous = hash
+    }
+    return { valid: true, count, tail: previous }
+  } catch (error) {
+    return { valid: false, count, tail: previous, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
 const memories = new Map<string, Memory>()
 
 function sharedMemory() {
