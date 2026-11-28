@@ -244,6 +244,11 @@ describe('the lens keeps up', () => {
     const avoiding = visit()
     avoiding.hear('patient', 'I was told to avoid ibuprofen.', 5)
     expect(avoiding.state().suggestion?.verb).not.toBe('Note')
+    const asked = visit()
+    asked.hear('doctor', 'Are you taking ibuprofen?', 5)
+    expect(asked.state().suggestion?.verb).not.toBe('Note')
+    asked.hear('patient', 'Yes, I took ibuprofen this week.', 6)
+    expect(asked.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
   })
 })
 
