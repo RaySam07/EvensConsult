@@ -1,4 +1,4 @@
-# Live validation evidence — Gmail/SMTP write path
+# Live validation evidence — Gmail/SMTP + Notion write paths
 
 **2026-11-28 · validated against real production infrastructure with clinic-controlled test accounts and invented patients only.**
 
@@ -51,11 +51,18 @@ The sent screen read **"3 sent · 1 demo"**:
   claiming a partial success as full. This is the product's honesty model working
   as designed, visible in production use.
 
+## Notion write validation (same day, second run)
+
+A second complete visit ran with a live Notion internal integration against a
+controlled personal workspace. The sent screen read **"4 sent"** — every delivery
+real, zero demo labels. Independently verified by Notion API query: the database
+contains `Visit · R. Menon · 28 Nov` written by the product, with correct SOAP
+structure — Subjective chest-tightness narrative, Objective BP 138/86, Plan
+"Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning",
+ICD-10-CM R07.89 and RxNorm codes — alongside the seeded 12 Nov prior-visit page.
+
 ## What remains sandbox-proven rather than live-proven
 
-- **Notion writes** — fully wired and 37/37 localhost-sandbox-proven; not yet written
-  to a real Notion workspace at validation time (a controlled workspace was not yet
-  provisioned when this run executed).
 - **Google OAuth path (Gmail API + Calendar API insert)** — sandbox-proven; the live
   run used the SMTP fallback transport, which is itself a designed production path
   (`GMAIL_TRANSPORT=smtp`), not a workaround.
