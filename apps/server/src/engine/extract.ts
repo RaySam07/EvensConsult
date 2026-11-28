@@ -10,6 +10,7 @@ export interface Extraction {
   negated: string[]
   drugs: Drug[]
   negatedDrugs: Drug[]
+  noncurrentDrugs: Drug[]
   bullets: string[]
   plans: string[]
   orders: string[]
@@ -151,6 +152,26 @@ function notTaken(lower: string, d: Drug): boolean {
   }
   return mentioned
 }
+
+/** Patient statements that contradict an active recorded medicine. Hypotheticals and family history are excluded. */
+function statedNoncurrent(lower: string, d: Drug): boolean {
+  if (!notTaken(lower, d)) return false
+  for (const name of d.names) {
+    const escaped = name.replace(/[-]/g, '[- ]?')
+    if (new RegExp(`\\b(?:actually|sorry|i mean|i meant)\\b[^.!?]*\\b(?:stopped taking|stopped|came off|not taking|avoid|never)\\b[^.!?]*\\b${escaped}\\b`).test(lower)) return true
+    const re = new RegExp(`\\b${escaped}\\b`, 'g')
+    for (const match of lower.matchAll(re)) {
+      const at = match.index ?? 0
+      const before = lower.slice(Math.max(0, at - 34), at)
+      const hypothetical = /\b(?:can|could|should)\s+i\s+(?:take|use|try)\b[^.?!,;]*$|\bif\s+i\s+(?:took|take|use|used)\b[^.?!,;]*$|\b(?:plan|planning|going)\s+to\s+(?:take|use|start|try)\b[^.?!,;]*$/.test(before)
+      const thirdParty = /\b(?:my\s+(?:father|mother|brother|sister|wife|husband|son|daughter|friend|uncle|aunt|grandmother|grandfather)|he|she)\s+(?:takes|is taking|uses|is on)\b[^.?!,;]*$/.test(before)
+      if (hypothetical || thirdParty) continue
+      if (/\b(?:not allergic to|no allergy to|never had a reaction to)\b[^.,]*$/.test(before)) continue
+      if (/\b(never|don't\s+(?:take|use)|do not\s+(?:take|use)|haven't\s+(?:taken|used)|have not\s+(?:taken|used)|didn't\s+(?:take|use)|did not\s+(?:take|use)|not\s+(?:taking|using|on)|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)) return true
+    }
+  }
+  return false
+}
 function clauses(text: string): string[] {
   return text
     .toLowerCase()
@@ -207,9 +228,10 @@ export class Extractor {
   private lastQuestionTags: string[] = []
   private lastQuestionDrugs: Drug[] = []
   private lastQuestionAllergy = false
+  private lastQuestionPenicillinAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], negatedAllergies: [], question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], negatedAllergies: [], question: false }
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
@@ -222,12 +244,21 @@ export class Extractor {
       if (thirdParty) continue
       allergyPolarity = /\b(?:no|not|denies|denied|without|never)\b/.test(clause) ? 'negative' : 'positive'
     }
-    if (allergyPolarity === 'positive') out.allergies.push('penicillin')
-    else if (allergyPolarity === 'negative') out.negatedAllergies.push('penicillin')
+    if (speaker === 'patient') {
+      if (allergyPolarity === 'positive') out.allergies.push('penicillin')
+      else if (allergyPolarity === 'negative') out.negatedAllergies.push('penicillin')
+    }
     const barePenicillinAnswer = new RegExp(`^\\s*(?:yes,\\s*)?(?:the\\s+)?${penicillinAgent}\\s*[.!?]?\\s*$`).test(lower)
     if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer && !out.allergies.includes('penicillin')) out.allergies.push('penicillin')
+    if (speaker === 'patient' && this.lastQuestionPenicillinAllergy) {
+      if (/^\s*(?:yes|yeah|yep)\s*[.!?]?\s*$/.test(lower) && !out.allergies.includes('penicillin')) out.allergies.push('penicillin')
+      if (/^\s*(?:no|nope)\s*[.!?]?\s*$/.test(lower) && !out.negatedAllergies.includes('penicillin')) out.negatedAllergies.push('penicillin')
+    }
     const mentionedDrugs = findDrugs(lower)
-    if (speaker === 'patient') out.negatedDrugs = mentionedDrugs.filter(d => notTaken(lower, d))
+    if (speaker === 'patient') {
+      out.negatedDrugs = mentionedDrugs.filter(d => notTaken(lower, d))
+      out.noncurrentDrugs = mentionedDrugs.filter(d => statedNoncurrent(lower, d) && !(d.classes.includes('penicillin') && out.allergies.includes('penicillin')))
+    }
     out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
     if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer) out.drugs = out.drugs.filter(d => !d.classes.includes('penicillin'))
 
@@ -237,11 +268,14 @@ export class Extractor {
     }
 
     // "Are you taking ibuprofen?" — "Yes, I took some this week." The pronoun carries the medicine.
-    if (!out.drugs.length && this.lastQuestionDrugs.length === 1) {
+    if (!out.drugs.length && this.lastQuestionDrugs.length === 1 && !this.lastQuestionPenicillinAllergy) {
       const affirmative = /^(yes|yeah|yep|sometimes|occasionally|often|daily|every day|only when\b)/.test(lower.trim()) || /\b(?:took|take|taken|use|using|taking)\s+(?:some|it|them)\b/.test(lower) || /\b(?:was|been)\s+taking\s+(?:it|them)\b/.test(lower)
       const denied = /^(no|nope)\b/.test(lower.trim()) || /\b(?:don't|do not|never|stopped|avoid|no longer)\b/.test(lower) || /\b(?:haven't|hasn't|hadn't|wasn't|weren't|didn't)\b/.test(lower) || /\b(?:am|was|were|have|had|did)\s+not\b/.test(lower)
       if (affirmative && !denied) out.drugs = [...this.lastQuestionDrugs]
-      else if (denied) out.negatedDrugs.push(...this.lastQuestionDrugs)
+      else if (denied) {
+        out.negatedDrugs.push(...this.lastQuestionDrugs)
+        out.noncurrentDrugs.push(...this.lastQuestionDrugs)
+      }
     }
 
     for (const clause of clauses(text)) {
@@ -288,6 +322,8 @@ export class Extractor {
       const when = lower.match(/\b(this week|today|yesterday|last night|this morning|every day|daily)\b/)
       out.bullets.push(short(`${/\b(took|taken|used)\b/.test(lower) ? 'Took' : 'Takes'} ${d.label.toLowerCase()}${when ? ' ' + when[1] : ''}`))
     }
+    if (out.allergies.includes('penicillin')) out.bullets.push('Penicillin allergy')
+    for (const d of out.noncurrentDrugs) out.bullets.push(short(`Not taking ${d.label.toLowerCase()}`))
     for (const t of out.negated) {
       if (t === 'radiation_arm_jaw') out.bullets.push('No spread to arm or jaw')
       else if (t === 'breathless') out.bullets.push('Breathing fine')
@@ -310,6 +346,7 @@ export class Extractor {
     this.lastQuestionTags = []
     this.lastQuestionDrugs = []
     this.lastQuestionAllergy = false
+    this.lastQuestionPenicillinAllergy = false
     return out
   }
 
@@ -345,6 +382,7 @@ export class Extractor {
     if (out.question) {
       this.lastQuestionDrugs = out.drugs
       this.lastQuestionAllergy = /\ballerg/.test(lower)
+      this.lastQuestionPenicillinAllergy = this.lastQuestionAllergy && /\b(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)\b/.test(lower)
       const q: string[] = []
       if (/\b(arm|jaw|spread|radiat)/.test(lower)) q.push('radiation_arm_jaw')
       if (/\bbreath/.test(lower)) q.push('breathless')

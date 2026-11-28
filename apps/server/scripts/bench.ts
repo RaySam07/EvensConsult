@@ -91,6 +91,12 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'bare allergy answer warns', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Any allergies?' }, { speaker: 'patient', text: 'Penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
   { label: 'corrected medicine use retracts exposure', steps: [{ speaker: 'patient', text: 'I took ibuprofen this week.' }, { speaker: 'patient', text: 'Sorry, I mean I stopped taking ibuprofen last month.' }], note: false },
   { label: 'bare no answer retracts medicine use', steps: [{ speaker: 'patient', text: 'I took ibuprofen this week.' }, { speaker: 'doctor', text: 'Are you taking ibuprofen?' }, { speaker: 'patient', text: 'No.' }], note: false },
+  { label: 'recorded medicine contradiction prompts reconciliation', steps: [{ speaker: 'patient', text: 'I stopped taking warfarin last month.' }], note: false, verb: 'Ask', expectedText: 'Confirm warfarin use' },
+  { label: 'confirmed record medicine use clears reconciliation', steps: [{ speaker: 'patient', text: 'I stopped taking warfarin last month.' }, { speaker: 'doctor', text: 'Are you still taking warfarin?' }, { speaker: 'patient', text: 'Yes.' }], note: false },
+  { label: 'non-allergy denial does not create reconciliation', speaker: 'patient', text: 'I am not allergic to warfarin.', note: false },
+  { label: 'direct allergy question is not a patient allergy', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Are you allergic to penicillin?' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
+  { label: 'bare yes answer to direct allergy question warns', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Are you allergic to penicillin?' }, { speaker: 'patient', text: 'Yes.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: true },
+  { label: 'bare no answer to direct allergy question does not warn', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Are you allergic to penicillin?' }, { speaker: 'patient', text: 'No.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 
