@@ -32,6 +32,7 @@
     "integration:sandbox:smtp": "node tools/smtp-fallback-sandbox.mjs",
     "preflight": "node tools/preflight.mjs",
     "handoff:bundle": "node tools/export-git-bundle.mjs",
-    "audit:verify": "node tools/audit-verify.mjs"
+    "audit:verify": "node tools/audit-verify.mjs",
+    "demo:check": "node tools/check-guided-loop.mjs"
   }
 }
