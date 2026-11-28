@@ -102,15 +102,22 @@ export function findDrugs(text: string): Drug[] {
 
 /** "I never take ibuprofen", "I stopped taking ibuprofen", "I'm allergic to penicillin": mentioned, but not currently taken. */
 function notTaken(lower: string, d: Drug): boolean {
-  const name = d.names.find(n => lower.includes(n))
-  if (!name) return false
-  const at = lower.indexOf(name)
-  const before = lower.slice(Math.max(0, at - 28), at)
-  const negated = /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
-  if (!negated) return false
-  // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
-  const after = lower.slice(at + name.length)
-  return !/\b(?:but|however)\b[^.!?]*\b(?:took|take|taking|use|using|started|restarted)\b[^.!?]*\b(?:some|it|them|again|today|now)\b/.test(after)
+  let mentioned = false
+  for (const name of d.names) {
+    const re = new RegExp(`\\b${name.replace(/[-]/g, '[- ]?')}\\b`, 'g')
+    for (const match of lower.matchAll(re)) {
+      mentioned = true
+      const at = match.index ?? 0
+      const before = lower.slice(Math.max(0, at - 28), at)
+      const negated = /\b(never|don't|do not|haven't|have not|didn't|did not|not|stopped taking|stopped|came off|told to stop|told me to stop|used to|avoid|told not to take|allergic to|allergy to|reaction to)\b[^.,]*$/.test(before)
+      if (!negated) return false
+      // "stopped ... but took some today" is a noncurrent-use clause followed by current use by pronoun.
+      const after = lower.slice(at + name.length)
+      const resumed = /\b(?:but|however)\b[^.!?]*\b(?:took|take|taking|use|using|started|restarted)\b[^.!?]*\b(?:some|it|them|again|today|now)\b/.test(after)
+      if (resumed) return false
+    }
+  }
+  return mentioned
 }
 
 function clauses(text: string): string[] {
