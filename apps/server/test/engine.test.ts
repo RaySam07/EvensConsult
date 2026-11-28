@@ -69,6 +69,11 @@ describe('extractor', () => {
     expect(new Extractor().run("My chest pain hasn't gone.", 'patient').tags).toContain('chest_pain')
     expect(new Extractor().run('I had chest pain yesterday.', 'patient').bullets).toEqual(['Chest pain · yesterday'])
     expect(new Extractor().run('I had a headache two days ago.', 'patient').bullets).toEqual(['Headache · 2 days ago'])
+    for (const text of ['I deny chest pain.', 'Denies chest pain.', 'I am free of chest pain.']) {
+      const denial = new Extractor().run(text, 'patient')
+      expect(denial.tags, text).not.toContain('chest_pain')
+      expect(denial.negated, text).toContain('chest_pain')
+    }
   })
 
   it('pulls plans, orders, blood pressure and follow-up from the doctor', () => {
@@ -541,6 +546,11 @@ describe('the lens keeps up', () => {
     expect(resolvedSymptom.bullets.some(b => b.text.startsWith('Chest pain'))).toBe(true)
     resolvedSymptom.hear('patient', 'The chest pain went away.', 6)
     expect(resolvedSymptom.bullets.some(b => b.text.startsWith('Chest pain'))).toBe(false)
+    const deniedSymptom = visit()
+    deniedSymptom.hear('patient', 'I have chest pain.', 4)
+    expect(deniedSymptom.bullets.some(b => b.text.startsWith('Chest pain'))).toBe(true)
+    deniedSymptom.hear('patient', 'I have no chest pain.', 6)
+    expect(deniedSymptom.bullets.some(b => b.text.startsWith('Chest pain'))).toBe(false)
     const revisedBp = visit()
     revisedBp.hear('doctor', 'Your blood pressure is 138 over 86.', 4)
     expect(revisedBp.obs).toEqual(['BP 138/86'])

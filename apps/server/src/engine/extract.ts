@@ -76,7 +76,7 @@ export function lineIsAbout(tag: string, line: string): boolean {
   return !!label && line.startsWith(label)
 }
 
-const NEGATION = /\b(no|not|never|don't|doesn't|didn't|haven't|hasn't|isn't|wasn't|nothing|none|without)\b/
+const NEGATION = /\b(no|not|never|don't|doesn't|didn't|haven't|hasn't|isn't|wasn't|nothing|none|without|deny|denies|denied|free of)\b/
 const NUMBERS: Record<string, string> = {
   one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
   eleven: '11', twelve: '12', couple: '2', a: '1',

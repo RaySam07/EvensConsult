@@ -115,6 +115,7 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'explicitly historical blood pressure is not current observation', speaker: 'doctor', text: 'Your blood pressure was 152 over 94 last week.', note: false, expectedObs: [] },
   { label: 'resolved red-flag symptom does not create a fact', patient: 'nasser', speaker: 'patient', text: 'My worst headache went away.', note: false },
   { label: 'later symptom resolution retracts red-flag symptom', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I have a sudden severe headache.' }, { speaker: 'patient', text: 'The headache went away.' }], note: false },
+  { label: 'later symptom denial retracts red-flag symptom', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I have a sudden severe headache.' }, { speaker: 'patient', text: 'I have no headache.' }], note: false },
   { label: 'spoken anticoagulant makes bleeding a red flag', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I take warfarin every day.' }, { speaker: 'patient', text: 'My stools have turned black.' }], note: false, verb: 'Check', expectedText: 'blood count today' },
 ]
 
@@ -153,7 +154,7 @@ function adversarialLanguage() {
     const timed = new Extractor().run(text, 'patient')
     results.push({ label: `symptom time context is preserved: ${text}`, pass: timed.bullets.includes(bullet), actual: timed.bullets })
   }
-  for (const text of ['The chest pain is gone now.', 'My chest pain went away.', 'The chest pain is not there anymore.', 'I used to get chest pain.']) {
+  for (const text of ['The chest pain is gone now.', 'My chest pain went away.', 'The chest pain is not there anymore.', 'I used to get chest pain.', 'I deny chest pain.', 'I am free of chest pain.']) {
     const gone = new Extractor().run(text, 'patient')
     results.push({ label: `resolved symptom is negated: ${text}`, pass: !gone.tags.includes('chest_pain') && gone.negated.includes('chest_pain'), actual: { tags: gone.tags, negated: gone.negated } })
   }
