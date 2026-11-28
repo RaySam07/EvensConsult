@@ -129,7 +129,7 @@ if (existsSync(file('eval/out/bench.json'))) {
   const adv = bench.adversarialLanguage
   const portable = existsSync(file('docs/proof/bench.json')) ? JSON.parse(readFileSync(file('docs/proof/bench.json'), 'utf8')) : undefined
   const portableOk = portable?.adversarialLanguage?.passed === adv?.passed && portable?.summary?.catches === s?.catches && portable?.recalibration?.fixed === r?.fixed
-  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === 23 && adv?.total === 23 && adv?.results?.every((x) => x.pass) && portableOk) pass('bench safety evidence matches 4/4, zero false alarms, 5/5 equivalence, 23/23 adversarial language and archive fallback')
+  if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === 29 && adv?.total === 29 && adv?.results?.every((x) => x.pass) && portableOk) pass('bench safety evidence matches 4/4, zero false alarms, 5/5 equivalence, 29/29 adversarial language and archive fallback')
   else fail('bench safety summary or archive fallback does not match the published evidence')
   if ((bench.engineMs?.p95 ?? Infinity) < 20) pass(`engine p95 is ${bench.engineMs.p95} ms`)
   else fail('engine p95 is missing or unexpectedly high')

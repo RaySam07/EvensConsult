@@ -148,6 +148,28 @@ describe('safety rules', () => {
     bareAnswer.hear('patient', 'Penicillin.', 5)
     bareAnswer.hear('doctor', "I'll prescribe amoxicillin.", 10)
     expect(bareAnswer.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(bareAnswer.bullets.map(b => b.text)).toContain('Penicillin allergy')
+    const directQuestion = visit()
+    directQuestion.reset('nasser')
+    directQuestion.start()
+    directQuestion.hear('doctor', 'Are you allergic to penicillin?', 4)
+    directQuestion.hear('doctor', "I'll prescribe amoxicillin.", 6)
+    expect(directQuestion.state().suggestion).toBeUndefined()
+    directQuestion.reset('nasser')
+    directQuestion.start()
+    directQuestion.hear('doctor', 'Are you allergic to penicillin?', 4)
+    directQuestion.hear('patient', 'Yes.', 5)
+    directQuestion.hear('doctor', "I'll prescribe amoxicillin.", 6)
+    expect(directQuestion.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(directQuestion.coded.some(c => c.text === 'Penicillin (said)')).toBe(false)
+    const directDenial = visit()
+    directDenial.reset('nasser')
+    directDenial.start()
+    directDenial.hear('doctor', 'Are you allergic to penicillin?', 4)
+    directDenial.hear('patient', 'No.', 5)
+    directDenial.hear('doctor', "I'll prescribe amoxicillin.", 6)
+    expect(directDenial.state().suggestion).toBeUndefined()
+    expect(directDenial.bullets.map(b => b.text)).not.toContain('Not taking penicillin')
     const deniedAnswer = visit()
     deniedAnswer.hear('patient', 'I took ibuprofen this week.', 3)
     expect(deniedAnswer.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
@@ -263,6 +285,7 @@ describe('recalibration', () => {
       now: 10,
       record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
       spokenAllergies: new Map(),
+      noncurrentDrugs: new Map(),
       spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 4 }]]),
       tags: new Map([['black_stool', { quote: 'My stools have turned black.', at: 8 }]]),
       doctor: [],
@@ -284,6 +307,7 @@ describe('recalibration', () => {
       now: 10,
       record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },
       spokenAllergies: new Map(),
+      noncurrentDrugs: new Map(),
       spokenDrugs: new Map([['warfarin', { drug: warfarin, quote: 'I take warfarin every day.', at: 5 }]]),
       tags: new Map(),
       doctor: [],
@@ -295,6 +319,7 @@ describe('recalibration', () => {
       now: 10,
       record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
       spokenAllergies: new Map(),
+      noncurrentDrugs: new Map(),
       spokenDrugs: new Map([
         ['oxycodone', { drug: oxycodone, quote: 'I take oxycodone.', at: 3 }],
         ['alprazolam', { drug: alprazolam, quote: 'I took alprazolam last night.', at: 4 }],
@@ -309,6 +334,7 @@ describe('recalibration', () => {
     expect(isResolved(resolutionBase, [{ quote: "I'll order an ECG today.", at: 3 }])).toBe(true)
     expect(isResolved(resolutionBase, [{ quote: 'Do an ECG today.', at: 3 }])).toBe(true)
     expect(isResolved(resolutionBase, [{ quote: 'The pain is nonstop.', at: 3 }])).toBe(false)
+    expect(isResolved(resolutionBase, [{ quote: 'So, we will stop it?', at: 3 }])).toBe(false)
     expect(new Extractor().run('I take erythromycin.', 'patient').drugs[0]?.id).toBe('erythromycin')
     expect(new Extractor().run('I use a triptan.', 'patient').drugs[0]?.id).toBe('triptan')
   })
@@ -417,6 +443,23 @@ describe('the lens keeps up', () => {
     const sameSentenceRetraction = visit()
     sameSentenceRetraction.hear('patient', 'I took ibuprofen today, but actually I stopped taking ibuprofen last month.', 5)
     expect(sameSentenceRetraction.state().suggestion?.verb).not.toBe('Note')
+    const recordConflict = visit()
+    recordConflict.hear('patient', 'I stopped taking warfarin last month.', 5)
+    expect(recordConflict.state().suggestion?.id).toBe('med-reconcile:warfarin')
+    expect(recordConflict.state().suggestion?.verb).toBe('Ask')
+    expect(recordConflict.state().suggestion?.text).toBe('Confirm warfarin use')
+    expect(recordConflict.bullets.map(b => b.text)).toContain('Not taking warfarin')
+    recordConflict.hear('doctor', 'Are you still taking warfarin?', 6)
+    expect(recordConflict.state().suggestion?.id).toBe('med-reconcile:warfarin')
+    recordConflict.hear('patient', 'Yes.', 7)
+    expect(recordConflict.state().suggestion).toBeUndefined()
+    expect(recordConflict.bullets.map(b => b.text)).not.toContain('Not taking warfarin')
+    const explicitUse = visit()
+    explicitUse.hear('patient', 'I took warfarin today.', 5)
+    expect(explicitUse.bullets.map(b => b.text)).toContain('Took warfarin today')
+    explicitUse.hear('patient', 'Sorry, I mean I stopped taking warfarin last month.', 8)
+    expect(explicitUse.bullets.map(b => b.text)).toContain('Not taking warfarin')
+    expect(explicitUse.bullets.map(b => b.text).some(b => b.startsWith('Took warfarin'))).toBe(false)
     const sameSentenceReversal = visit()
     sameSentenceReversal.hear('patient', 'I stopped taking ibuprofen last month, but actually I took ibuprofen today.', 5)
     expect(sameSentenceReversal.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')

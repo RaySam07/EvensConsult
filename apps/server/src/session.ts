@@ -201,6 +201,7 @@ export class Session {
         labs,
       },
       spokenDrugs: new Map(),
+      noncurrentDrugs: new Map(),
       spokenAllergies: new Map(),
       tags: new Map(),
       doctor: [],
@@ -303,6 +304,17 @@ export class Session {
       for (const d of x.negatedDrugs) {
         if (!confirmedDrugs.has(d.id)) this.facts.spokenDrugs.delete(d.id)
       }
+      for (const d of x.drugs) {
+        this.facts.noncurrentDrugs.delete(d.id)
+        this.removeBullet(`Not taking ${d.label.toLowerCase()}`)
+      }
+      for (const d of x.noncurrentDrugs) {
+        this.removeBullet(`Took ${d.label.toLowerCase()}`)
+        this.removeBullet(`Takes ${d.label.toLowerCase()}`)
+        if (!confirmedDrugs.has(d.id) && this.facts.record.drugs.some(recorded => recorded.id === d.id)) {
+          this.facts.noncurrentDrugs.set(d.id, { drug: d, quote: text, at })
+        }
+      }
     }
     // A live partial is provisional: if the finished sentence does not confirm that medicine
     // as use, the early fact must not survive as a false interaction alert.
@@ -312,7 +324,10 @@ export class Session {
       this.provisional.delete(id)
     }
     for (const allergy of x.allergies) this.facts.spokenAllergies.set(allergy, { quote: text, at })
-    for (const allergy of x.negatedAllergies) this.facts.spokenAllergies.delete(allergy)
+    for (const allergy of x.negatedAllergies) {
+      this.facts.spokenAllergies.delete(allergy)
+      if (allergy === 'penicillin') this.removeBullet('Penicillin allergy')
+    }
     if (speaker === 'doctor') {
       this.facts.doctor.push({ quote: text, at })
       this.plans.push(...x.plans.filter(p => !this.plans.includes(p)))
@@ -345,6 +360,11 @@ export class Session {
         for (const [k, v] of this.symptomText) if (v === old) this.symptomText.set(k, bl.text)
       }
     }
+  }
+
+  private removeBullet(prefix: string) {
+    const index = this.bullets.findIndex(b => b.text.startsWith(prefix))
+    if (index >= 0) this.bullets.splice(index, 1)
   }
 
   private addBullet(text: string): string | undefined {

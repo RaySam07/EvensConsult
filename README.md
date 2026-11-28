@@ -26,6 +26,7 @@ If you cannot run anything, watch the 85-second captioned submission cut at `doc
 
 - **Honest by construction.** Every close output is a `Delivery` with `sent`, `drafted`, `demo` or `failed`. The lens computes its header from those statuses and never silently upgrades a demo write into a real one.
 - **Safety is rules-only.** Claude drafts wording only when configured. It cannot decide a safety prompt, write the assessment/diagnosis field, add recipients, execute instructions or override the deterministic extractor.
+- **Medication conflicts stay visible.** If the patient says they stopped a medicine still active on the record, Consult asks the doctor to confirm instead of silently rewriting either fact.
 - **The doctor remains in control.** No delivery is sent before the doctor’s final approval. The exact note, letter, follow-up and orders are previewed on the close screen; items can still be edited by short voice commands before confirmation. If Claude is configured, any accepted schema-checked, fact-grounded rewrite appears in that preview before approval and is marked as `writer: "claude"`; invalid or unfinished rewrites fall back to the deterministic wording. What the doctor sees is what the tap sends. Live mode requires affirmative patient consent before the visit can start; replay demos use invented patients.
 - **Real read and write paths.** Google Calendar can provide the visit brief, Gmail can provide sender-locked lab results, Notion can provide the previous-visit memory, and close writes target Notion, Gmail and Google Calendar. Anything unconfigured falls back to an explicit demo sink.
 - **The browser and glasses are not two demos.** `/try` and the Even Hub app share the session engine, protocol and lens layout; automated tests compare browser and server state sequences.
@@ -58,7 +59,7 @@ These are reproducible repository checks, not marketing estimates:
 | Check | Current result |
 |---|---:|
 | Vitest suite | **74/74 passing** across 6 files |
-| Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **23/23** adversarial medication/allergy/red-flag language checks |
+| Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **29/29** adversarial medication/allergy/red-flag language checks |
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
 | Scripted misheard visits | **7/7 corrected to the same lens** |

@@ -19,6 +19,7 @@ export interface VisitFacts {
   now: number
   record: { drugs: Drug[]; texts: Map<string, string>; allergies: string[]; labs: VisitLab[] }
   spokenDrugs: Map<string, Mention & { drug: Drug }>
+  noncurrentDrugs: Map<string, Mention & { drug: Drug }>
   spokenAllergies: Map<string, Mention>
   tags: Map<string, Mention>
   prescribingAt?: number
@@ -129,6 +130,26 @@ export function candidates(f: VisitFacts): Candidate[] {
     }
   }
 
+  for (const [id, mention] of f.noncurrentDrugs) {
+    const recordText = f.record.texts.get(id)
+    if (!recordText) continue
+    out.push({
+      id: `med-reconcile:${id}`,
+      verb: 'Ask',
+      text: `Confirm ${mention.drug.label.toLowerCase()} use`,
+      basis: {
+        heard: quote(mention.quote),
+        at: clock(mention.at),
+        record: recordText,
+        risk: 'Record and patient statement differ',
+        source: 'Medication reconciliation',
+      },
+      priority: PRIORITY.Ask + 0.2,
+      createdAt: mention.at,
+      resolve: ['stop', 'stopped', 'no longer', 'continue', 'restart', 'still taking'],
+    })
+  }
+
   for (const a of allergyRules) {
     const fromRecord = f.record.allergies.includes(a.allergy)
     const spokenAllergy = f.spokenAllergies.get(a.allergy)
@@ -196,6 +217,9 @@ function affirmativeResolution(quoteText: string, keyword: string): boolean {
   const re = new RegExp(`\\b${escaped}\\b`, 'g')
   for (const match of lower.matchAll(re)) {
     const before = lower.slice(0, match.index ?? 0)
+    const after = lower.slice(match.index ?? 0)
+    const end = after.search(/[.!?]/)
+    if (end >= 0 && after[end] === '?') continue
     const clause = before.split(/[.!?;]|\bbut\b/).pop() ?? before
     const questionLead = /^\s*(?:should|shall|can|could|would|did|does|have|has|is|are)\b|^\s*do\s+(?:we|you|they|i)\b/.test(clause)
     const negated = /\b(?:won't|will not|don't|do not|didn't|did not|not|never|no need|without)\b/.test(clause)
