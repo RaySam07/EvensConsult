@@ -120,7 +120,13 @@ export interface MemoryView {
 export interface VisitOutputs {
   /** Which writer produced the previewed wording that the doctor approved. */
   writer?: 'deterministic' | 'claude'
-  note: { title: string; soap: { s: string; o: string; a: string; p: string }; codes: string[] }
+  note: {
+    title: string
+    soap: { s: string; o: string; a: string; p: string }
+    codes: string[]
+    /** How Consult reached the assessment: each possibility with the report values, record and words it rests on. */
+    trail?: string[]
+  }
   followup?: { title: string; when: string }
   letter?: { language: string; to: string; subject: string; body: string }
   orders: string[]
@@ -169,6 +175,8 @@ export interface ReportCue {
   why: string // one plain sentence that cites the report
   source: string // e.g. "X-ray 20 Nov"
   resolve: string[] // doctor words that close it
+  /** The possibility the patient's answer bears on, named as in the insight. */
+  tests?: string
 }
 
 export interface Possibility {
@@ -203,6 +211,40 @@ export interface ReportsView {
   ai: 'deepseek' | 'off'
   thinking?: boolean
   error?: string
+  /** The reasoning tied to its evidence, updated live as the patient speaks. */
+  case?: CaseView
+}
+
+// ---------- The case: every possibility tied to what it rests on ----------
+
+/** One piece of evidence: a report value, a line of the record, or something the patient said in this visit. */
+export interface CaseLink {
+  kind: 'report' | 'record' | 'said'
+  text: string // "Ca 2.71 high", "Ramipril 5 mg daily", "I've lost some weight"
+  source: string // "Bloods 21 Nov", "Record", "Patient 00:11"
+}
+
+export interface CaseLine extends Possibility {
+  links: CaseLink[]
+  /** How many of its cues the patient has spoken to in this visit. */
+  heard: number
+}
+
+/** Where each report cue stands in the visit. */
+export interface CueState {
+  id: string
+  verb: 'Ask' | 'Check'
+  text: string
+  words: string[]
+  tests?: string
+  state: 'waiting' | 'heard' | 'asked'
+  quote?: string
+  at?: number
+}
+
+export interface CaseView {
+  lines: CaseLine[]
+  cues: CueState[]
 }
 
 export type ServerMsg =

@@ -10,7 +10,7 @@ import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView
 import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, parseFollowup, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
 import type { LabResult } from './engine/labs'
-import { cueCandidates } from './engine/reports'
+import { correlate, cueCandidates } from './engine/reports'
 import { allergyClasses, askRules, drugById, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { shortDate } from './memory-core'
@@ -156,8 +156,9 @@ export class Session {
   private deliveryRun = 0
   private closeWriteRun = 0
   private consentOk?: boolean
-  /** Reports the patient sent before the visit, and DeepSeek's reading of them. */
+  /** Reports the patient sent before the visit, and DeepSeek's reading of them, tied live to what is said. */
   reports?: ReportsView
+  private caseJson = ''
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
@@ -210,10 +211,11 @@ export class Session {
     this.pausedTotal = 0
     this.lexicon = new Lexicon([...this.services.memory.doctor.terms])
     this.reports = this.services.readReports?.(this.patient.id)
+    this.caseJson = ''
     this.clearFacts()
     this.writeSttPrompt()
     this.emit({ type: 'memory', memory: this.memoryView() })
-    if (this.reports) this.emit({ type: 'reports', reports: this.reports })
+    if (!this.correlateReports() && this.reports) this.emit({ type: 'reports', reports: this.reports })
     this.push()
   }
 
@@ -221,7 +223,8 @@ export class Session {
   setReports(view: ReportsView) {
     if (view.patient !== this.patient.id) return
     this.reports = view
-    this.emit({ type: 'reports', reports: view })
+    this.caseJson = ''
+    if (!this.correlateReports()) this.emit({ type: 'reports', reports: view })
     if (this.screen === 'sent') return
     this.evaluate()
     this.push()
@@ -609,6 +612,23 @@ export class Session {
     if (this.current && next?.id !== this.current.id && this.screen === 'basis') this.screen = 'listen'
     this.current = next
     if (next) this.shown.add(next.id)
+    this.correlateReports()
+  }
+
+  /**
+   * Ties DeepSeek's possibilities to the report values and record they rest on, and to what the patient has said.
+   * Sent to the studio only when it changes. True when it emitted.
+   */
+  private correlateReports(): boolean {
+    const r = this.reports
+    if (!r?.insight) return false
+    const view = correlate(r.insight, this.patient, r.files, this.utterances, this.handled)
+    const json = JSON.stringify(view)
+    if (json === this.caseJson) return false
+    this.caseJson = json
+    this.reports = { ...r, case: view }
+    this.emit({ type: 'reports', reports: this.reports })
+    return true
   }
 
   /** Report cues the patient has triggered, ranked below every rule-based Ask, Check and Note. */

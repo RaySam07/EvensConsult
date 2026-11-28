@@ -1,7 +1,7 @@
 // Reports: what the patient's blood tests and scan reports say, and what the doctor might do about it.
 // DeepSeek reads and reasons; this file holds the prompts, the plain-rules fallback and the grounding checks.
 // Isomorphic: no fs, no network. The model never decides a safety note; its cues are the quietest prompts.
-import type { Possibility, ReportCue, ReportFile, ReportInsight, ReportValue } from '../../../../packages/protocol/index'
+import type { CaseLine, CaseLink, CaseView, CueState, Possibility, ReportCue, ReportFile, ReportInsight, ReportValue } from '../../../../packages/protocol/index'
 import { drugs, type Patient } from './rules-data'
 import { short } from './extract'
 
@@ -24,7 +24,7 @@ Return one JSON object:
 "possibilities":[{"condition":"name","likelihood":"likely|possible|rule out","why":"one sentence citing the values it rests on","ask":"optional question for the patient","check":"optional exam or test"}],
 "links":["one short sentence: how a result relates to a recorded medicine, allergy or the reason for the visit"],
 "outlook":"two sentences a doctor could say to a worried patient: honest about uncertainty, warm, no false reassurance, no percentages unless a report prints them",
-"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"2 to 5 words for the lens, e.g. Bone pain? Ca 2.71","why":"one short sentence citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["single keywords the doctor says when asking about it or acting on it, e.g. weight, blood, calcium, ct"]}]}
+"cues":[{"words":["1-3 word phrases the patient might say, lower case"],"verb":"Ask|Check","text":"2 to 5 words for the lens, e.g. Bone pain? Ca 2.71","why":"one short sentence citing the report","source":"short report name and date, e.g. X-ray 20 Nov","resolve":["single keywords the doctor says when asking about it or acting on it, e.g. weight, blood, calcium, ct"],"tests":"the condition, named exactly as in possibilities, that the patient's answer makes more or less likely"}]}
 Rules:
 - Keep every string short, but never count characters or letters: the app trims each line to fit the lens. Spend your thinking on the medicine, then answer.
 - 2 to 5 possibilities, most important first. 2 to 6 cues; a cue appears on the lens only when the patient says one of its words, so pick symptoms and history that would change what the doctor does.
@@ -214,10 +214,16 @@ export function deviation(v: ReportValue) {
   return !Number.isNaN(x) && !Number.isNaN(bound) && bound ? Math.abs(x - bound) / Math.abs(bound) : 0.01
 }
 
-/** The impression sentence of an imaging report, or its first sentence. Decimals like 2.1 do not end a sentence. */
+/**
+ * The impression sentence of an imaging report. Without an "Impression:" label, the shortest sentence that names a
+ * finding (not a "No effusion" line), else the first sentence. Decimals like 2.1 do not end a sentence.
+ */
 export function impressionLine(text: string) {
-  const imp = text.match(/impression\s*[:\-]\s*(.+)/i)?.[1] ?? text
-  return imp.split(/(?<!\d)\.(?!\d)|;/)[0].trim()
+  const labelled = text.match(/impression\s*[:\-]\s*(.+)/i)?.[1]
+  const sentences = (labelled ?? text).split(/(?<!\d)\.(?!\d)|;/).map(x => x.trim()).filter(Boolean)
+  if (labelled || !sentences.length) return sentences[0] ?? ''
+  const findings = sentences.filter(x => IMAGING_NOUNS.test(x) && !/^no\b/i.test(x)).sort((a, b) => a.length - b.length)
+  return findings[0] ?? sentences[0]
 }
 
 function fitLine(parts: string[], max: number) {
@@ -234,7 +240,7 @@ function fitLine(parts: string[], max: number) {
 
 const KNOWN_MEDICINES = [...new Set(drugs.flatMap(d => [d.label, ...d.names]).map(x => x.toLowerCase()))].filter(n => n.length > 3)
 
-const numbersIn = (s: string) => s.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) ?? []
+const numbersIn = (s: string): string[] => s.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) ?? []
 
 export function groundingSets(patient: Patient, files: ReportFile[]) {
   const text = [
@@ -261,6 +267,25 @@ export function ungrounded(sentence: string, sets: ReturnType<typeof groundingSe
 }
 
 const phrase = (s: unknown) => clean(s, 40).toLowerCase().replace(/[^a-z0-9 '-]/g, '').trim()
+
+/**
+ * The possibility a cue bears on: the one the model named, matched loosely; else the first possibility
+ * that rests on the same printed number as the cue ("Bone pain? Ca 2.71" bears on whatever cites 2.71).
+ */
+function testsFor(named: unknown, cueText: string, possibilities: Possibility[]): string | undefined {
+  const want = typeof named === 'string' ? named.toLowerCase().replace(/\s*\(.*$/, '').trim() : ''
+  if (want) {
+    const hit = possibilities.find(p => p.condition.toLowerCase() === want) ?? possibilities.find(p => p.condition.toLowerCase().includes(want) || want.includes(p.condition.toLowerCase()))
+    if (hit) return hit.condition
+  }
+  const nums = numbersIn(cueText).filter(n => !(Number.isInteger(Number(n)) && Number(n) <= 12))
+  let best: { p: Possibility; shared: number } | undefined
+  for (const p of possibilities) {
+    const shared = nums.filter(n => numbersIn(p.why).includes(n)).length
+    if (shared && shared > (best?.shared ?? 0)) best = { p, shared }
+  }
+  return best?.p.condition
+}
 
 /** Keeps only what the reports and record support, fitted to the lens. Everything refused is listed. */
 export function groundInsight(raw: Record<string, unknown>, patient: Patient, files: ReportFile[], model: string, at = new Date().toISOString()): ReportInsight {
@@ -294,6 +319,7 @@ export function groundInsight(raw: Record<string, unknown>, patient: Patient, fi
       why: clean(c?.why, 160),
       source: short(clean(c?.source, 30) || 'Reports', 20),
       resolve: (Array.isArray(c?.resolve) ? c.resolve : []).map(phrase).filter(w => w.length > 2 && w.split(' ').length <= 2).slice(0, 8),
+      tests: testsFor(c?.tests, `${clean(c?.text, 60)} ${clean(c?.why, 160)}`, possibilities),
     }))
     // Done once the doctor says one of its keywords; with none usable, the words of its own lens line.
     .map(c => ({ ...c, resolve: c.resolve.length ? c.resolve : [...new Set(phrase(c.text).split(' ').filter(w => w.length > 3 && !/\d/.test(w)))] }))
@@ -390,9 +416,100 @@ export function cueCandidates(insight: ReportInsight | undefined, said: CueUtter
       id: `report-${cue.id}`,
       verb: cue.verb,
       text: cue.text,
-      basis: { heard: hit.quote, at: hit.at, risk: cue.why, source: `${insight.by === 'deepseek' ? 'DeepSeek' : 'Rules'} · ${cue.source}`, record: insight.headline },
+      basis: { heard: hit.quote, at: hit.at, risk: `${cue.why}${cue.tests ? ` Bears on: ${cue.tests}.` : ''}`, source: `${insight.by === 'deepseek' ? 'DeepSeek' : 'Rules'} · ${cue.source}`, record: insight.headline },
       createdAt: hit.at,
       resolve: cue.resolve,
     }]
   })
+}
+
+// ---------- the case: every possibility tied to the evidence it rests on ----------
+
+const mmss = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const IMAGING_NOUNS = /\b(nodule|opacity|mass|lesion|shadow|effusion|consolidation|fracture|pneumothorax|cardiomegaly|collapse|infiltrate)\b/i
+
+/** "Bloods", "X-ray", "CT" or the report's own title: how a report is named next to a value. */
+export function reportLabel(f: ReportFile) {
+  if (f.kind === 'blood') return 'Bloods'
+  if (/x-?ray|radiograph/i.test(f.title)) return 'X-ray'
+  if (/\bct\b/i.test(f.title)) return 'CT'
+  if (/\bmri\b/i.test(f.title)) return 'MRI'
+  if (/ultrasound|\bus\b/i.test(f.title)) return 'Ultrasound'
+  return short(f.title, 20)
+}
+
+const flagWord = (v: ReportValue) => (v.flag === 'high' ? ' high' : v.flag === 'low' ? ' low' : v.flag === 'critical' ? ' critical' : '')
+
+/**
+ * The report values, imaging findings and record entries a sentence rests on. Precise on purpose: a value links when
+ * its printed number is cited (small numbers only beside the value's name), or, when out of range, when it is named.
+ */
+export function evidenceFor(sentence: string, patient: Patient, files: ReportFile[]): CaseLink[] {
+  const lower = sentence.toLowerCase()
+  const nums = new Set(numbersIn(sentence).flatMap(n => [n, String(Number(n))]))
+  const links: CaseLink[] = []
+  for (const f of usable(files)) {
+    const source = `${reportLabel(f)} ${shortDay(f.date)}`.trim()
+    for (const v of f.values) {
+      const n = v.value.replace(/,/g, '').trim()
+      const words = [abbrev(v.name), v.name, v.name.split(' ').at(-1) ?? ''].filter(w => w.length > 1).map(w => w.toLowerCase())
+      const named = words.some(w => new RegExp(`\\b${escapeRe(w)}\\b`, 'i').test(lower))
+      const small = Number.isInteger(Number(n)) && Number(n) <= 12
+      const off = v.flag === 'high' || v.flag === 'low' || v.flag === 'critical'
+      if ((nums.has(n) && (!small || named)) || (off && named)) links.push({ kind: 'report', text: `${abbrev(v.name)} ${v.value}${flagWord(v)}`, source })
+    }
+    if (f.impression) {
+      const shared = (lower.match(IMAGING_NOUNS)?.[1] ?? '') && f.impression.toLowerCase().includes(lower.match(IMAGING_NOUNS)![1])
+      const cited = numbersIn(f.impression).some(n => !(Number.isInteger(Number(n)) && Number(n) <= 12) && nums.has(n))
+      if (shared || cited) links.push({ kind: 'report', text: short(impressionLine(f.impression), 48), source })
+    }
+  }
+  for (const m of patient.medicines) {
+    const name = m.text.split(/\s+/)[0].toLowerCase()
+    if (name.length > 3 && new RegExp(`\\b${escapeRe(name)}`, 'i').test(lower)) links.push({ kind: 'record', text: m.text, source: 'Record' })
+  }
+  const reason = patient.reason.split(/[\s,]+/)[0].toLowerCase()
+  if (reason.length > 3 && new RegExp(`\\b${escapeRe(reason)}`, 'i').test(lower)) links.push({ kind: 'record', text: `Booked for ${patient.reason.toLowerCase()}`, source: 'Record' })
+  const seen = new Set<string>()
+  return links.filter(l => !seen.has(l.text) && !!seen.add(l.text))
+}
+
+/**
+ * The case as it stands now: each possibility with the report values and record it rests on, plus what the patient
+ * has said in this visit that bears on it. Recomputed on every sentence; no model call, so it is instant.
+ */
+export function correlate(insight: ReportInsight, patient: Patient, files: ReportFile[], said: CueUtterance[], handled: Set<string> = new Set()): CaseView {
+  const cues: CueState[] = insight.cues.map(c => {
+    const hit = cueHit(c, said)
+    const asked = hit && (handledByDoctor(c.resolve, hit.at, said) || handled.has(`report-${c.id}`))
+    return { id: c.id, verb: c.verb, text: c.text, words: c.words, tests: c.tests, state: !hit ? 'waiting' : asked ? 'asked' : 'heard', quote: hit?.quote, at: hit?.at }
+  })
+  const lines: CaseLine[] = insight.possibilities.map(p => {
+    const spoken = cues.filter(c => c.tests === p.condition && c.state !== 'waiting' && c.quote)
+    const saidLinks: CaseLink[] = spoken.map(c => ({ kind: 'said', text: short(c.quote!.replace(/[.?!]+$/, ''), 70), source: `Patient ${mmss(c.at ?? 0)}` }))
+    const seen = new Set<string>()
+    return { ...p, links: [...evidenceFor(`${p.condition}. ${p.why}`, patient, files), ...saidLinks.filter(l => !seen.has(l.text) && !!seen.add(l.text))], heard: spoken.length }
+  })
+  return { lines, cues }
+}
+
+/** One line per report for the note's Objective: out-of-range values first, or the imaging impression. */
+export function reportSummary(f: ReportFile) {
+  const label = `${reportLabel(f)} ${shortDay(f.date)}`.trim()
+  if (f.impression) return `${label}: ${impressionLine(f.impression)}`
+  const off = f.values.filter(v => v.flag === 'high' || v.flag === 'low' || v.flag === 'critical').sort((a, b) => deviation(b) - deviation(a))
+  if (!off.length) return `${label}: all values in range`
+  return `${label}: ${off.map(v => `${abbrev(v.name)} ${v.value}${v.flag === 'high' ? ' H' : v.flag === 'low' ? ' L' : ' !!'}`).join(', ')}`
+}
+
+/** The case for the note: Assessment in one sentence, and the trail of evidence behind each possibility. */
+export function caseForNote(view: CaseView | undefined) {
+  if (!view?.lines.length) return undefined
+  const top = view.lines.slice(0, 4)
+  // lower-case "Lung cancer" inside the sentence, but keep acronyms like "SIADH" and "COPD"
+  const name = (c: string) => (/^[A-Z][a-z]/.test(c) ? c.charAt(0).toLowerCase() + c.slice(1) : c)
+  const assessment = `Consult's reading, for the doctor to confirm: ${top.map(l => `${name(l.condition)} (${l.likelihood})`).join('; ')}.`
+  const trail = top.map(l => `${l.condition} (${l.likelihood}): ${l.links.map(k => (k.kind === 'said' ? `said “${k.text}” (${k.source.replace('Patient ', '')})` : `${k.text} (${k.source})`)).join('; ') || l.why}`)
+  return { assessment, trail }
 }

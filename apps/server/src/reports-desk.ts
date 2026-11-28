@@ -1,5 +1,5 @@
 // The reports desk: files arrive (Telegram, the studio, demo fixtures), get read, then reasoned over per patient.
-// With DEEPSEEK_API_KEY (or OPENROUTER_API_KEY): deepseek-flash reads photos and PDFs, deepseek-v4-pro reasons with thinking on.
+// With DEEPSEEK_API_KEY (or OPENROUTER_API_KEY): deepseek-flash reads photos and PDFs, then reasons over them with thinking on.
 // Without it: typed and PDF text is still read by plain rules and abnormal values are flagged; photos wait for a key.
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -212,11 +212,11 @@ export class ReportDesk {
         system: REASON_SYSTEM,
         user: JSON.stringify(input),
         thinking: true,
-        effort: (this.env.DEEPSEEK_EFFORT as 'low' | 'high' | 'max') || 'high',
-        // Thinking is capped so the answer always has room: about a cent per patient on OpenRouter.
-        reasoningTokens: Number(this.env.DEEPSEEK_REASONING_TOKENS) || 6000,
-        maxTokens: 12_000,
-        timeoutMs: 180_000,
+        // Low effort on the flash model: about 13 s and $0.002 per patient, the same findings as v4-pro at high effort.
+        effort: (this.env.DEEPSEEK_EFFORT as 'low' | 'high' | 'max') || 'low',
+        reasoningTokens: Number(this.env.DEEPSEEK_REASONING_TOKENS) || undefined,
+        maxTokens: 10_000,
+        timeoutMs: 90_000,
       })
       if (this.runs.get(patientId) !== run) return
       const insight = groundInsight(reply.json, patient, files, reply.model)

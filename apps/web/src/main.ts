@@ -7,7 +7,7 @@ import '@fontsource/oxanium/300.css'
 import '@fontsource/oxanium/400.css'
 import '@fontsource/doto/700.css'
 import './style.css'
-import type { ClientMsg, Coded, Delivery, LensState, LiveInfo, MemoryView, ReportFile, ReportsView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { CaseLine, CaseLink, ClientMsg, Coded, CueState, Delivery, LensState, LiveInfo, MemoryView, ReportFile, ReportsView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
 interface AuditEntry {
@@ -49,7 +49,13 @@ app.innerHTML = `
     <button class="mic" id="mic" type="button">${MIC}<span id="micText">Mic off</span></button>
   </div>
 </header>
+<nav class="flow" id="flow" aria-label="How a visit moves through the apps"></nav>
 <main class="grid">
+  <div class="col src">
+    <section class="tile panel patient" id="patient" aria-label="The patient's record"></section>
+    <section class="tile panel reports" id="reports" aria-label="The patient's reports"></section>
+  </div>
+  <div class="col mid">
   <section class="tile dark lens-tile" aria-label="What the doctor sees on the G2 lens">
     <div class="lt-head">
       <div><span class="k">G2 lens · 576 × 288</span><span class="screen" id="screenName"></span></div>
@@ -63,12 +69,15 @@ app.innerHTML = `
     <nav class="controls" id="controls" aria-label="Visit controls"></nav>
     <form class="textline" id="textline"><select id="textwho" aria-label="Speaker for text input"><option value="auto">Auto voice</option><option value="doctor">Doctor</option><option value="patient">Patient</option></select><input id="spoken" autocomplete="off" placeholder="Type a spoken sentence or close command" aria-label="Type a spoken sentence or close command" /><button type="submit">Hear</button></form>
   </section>
-  <section class="tile panel understood" id="understood" aria-label="What Consult understood"></section>
   <section class="tile panel transcript" aria-label="Transcript">
     <div class="ph"><h2>Transcript</h2><span class="k" id="tcount"></span></div>
     <div class="tlist" id="tlist"></div>
   </section>
-  <section class="tile panel reports" id="reports" aria-label="The patient's reports"></section>
+  </div>
+  <div class="col why">
+    <section class="tile panel reasoning" id="reasoning" aria-label="Reasoning behind the lens"></section>
+    <section class="tile panel understood" id="understood" aria-label="What Consult understood"></section>
+  </div>
   <section class="tile panel outputs" aria-label="What one tap wrote">
     <div class="ph"><h2>One tap wrote</h2><span class="k">Notion · Calendar · Gmail</span></div>
     <div class="cards" id="outputs"></div>
@@ -101,7 +110,11 @@ let ws: WebSocket | undefined
 let reports: ReportsView | undefined
 let reportPick: string | undefined
 let reportNote = ''
-let roster: { id: string; name: string; reason: string }[] = []
+type RosterPatient = { id: string; name: string; reason: string; age?: number; slot?: string; medicines?: string[]; allergies?: string[] }
+let roster: RosterPatient[] = []
+type Health = { integrations?: Record<string, string> }
+let health: Health | undefined
+let pickerKey = ''
 
 const API = ((import.meta.env.VITE_SERVER_URL as string | undefined) || `http://${location.hostname || 'localhost'}:8787`).replace(/\/+$/, '')
 const tokenQ = (sep: '?' | '&') => {
@@ -388,7 +401,7 @@ function renderTranscript() {
       .map((u, i) =>
         editing === i
           ? `<div class="u ${u.speaker} edit" data-i="${i}"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><div class="fix"><textarea rows="2">${esc(u.text)}</textarea><div class="fixbar"><button type="button" data-save>Save fix</button><button type="button" data-flip>Said by ${u.speaker === 'doctor' ? 'patient' : 'doctor'}</button><button type="button" data-cancel>Cancel</button></div></div></div>`
-          : `<div class="u ${u.speaker}" data-i="${i}" tabindex="0" title="Click to fix this line"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><p>${marked(u)}</p></div>`,
+          : `<div class="u ${u.speaker}" data-i="${i}" data-at="${mmss(u.at)}" tabindex="0" title="Click to fix this line"><span class="who">${u.speaker}<em>${mmss(u.at)}</em></span><p>${marked(u)}${cueTags(u)}</p></div>`,
       )
       .join('') +
     (partial ? `<div class="u partial"><span class="who">hearing</span><p>${esc(partial)}</p></div>` : '') +
@@ -415,7 +428,8 @@ function outputContent(o: VisitOutputs, id: Delivery['id']) {
 <b>O</b>  ${esc(o.note.soap.o)}
 <b>A</b>  ${esc(o.note.soap.a)}
 <b>P</b>  ${esc(o.note.soap.p)}</pre>
-      <p class="codes">${o.note.codes.map(esc).join('<br>')}</p>`
+      <p class="codes">${o.note.codes.map(esc).join('<br>')}</p>
+      ${o.note.trail?.length ? `<div class="trail"><span class="k">How Consult reached this</span>${o.note.trail.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : ''}`
   }
   if (id === 'followup') return `<h4>${esc(o.followup?.title ?? 'No follow-up said')}</h4><p>${esc(o.followup?.when ?? '')}</p>`
   if (id === 'letter') return `<h4>${esc(o.letter?.subject ?? 'No letter')}</h4><pre>${esc(o.letter?.body ?? '')}</pre>`
@@ -477,7 +491,10 @@ function render() {
   $('screenName').textContent = SCREENS[state.screen] ?? ''
   $('vclock').textContent = state.clock || '00:00'
   if (state.brief?.name) patient = state.brief.name
-  $('visit').textContent = state.screen === 'idle' ? '' : patient || mem?.patient || 'Visit in progress'
+  renderPicker()
+  renderFlow()
+  renderPatient()
+  renderReasoning()
   $('hud').innerHTML = hud(state)
   $('engine').textContent =
     live.stt === 'ready' ? `Whisper large-v3-turbo · ${live.device === 'cuda' ? 'GPU' : 'this computer'} · no audio kept` : live.stt === 'loading' ? 'Loading Whisper…' : 'Speech-to-text off'
@@ -519,29 +536,162 @@ function fileDetail(f: ReportFile | undefined) {
   const off = f.values.filter(v => v.flag && v.flag !== 'normal')
   const ok = f.values.filter(v => !v.flag || v.flag === 'normal')
   const row = (v: ReportFile['values'][number]) =>
-    `<tr class="${v.flag && v.flag !== 'normal' ? 'off' : ''}"><td>${esc(v.name)}</td><td class="n">${esc(v.value)}${v.flag && v.flag !== 'normal' ? `<i>${v.flag === 'high' ? 'H' : v.flag === 'low' ? 'L' : '!!'}</i>` : ''}</td><td class="u">${esc(unit(v.unit))}</td><td class="r">${esc(v.range ?? '')}</td></tr>`
+    `<tr class="${v.flag && v.flag !== 'normal' ? 'off' : ''}" data-num="${esc(v.value)}"><td>${esc(v.name)}</td><td class="n">${esc(v.value)}${v.flag && v.flag !== 'normal' ? `<i>${v.flag === 'high' ? 'H' : v.flag === 'low' ? 'L' : '!!'}</i>` : ''}</td><td class="u">${esc(unit(v.unit))}</td><td class="r">${esc(v.range ?? '')}</td></tr>`
   return `${head}${warn}
-    ${f.impression ? `<blockquote>${esc(f.impression)}</blockquote>` : ''}
+    ${f.impression ? `<blockquote data-imaging>${esc(f.impression)}</blockquote>` : ''}
     ${f.values.length ? `<table class="vals"><tbody>${[...off, ...ok].map(row).join('')}</tbody></table>` : ''}`
 }
 
-function insightView(r: ReportsView) {
-  const i = r.insight
-  const by = r.thinking ? `<div class="thinking"><i></i>DeepSeek is reasoning over ${r.files.length === 1 ? 'the report' : `${r.files.length} reports`}…</div>` : ''
-  if (!i) return by || `<div class="empty">${r.files.length ? 'The reading appears once a report is read.' : 'No reports for this patient yet.'}</div>`
-  const who = i.by === 'deepseek' ? `DeepSeek · ${esc(i.model ?? 'reasoning')}` : r.ai === 'off' ? 'Rules only · add a DeepSeek or OpenRouter key for the full reading' : 'Rules only'
-  return `
-    ${by}
-    <div class="ri-lens"><span class="k">${who}</span><b>${esc(i.headline)}</b></div>
-    ${r.error ? `<p class="rwarn">DeepSeek: ${esc(r.error)}. Showing the plain reading.</p>` : ''}
-    ${i.possibilities.length ? `<div class="sec"><h3>Possibilities</h3>${i.possibilities.map(p => `
-      <div class="poss"><span class="lk ${p.likelihood.replace(' ', '-')}">${LIKELY[p.likelihood]}</span><div><b>${esc(p.condition)}</b><p>${esc(p.why)}</p>${p.ask ? `<small>Ask · ${esc(p.ask)}</small>` : ''}${p.check ? `<small>Check · ${esc(p.check)}</small>` : ''}</div></div>`).join('')}</div>` : ''}
-    ${!i.possibilities.length && i.findings.length ? `<div class="sec"><h3>Out of range</h3>${i.findings.map(f => `<div class="row"><div>${esc(f)}</div></div>`).join('')}</div>` : ''}
-    ${i.links.length ? `<div class="sec"><h3>Linked to the record</h3>${i.links.map(l => `<div class="row"><div>${esc(l)}</div></div>`).join('')}</div>` : ''}
-    ${i.outlook ? `<div class="sec"><h3>In words for the patient</h3><p class="outlook">${esc(i.outlook)}</p></div>` : ''}
-    ${i.cues.length ? `<div class="sec"><h3>Listening for</h3><div class="cues">${i.cues.map(c => `<span title="${esc(c.why)}"><em>${esc(c.words.slice(0, 3).join(' · '))}</em>${esc(c.verb)} · ${esc(c.text)}</span>`).join('')}</div></div>` : ''}
-    ${i.rejected.length ? `<details class="refused"><summary>${i.rejected.length} model line${i.rejected.length === 1 ? '' : 's'} refused: not in the reports or the record</summary>${i.rejected.map(x => `<p>${esc(x)}</p>`).join('')}</details>` : ''}
-    <p class="fine-r">Suggestions for the doctor, not a diagnosis. Check every value against the report.</p>`
+// ---------- the header picker: one patient at a time, switched from the brief ----------
+function renderPicker() {
+  const box = $('visit')
+  const id = reports?.patient
+  const locked = state.screen !== 'brief'
+  const key = JSON.stringify([roster.map(p => p.id), id, locked, state.screen === 'idle', patient])
+  if (key === pickerKey) return
+  pickerKey = key
+  if (!roster.length || state.screen === 'idle' || !id) {
+    box.textContent = state.screen === 'idle' ? '' : patient || 'Visit in progress'
+    return
+  }
+  box.innerHTML = `<label class="picker"><span class="k">Patient</span><select id="rpatient" aria-label="Patient"${locked ? ' disabled title="Switch patients from the brief"' : ''}>${roster
+    .map(p => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.name)}${p.slot ? ` · ${esc(p.slot)}` : ''} · ${esc(p.reason)}</option>`)
+    .join('')}</select></label>`
+}
+
+// ---------- the flow: which apps a visit moves through, and which are live ----------
+let lastFlow = ''
+function renderFlow() {
+  const i = health?.integrations ?? {}
+  const on = (v?: string) => v === 'connected' || v === 'configured' || v === 'listening'
+  const listening = state.screen === 'listen' || state.screen === 'basis' || state.screen === 'paused'
+  const closing = state.screen === 'close' || state.screen === 'sent'
+  const steps = [
+    { app: 'Telegram', what: 'Patient sends reports', live: on(i.telegram), note: on(i.telegram) ? 'Bot listening' : 'Not linked · studio upload', now: state.screen === 'brief' },
+    { app: 'DeepSeek · OpenRouter', what: 'Reads and reasons', live: on(i.deepseek), note: reports?.thinking ? 'Reasoning now…' : on(i.deepseek) ? 'Connected' : 'Rules only', now: state.screen === 'brief' || !!reports?.thinking },
+    { app: 'Even G2', what: 'Brief · cues · one tap', live: true, note: SCREENS[state.screen] ?? '', now: listening },
+    { app: 'Claude', what: 'Words the note', live: on(i.claude), note: on(i.claude) ? 'Connected' : 'Template wording', now: closing },
+    { app: 'Notion', what: 'Case file', live: on(i.notion), note: on(i.notion) ? 'Connected' : 'Preview', now: closing },
+    { app: 'Gmail · Calendar', what: 'Letter · follow-up', live: on(i.google), note: on(i.google) ? 'Connected' : 'Preview', now: closing },
+  ]
+  const html = steps
+    .map(st => `<div class="step${st.live ? ' live' : ''}${st.now ? ' now' : ''}"><b><i></i>${esc(st.app)}</b><span>${esc(st.what)}</span><small>${esc(st.note)}</small></div>`)
+    .join('<span class="arrow" aria-hidden="true"></span>')
+  if (html === lastFlow) return
+  lastFlow = html
+  $('flow').innerHTML = html
+}
+
+async function loadHealth() {
+  try {
+    const r = await fetch(`${API}/health${tokenQ('?')}`)
+    if (r.ok) health = (await r.json()) as Health
+    renderFlow()
+  } catch {
+    // The flow strip shows previews until the server answers.
+  }
+  setTimeout(() => void loadHealth(), 15000)
+}
+
+// ---------- the record: what is known before anyone speaks ----------
+let lastPatient = ''
+function renderPatient() {
+  const p = roster.find(x => x.id === reports?.patient)
+  const last = mem?.visits?.[0]
+  const list = (items: string[] | undefined, none: string) => (items?.length ? items.map(m => `<div class="row"><div>${esc(m)}</div></div>`).join('') : `<div class="empty">${none}</div>`)
+  const html = !p
+    ? `<div class="ph"><h2>Patient</h2></div><div class="empty">Loading the day's list…</div>`
+    : `<div class="ph"><h2>${esc(p.name)}</h2><span class="k">${esc([p.age ? `Age ${p.age}` : '', p.slot ?? ''].filter(Boolean).join(' · '))}</span></div>
+      <p class="reason">${esc(p.reason)}</p>
+      <div class="sec"><h3>Medicines</h3>${list(p.medicines, 'None recorded.')}</div>
+      <div class="sec"><h3>Allergies</h3>${list(p.allergies, 'None recorded.')}</div>
+      ${last ? `<div class="sec"><h3>Last visit</h3><div class="row"><div>${esc(last.line)}</div><span class="code">${esc(last.date)}</span></div></div>` : ''}`
+  if (html === lastPatient) return
+  lastPatient = html
+  $('patient').innerHTML = html
+}
+
+// ---------- the reasoning: every possibility tied to the report values, record and words it rests on ----------
+const chip = (l: CaseLink) =>
+  `<span class="ev ${l.kind}" data-ev="${esc(l.text)}" data-src="${esc(l.source)}" tabindex="0"><em>${esc(l.kind === 'said' ? l.source.replace('Patient ', 'Said ') : l.source)}</em>${esc(l.text)}</span>`
+
+function caseLine(l: CaseLine) {
+  return `<div class="poss${l.heard ? ' heard' : ''}"><span class="lk ${l.likelihood.replace(' ', '-')}">${LIKELY[l.likelihood]}</span><div>
+    <b>${esc(l.condition)}</b>${l.heard ? `<span class="hd">Heard in the visit</span>` : ''}
+    <p>${esc(l.why)}</p>
+    ${l.links.length ? `<div class="evs">${l.links.map(chip).join('')}</div>` : ''}
+    ${l.ask ? `<small>Ask · ${esc(l.ask)}</small>` : ''}${l.check ? `<small>Check · ${esc(l.check)}</small>` : ''}
+  </div></div>`
+}
+
+const CUE_STATE: Record<CueState['state'], string> = { waiting: 'Listening', heard: 'Heard', asked: 'Asked' }
+function cueRow(c: CueState) {
+  const said = c.quote ? `“${esc(c.quote.replace(/[.?!]+$/, ''))}” · ${mmss(c.at ?? 0)}` : `For: ${esc(c.words.slice(0, 3).join(' · '))}`
+  return `<div class="cue ${c.state}"><i title="${CUE_STATE[c.state]}"></i><div><b>${esc(c.verb)} · ${esc(c.text)}<span>${CUE_STATE[c.state]}</span></b><small>${said}</small>${c.tests ? `<small class="bears">Bears on ${esc(c.tests)}</small>` : ''}</div></div>`
+}
+
+let lastReasoning = ''
+function renderReasoning() {
+  const r = reports
+  const i = r?.insight
+  const who = !i ? (r?.ai === 'deepseek' ? 'DeepSeek' : 'Rules only') : i.by === 'deepseek' ? `DeepSeek · ${(i.model ?? '').replace(/^deepseek\//, '')}` : 'Rules only'
+  const thinking = r?.thinking ? `<div class="thinking"><i></i>DeepSeek is reasoning over ${r.files.length === 1 ? 'the report' : `${r.files.length} reports`}…</div>` : ''
+  let body: string
+  if (!r) body = `<div class="empty">Waiting for the Consult server.</div>`
+  else if (!i) body = thinking || `<div class="empty">${r.files.length ? 'The reasoning appears once a report is read.' : 'No reports for this patient. The safety rules still listen; reports give DeepSeek values to reason over.'}</div>`
+  else {
+    const lines = r.case?.lines ?? i.possibilities.map(p => ({ ...p, links: [], heard: 0 }))
+    const cues = r.case?.cues ?? i.cues.map(c => ({ id: c.id, verb: c.verb, text: c.text, words: c.words, tests: c.tests, state: 'waiting' as const }))
+    const heard = cues.filter(c => c.state !== 'waiting').length
+    body = `
+      <div class="ri-lens"><span class="k">On the brief</span><b>${esc(i.headline)}</b></div>
+      ${thinking}
+      ${r.error ? `<p class="rwarn">DeepSeek: ${esc(r.error)}. Showing the plain reading.</p>` : ''}
+      ${lines.length ? `<div class="sec"><h3>Possibilities · each tied to its evidence</h3>${lines.map(caseLine).join('')}</div>` : ''}
+      ${!lines.length && i.findings.length ? `<div class="sec"><h3>Out of range</h3>${i.findings.map(f => `<div class="row"><div>${esc(f)}</div></div>`).join('')}</div>` : ''}
+      ${cues.length ? `<div class="sec"><h3>Listening for · ${heard} of ${cues.length} heard</h3>${cues.map(cueRow).join('')}</div>` : ''}
+      ${i.outlook ? `<div class="sec"><h3>In words for the patient</h3><p class="outlook">${esc(i.outlook)}</p></div>` : ''}
+      ${i.links.length ? `<details class="more"><summary>Notes on the record</summary>${i.links.map(l => `<p>${esc(l)}</p>`).join('')}</details>` : ''}
+      ${i.rejected.length ? `<details class="refused"><summary>${i.rejected.length} model line${i.rejected.length === 1 ? '' : 's'} refused: not in the reports or the record</summary>${i.rejected.map(x => `<p>${esc(x)}</p>`).join('')}</details>` : ''}
+      <p class="fine-r">Suggestions for the doctor, never a diagnosis. Every chip points at the value, record line or sentence it came from.</p>`
+  }
+  const html = `<div class="ph"><h2>Reasoning</h2><span class="k">${esc(who)}</span></div>${body}`
+  if (html === lastReasoning) return
+  lastReasoning = html
+  $('reasoning').innerHTML = html
+}
+
+/** A patient sentence that woke a cue says which one, so the transcript and the reasoning read as one. */
+function cueTags(u: Utterance) {
+  if (u.speaker !== 'patient') return ''
+  return (reports?.case?.cues ?? [])
+    .filter(c => c.quote === u.text && c.at === u.at)
+    .map(c => `<span class="tag ${c.state}">${esc(c.verb)} · ${esc(c.text)}</span>`)
+    .join('')
+}
+
+/** Hovering a chip shows its source: the report row, the imaging line, or the sentence in the transcript. */
+function lightEvidence(el: HTMLElement | null) {
+  for (const x of document.querySelectorAll('.lit')) x.classList.remove('lit')
+  if (!el) return
+  el.classList.add('lit')
+  const text = el.dataset.ev ?? ''
+  if (el.classList.contains('said')) {
+    const at = (el.dataset.src ?? '').replace('Patient ', '')
+    document.querySelector(`#tlist .u.patient[data-at="${CSS.escape(at)}"]`)?.classList.add('lit')
+    return
+  }
+  if (!el.classList.contains('report')) return
+  const num = text.match(/\d+(?:\.\d+)?/)?.[0]
+  const files = reports?.files ?? []
+  const file = files.find(f => (num && f.values.some(v => v.value === num)) || (f.impression && f.impression.includes(text.replace(/…$/, ''))))
+  if (file && file.id !== (reportPick ?? files[0]?.id)) {
+    reportPick = file.id
+    renderReports()
+  }
+  const rows = num ? [...document.querySelectorAll<HTMLElement>(`#reports [data-num="${CSS.escape(num)}"]`)] : []
+  if (rows.length) rows.forEach(x => x.classList.add('lit'))
+  else document.querySelector('#reports [data-imaging]')?.classList.add('lit')
 }
 
 function renderReports() {
@@ -549,23 +699,19 @@ function renderReports() {
   const r = reports
   const files = r?.files ?? []
   const pick = files.find(f => f.id === reportPick) ?? files[0]
-  const status = !r ? '' : r.ai === 'deepseek' ? 'DeepSeek reads and reasons' : 'Rules only · DeepSeek off'
-  const options = roster.map(p => `<option value="${esc(p.id)}"${p.id === r?.patient ? ' selected' : ''}>${esc(p.name)} · ${esc(p.reason)}</option>`).join('')
-  const focus = document.activeElement?.id
-  box.innerHTML = `
-    <div class="ph"><h2>Reports</h2><span class="k">${status}</span></div>
-    <div class="rp">
-      <div class="rp-files">
-        ${roster.length ? `<select id="rpatient" aria-label="Patient"${state.screen === 'brief' ? '' : ' disabled'}>${options}</select>` : ''}
-        ${files.map(f => `<button type="button" class="rfile${f.id === pick?.id ? ' on' : ''}" data-rid="${esc(f.id)}">${fileThumb(f)}<span><b>${esc(f.title)}</b><small>${esc([day(f.date), FROM[f.from], STATUS[f.status]].filter(Boolean).join(' · '))}</small></span></button>`).join('')}
-        <label class="drop" id="drop"><input id="rinput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" multiple hidden /><b>Add a report</b><small>Blood test or scan report · photo, PDF or text. Patients can also send it to the clinic's Telegram bot.</small></label>
-        ${reportNote ? `<p class="rwarn">${esc(reportNote)}</p>` : ''}
-      </div>
-      <div class="rp-values">${fileDetail(pick)}</div>
-      <div class="rp-read">${r ? insightView(r) : ''}</div>
-    </div>`
-  if (focus === 'rpatient') $('rpatient')?.focus()
+  const html = `
+    <div class="ph"><h2>Reports</h2><span class="k">${files.length ? `${files.length} received` : ''}</span></div>
+    <div class="rp-files">
+      ${files.map(f => `<button type="button" class="rfile${f.id === pick?.id ? ' on' : ''}" data-rid="${esc(f.id)}">${fileThumb(f)}<span><b>${esc(f.title)}</b><small>${esc([day(f.date), FROM[f.from], STATUS[f.status]].filter(Boolean).join(' · '))}</small></span></button>`).join('')}
+      <label class="drop" id="drop"><input id="rinput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" multiple hidden /><b>Add a report</b><small>Photo, PDF or text. Patients can send it to the clinic's Telegram bot instead.</small></label>
+      ${reportNote ? `<p class="rwarn">${esc(reportNote)}</p>` : ''}
+    </div>
+    <div class="rp-values">${fileDetail(pick)}</div>`
+  if (html === lastReports) return
+  lastReports = html
+  box.innerHTML = html
 }
+let lastReports = ''
 
 async function upload(list: FileList | File[]) {
   const patientId = reports?.patient
@@ -593,10 +739,17 @@ $('reports').addEventListener('click', e => {
   renderReports()
 })
 $('reports').addEventListener('change', e => {
-  const t = e.target as HTMLInputElement | HTMLSelectElement
-  if (t.id === 'rinput' && (t as HTMLInputElement).files?.length) void upload((t as HTMLInputElement).files!)
+  const t = e.target as HTMLInputElement
+  if (t.id === 'rinput' && t.files?.length) void upload(t.files)
+})
+$('visit').addEventListener('change', e => {
+  const t = e.target as HTMLSelectElement
   if (t.id === 'rpatient') send({ type: 'reset', patient: t.value })
 })
+// Hover an evidence chip: the report value or imaging line it came from lights up.
+$('reasoning').addEventListener('mouseover', e => lightEvidence((e.target as HTMLElement).closest<HTMLElement>('[data-ev]')))
+$('reasoning').addEventListener('mouseout', () => lightEvidence(null))
+$('reasoning').addEventListener('focusin', e => lightEvidence((e.target as HTMLElement).closest<HTMLElement>('[data-ev]')))
 $('reports').addEventListener('dragover', e => {
   e.preventDefault()
   $('reports').classList.add('dragging')
@@ -612,7 +765,7 @@ async function loadRoster() {
   try {
     const r = await fetch(`${API}/patients${tokenQ('?')}`)
     if (r.ok) roster = (await r.json()) as typeof roster
-    renderReports()
+    render()
   } catch {
     setTimeout(() => void loadRoster(), 3000)
   }
@@ -665,5 +818,6 @@ window.addEventListener('keydown', e => {
 render()
 connect()
 void loadRoster()
+void loadHealth()
 void loadAudit()
 setInterval(() => void loadAudit(), 5000)

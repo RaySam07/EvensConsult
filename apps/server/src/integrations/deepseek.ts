@@ -1,5 +1,6 @@
 // DeepSeek over an OpenAI-compatible Chat Completions API: DeepSeek's own, or OpenRouter.
-// Two jobs: a flash model reads a report image (it accepts images), a pro model reasons over what was read.
+// Two jobs, both on the fast flash model: read a report image (thinking off), then reason over what was read (thinking on).
+// Measured on the Okafor reports: about 13 s and $0.002 to reason, against 60-90 s and a cent for v4-pro, with the same findings.
 // Base URL and models are configurable, so the same code can point at a self-hosted DeepSeek for real patient data.
 import type { FetchLike } from './http'
 
@@ -34,7 +35,7 @@ const key = (env: Env) => env.DEEPSEEK_API_KEY || env.OPENROUTER_API_KEY
 export const deepseekReady = (env: Env) => !!key(env) && env.DEEPSEEK !== 'off'
 export const deepseekBase = (env: Env) => (env.DEEPSEEK_BASE_URL || (viaOpenRouter(env) ? 'https://openrouter.ai/api/v1' : 'https://api.deepseek.com')).replace(/\/+$/, '')
 export const readModel = (env: Env) => env.DEEPSEEK_READ_MODEL || (viaOpenRouter(env) ? 'deepseek/deepseek-v4.1-flash' : 'deepseek-flash')
-export const reasonModel = (env: Env) => env.DEEPSEEK_REASON_MODEL || (viaOpenRouter(env) ? 'deepseek/deepseek-v4-pro' : 'deepseek-v4-pro')
+export const reasonModel = (env: Env) => env.DEEPSEEK_REASON_MODEL || readModel(env)
 
 /** One line per paid call: model, provider, tokens and (on OpenRouter) the dollar cost. Never the content. */
 function logSpend(job: string, model: string, provider: string | undefined, u: DeepSeekReply<unknown>['usage'], finish?: string) {

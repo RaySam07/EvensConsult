@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ReportFile, ReportsView } from '../../../packages/protocol/index'
-import { cueCandidates, flagFor, groundInsight, impressionLine, parseReportText, reasoningInput, rulesInsight } from '../src/engine/reports'
+import { caseForNote, correlate, cueCandidates, evidenceFor, flagFor, groundInsight, impressionLine, parseReportText, reasoningInput, reportSummary, rulesInsight } from '../src/engine/reports'
 import { patients } from '../src/engine/rules-data'
 import { repoRoot } from '../src/engine/rules'
 import { REPLIES, handleUpdate, patientFor, type TgUpdate } from '../src/integrations/telegram-intake'
+import { buildOutputs } from '../src/outputs'
 import { ReportDesk } from '../src/reports-desk'
 import { Session } from '../src/session'
 import { isolatedServices } from './isolated-services'
@@ -136,6 +137,69 @@ describe('cues on the lens', () => {
     expect(cueCandidates(i, [{ speaker: 'doctor', text: 'Any change in your weight?', at: 1 }, { ...patient, at: 60 }])).toHaveLength(1)
   })
 
+  it('ties each possibility to the exact report values, imaging line and record it rests on', () => {
+    const i = groundInsight(modelReply, okafor, [bloods, xray], 'm')
+    const view = correlate(i, okafor, [bloods, xray], [])
+    const lung = view.lines[0]
+    expect(lung.links.map(l => l.text)).toEqual(expect.arrayContaining(['Na 129 low', 'Ca 2.71 high', 'Right upper lobe nodule, 2.1 cm']))
+    expect(lung.links.find(l => l.text === 'Ca 2.71 high')?.source).toBe('Bloods 21 Nov')
+    expect(lung.links.find(l => l.text.startsWith('Right upper lobe'))?.source).toBe('X-ray 20 Nov')
+    // "6" alone is not CRP 6: small numbers link only beside the value's name
+    expect(evidenceFor('A 6-week history.', okafor, [bloods, xray]).map(l => l.text)).toEqual([])
+    expect(evidenceFor('CRP 6 is only slightly raised.', okafor, [bloods, xray]).map(l => l.text)).toEqual(['CRP 6 high'])
+    expect(evidenceFor('Ramipril can cause a dry cough.', okafor, [bloods, xray]).map(l => l.text)).toEqual(['Ramipril 5 mg daily', 'Booked for cough, 6 weeks'])
+  })
+
+  it('adds what the patient says to the possibility it bears on, and follows each cue from waiting to asked', () => {
+    const raw = { ...modelReply, cues: [{ words: ['lost weight'], verb: 'Ask', text: 'Weight loss? Ca 2.71', why: 'Ca 2.71 with a RUL nodule', source: 'Bloods 21 Nov', resolve: ['weight'], tests: 'lung cancer with paraneoplastic features' }] }
+    const i = groundInsight(raw, okafor, [bloods, xray], 'm')
+    expect(i.cues[0].tests).toBe('Lung cancer with paraneoplastic features')
+    const patient = { speaker: 'patient' as const, text: "I think I've lost some weight.", at: 11 }
+    expect(correlate(i, okafor, [bloods, xray], []).cues[0].state).toBe('waiting')
+    const heard = correlate(i, okafor, [bloods, xray], [patient])
+    expect(heard.cues[0]).toMatchObject({ state: 'heard', quote: patient.text, at: 11 })
+    expect(heard.lines[0].heard).toBe(1)
+    expect(heard.lines[0].links.at(-1)).toEqual({ kind: 'said', text: "I think I've lost some weight", source: 'Patient 00:11' })
+    expect(correlate(i, okafor, [bloods, xray], [patient, { speaker: 'doctor', text: 'How much weight?', at: 14 }]).cues[0].state).toBe('asked')
+    expect(correlate(i, okafor, [bloods, xray], [patient], new Set(['report-cue1'])).cues[0].state).toBe('asked')
+  })
+
+  it('links a cue to its possibility by the value it cites when the model names none', () => {
+    const raw = { ...modelReply, cues: [{ words: ['bone pain'], verb: 'Check', text: 'Bone pain? ALP 160', why: 'ALP 160 with calcium 2.71', source: 'Bloods 21 Nov', resolve: ['bone'] }] }
+    expect(groundInsight(raw, okafor, [bloods, xray], 'm').cues[0].tests).toBe('Bone involvement')
+  })
+
+  it('puts the reports in Objective and the tied reading in Assessment, with the trail behind it', () => {
+    const i = groundInsight(modelReply, okafor, [bloods, xray], 'm')
+    expect(reportSummary(bloods)).toBe('Bloods 21 Nov: Na 129 L, ALP 160 H, Hb 11.8 L, Ca 2.71 H, CRP 6 H, Plt 412 H')
+    expect(reportSummary(xray)).toBe('X-ray 20 Nov: Right upper lobe nodule, 2.1 cm')
+    const note = caseForNote(correlate(i, okafor, [bloods, xray], []))!
+    expect(note.assessment).toMatch(/^Consult's reading, for the doctor to confirm: lung cancer with paraneoplastic features \(likely\)/)
+    expect(note.trail[0]).toContain('Ca 2.71 high (Bloods 21 Nov)')
+  })
+
+  it('carries one visit from reports to note: the patient\'s words in S, reports in O, the tied reading in A', () => {
+    const insight = groundInsight({ ...modelReply, possibilities: [...modelReply.possibilities, { condition: 'SIADH', likelihood: 'possible', why: 'Na 129 with normal creatinine' }] }, okafor, [bloods, xray], 'deepseek/deepseek-v4.1-flash')
+    const view: ReportsView = { patient: 'okafor', files: [bloods, xray], insight, ai: 'deepseek' }
+    const s = new Session({}, isolatedServices({ readReports: id => (id === 'okafor' ? view : undefined) }))
+    s.reset('okafor')
+    s.start()
+    s.hear('patient', "I think I've lost some weight.", 9)
+    expect(s.reports?.case?.lines[0].links.at(-1)).toMatchObject({ kind: 'said', source: 'Patient 00:09' })
+    const o = buildOutputs(s)
+    expect(o.note.soap.s).toContain('Patient said: “I think I\'ve lost some weight”.')
+    expect(o.note.soap.o).toContain('X-ray 20 Nov: Right upper lobe nodule, 2.1 cm.')
+    expect(o.note.soap.a).toContain('SIADH (possible)')
+    expect(o.note.trail?.[0]).toContain('said “I think I\'ve lost some weight” (00:09)')
+    s.reset()
+  })
+
+  it('finds the impression in an unlabelled imaging report: the short finding, not the long description', () => {
+    const read = 'There is a 2.1 cm rounded opacity in the right upper lobe with slightly irregular margins. No pleural effusion. No pneumothorax. Heart size is within normal limits. Right upper lobe nodule, 2.1 cm. CT chest with contrast is recommended.'
+    expect(impressionLine(read)).toBe('Right upper lobe nodule, 2.1 cm')
+    expect(impressionLine('Heart size normal. Lungs clear.')).toBe('Heart size normal')
+  })
+
   it('puts back the space some providers drop before a number', () => {
     const i = groundInsight({ ...modelReply, findings: ['Adjusted calcium is high at2.71 mmol/L.'] }, okafor, [bloods, xray], 'm')
     expect(i.findings[0]).toBe('Adjusted calcium is high at 2.71 mmol/L.')
@@ -175,7 +239,7 @@ function fakeDeepSeek() {
     calls.push(body)
     urls.push(url)
     auth.push(String((init?.headers as Record<string, string>).authorization))
-    const reading = /flash/.test(body.model)
+    const reading = body.thinking?.type === 'disabled' || body.reasoning?.enabled === false
     const content = reading ? JSON.stringify({ ...fixture('okafor-bloods.json'), values: fixture('okafor-bloods.json').values }) : `Here it is:\n\`\`\`json\n${JSON.stringify(modelReply)}\n\`\`\``
     return new Response(JSON.stringify({ model: body.model, choices: [{ message: { content, reasoning_content: reading ? undefined : 'thinking…' } }], usage: { prompt_tokens: 900, completion_tokens: 400 } }), { status: 200 })
   }
@@ -186,7 +250,7 @@ describe('the reports desk', () => {
   const desks: ReportDesk[] = []
   afterEach(() => void desks.splice(0))
 
-  it('reads a photo with deepseek-flash, then reasons with deepseek-v4-pro thinking', async () => {
+  it('reads a photo with deepseek-flash, then reasons on it with thinking on', async () => {
     const { calls, fetchImpl } = fakeDeepSeek()
     const seen: ReportsView[] = []
     const desk = new ReportDesk({ DEEPSEEK_API_KEY: 'test' }, fetchImpl, v => seen.push(v), null, 5)
@@ -197,9 +261,9 @@ describe('the reports desk', () => {
     expect(read.model).toBe('deepseek-flash')
     expect(read.thinking).toEqual({ type: 'disabled' })
     expect(JSON.stringify(read.messages[1].content)).toContain('data:image/png;base64,')
-    expect(reason.model).toBe('deepseek-v4-pro')
+    expect(reason.model).toBe('deepseek-flash')
     expect(reason.thinking).toEqual({ type: 'enabled' })
-    expect(reason.reasoning_effort).toBe('high')
+    expect(reason.reasoning_effort).toBe('low')
     expect(String(reason.messages[1].content)).not.toMatch(/okafor/i)
     expect(view.files[0]).toMatchObject({ status: 'read', readBy: 'deepseek', title: 'Bloods', nameMatches: true })
     expect(view.insight?.by).toBe('deepseek')
@@ -217,7 +281,7 @@ describe('the reports desk', () => {
     expect(urls.every(u => u === 'https://openrouter.ai/api/v1/chat/completions')).toBe(true)
     expect(auth.every(a => a === 'Bearer or-test')).toBe(true)
     expect(read).toMatchObject({ model: 'deepseek/deepseek-v4.1-flash', reasoning: { enabled: false }, provider: { data_collection: 'deny' }, response_format: { type: 'json_object' } })
-    expect(reason).toMatchObject({ model: 'deepseek/deepseek-v4-pro', reasoning: { max_tokens: 6000 }, max_tokens: 12000, provider: { data_collection: 'deny' } })
+    expect(reason).toMatchObject({ model: 'deepseek/deepseek-v4.1-flash', reasoning: { effort: 'low' }, max_tokens: 10000, provider: { data_collection: 'deny' } })
     expect(read.thinking).toBeUndefined()
     expect(view.insight?.by).toBe('deepseek')
   })
