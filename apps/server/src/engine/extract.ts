@@ -190,6 +190,7 @@ export function parseFollowup(rest: string): string | undefined {
 export class Extractor {
   private lastQuestionTags: string[] = []
   private lastQuestionDrugs: Drug[] = []
+  private lastQuestionAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
     const out: Extraction = { tags: [], negated: [], drugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], question: false }
@@ -201,8 +202,11 @@ export class Extractor {
       const before = lower.slice(Math.max(0, (penicillinAllergy.index ?? 0) - 32), penicillinAllergy.index ?? 0)
       if (!/\b(?:no|not|denies|denied|without|never)\b[^.?!,;]*$/.test(before)) out.allergies.push('penicillin')
     }
+    const barePenicillinAnswer = new RegExp(`^\\s*(?:yes,\\s*)?(?:the\\s+)?${penicillinAgent}\\s*[.!?]?\\s*$`).test(lower)
+    if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer && !out.allergies.includes('penicillin')) out.allergies.push('penicillin')
     const mentionedDrugs = findDrugs(lower)
     out.drugs = speaker === 'doctor' ? mentionedDrugs : mentionedDrugs.filter(d => !notTaken(lower, d))
+    if (speaker === 'patient' && this.lastQuestionAllergy && barePenicillinAnswer) out.drugs = out.drugs.filter(d => !d.classes.includes('penicillin'))
 
     if (speaker === 'doctor') {
       this.doctor(lower, out)
@@ -279,6 +283,7 @@ export class Extractor {
     out.bullets = [...new Set(out.bullets)]
     this.lastQuestionTags = []
     this.lastQuestionDrugs = []
+    this.lastQuestionAllergy = false
     return out
   }
 
@@ -313,6 +318,7 @@ export class Extractor {
     out.question = lower.includes('?') || /^(does|do|is|are|any|have|has|did|can|could|how|when|where|what)\b/.test(lower)
     if (out.question) {
       this.lastQuestionDrugs = out.drugs
+      this.lastQuestionAllergy = /\ballerg/.test(lower)
       const q: string[] = []
       if (/\b(arm|jaw|spread|radiat)/.test(lower)) q.push('radiation_arm_jaw')
       if (/\bbreath/.test(lower)) q.push('breathless')
