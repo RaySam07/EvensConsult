@@ -144,8 +144,11 @@ function simulatorCommand() {
 }
 
 async function main() {
-  rmSync(proofDir, { recursive: true, force: true })
   mkdirSync(proofDir, { recursive: true })
+  // The proof directory is shared with bench, guided-loop and integration evidence.
+  // Replace only the artifacts owned by this simulator run instead of wiping those proofs.
+  for (const sc of scenarios) rmSync(resolve(proofDir, sc.name), { recursive: true, force: true })
+  for (const owned of ['report.md', 'contact.png', 'menon.gif']) rmSync(resolve(proofDir, owned), { force: true })
 
   run(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
     cwd: resolve(root, 'apps/server'),
