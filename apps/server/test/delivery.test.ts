@@ -74,6 +74,9 @@ describe('delivery', () => {
     for (const id of ['note', 'followup', 'orders']) expect(calls[id]).toBe(1)
     expect(s.deliveries.every(d => d.status === 'sent')).toBe(true)
     expect(s.state().sentTitle).not.toContain('failed')
+    s.gesture('tap')
+    expect(s.patient.id).toBe('patel')
+    expect(s.screen).toBe('brief')
   })
 
   it('never names retired workspace apps from brief to sent', async () => {

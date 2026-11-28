@@ -476,7 +476,8 @@ export class Session {
       case 'sent':
         if (g === 'up') this.retryFailed()
         else if (g === 'tap') {
-          this.reset()
+          const index = patients.findIndex(p => p.id === this.patient.id)
+          this.reset(patients[(index + 1) % patients.length]?.id)
           this.push()
         }
         break
