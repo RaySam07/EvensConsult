@@ -85,6 +85,11 @@ describe('extractor', () => {
     expect(new Extractor().run('My head is killing me.', 'patient').tags).toContain('headache')
     expect(new Extractor().run('I have a high temp.', 'patient').tags).toContain('fever')
     expect(new Extractor().run('I nearly passed out.', 'patient').bullets).toEqual(['Nearly fainted'])
+    expect(new Extractor().run('My throat hurts.', 'patient').tags).toContain('sore_throat')
+    expect(new Extractor().run('I am vomiting.', 'patient').tags).toContain('vomiting')
+    expect(new Extractor().run('I have diarrhoea.', 'patient').tags).toContain('diarrhoea')
+    expect(new Extractor().run('I have lost weight.', 'patient').tags).toContain('weight_loss')
+    expect(new Extractor().run('I am coughing up blood.', 'patient').bullets).toEqual(['Coughed blood'])
     expect(new Extractor().run('I had chest pain yesterday.', 'patient').bullets).toEqual(['Chest pain · yesterday'])
     expect(new Extractor().run('I had a headache two days ago.', 'patient').bullets).toEqual(['Headache · 2 days ago'])
     for (const text of ['I deny chest pain.', 'Denies chest pain.', 'I am free of chest pain.']) {

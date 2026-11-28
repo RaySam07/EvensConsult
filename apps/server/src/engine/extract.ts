@@ -31,7 +31,7 @@ export interface Extraction {
 export const SYMPTOM_TAGS = new Set([
   'chest_pain', 'breathless', 'headache', 'fever', 'cough', 'dizziness', 'faint', 'palpitations',
   'nausea', 'sweating', 'leg_swelling', 'calf_pain', 'black_stool', 'blood_stool', 'vomiting_blood',
-  'neck_stiffness', 'self_harm', 'abdominal_pain', 'rash',
+  'neck_stiffness', 'self_harm', 'abdominal_pain', 'rash', 'sore_throat', 'vomiting', 'diarrhoea', 'weight_loss', 'coughing_blood',
 ])
 
 const TAGS: { tag: string; re: RegExp }[] = [
@@ -59,6 +59,11 @@ const TAGS: { tag: string; re: RegExp }[] = [
   { tag: 'self_harm', re: /\bkill myself\b|\bend (it all|my life)\b|\bsuicid\w*|\bhurt myself\b|\bself[- ]harm\b/ },
   { tag: 'abdominal_pain', re: /\b(stomach|tummy|abdomen|abdominal)\b[^.]*\b(pain|ache|hurts)\b/ },
   { tag: 'rash', re: /\brash\b/ },
+  { tag: 'sore_throat', re: /\bsore throat\b|\bthroat\b[^.]*\b(?:sore|hurts|pain)\b/ },
+  { tag: 'vomiting', re: /\bvomit(?:ing|ed|s)?\b|\b(?:throwing|threw)\s+up\b/ },
+  { tag: 'diarrhoea', re: /\bdiarrh(?:oe|ea)a\b|\bloose stools?\b/ },
+  { tag: 'weight_loss', re: /\bweight loss\b|\b(?:lost|losing|loss of)\s+(?:\d+\s*(?:kg|kilos?)\s+(?:of\s+)?)?weight\b/ },
+  { tag: 'coughing_blood', re: /\bcough\w*\s+up\s+blood\b|\bcoughing blood\b|\bblood\s+in\s+(?:sputum|phlegm)\b/ },
 ]
 
 const LABEL: Record<string, string> = {
@@ -66,6 +71,7 @@ const LABEL: Record<string, string> = {
   faint: 'Fainted', palpitations: 'Palpitations', nausea: 'Feels sick', sweating: 'Sweating', leg_swelling: 'Swollen leg',
   calf_pain: 'Calf pain', black_stool: 'Black stools', blood_stool: 'Blood in stool', vomiting_blood: 'Vomited blood',
   neck_stiffness: 'Stiff neck', self_harm: 'Mentions self-harm', abdominal_pain: 'Stomach pain', rash: 'Rash',
+  sore_throat: 'Sore throat', vomiting: 'Vomiting', diarrhoea: 'Diarrhoea', weight_loss: 'Weight loss', coughing_blood: 'Coughed blood',
 }
 
 /** Which symptom a lens line is about, so codes carry the right words. */
@@ -565,6 +571,8 @@ export class Extractor {
     for (const t of tags) {
       if (t === 'headache' && tags.includes('sudden_severe')) continue
       if (t === 'faint' && b.includes('Nearly fainted')) continue
+      if (t === 'vomiting' && tags.includes('vomiting_blood')) continue
+      if (t === 'cough' && tags.includes('coughing_blood')) continue
       const label = LABEL[t]
       if (!label) continue
       const d = duration(clause) ?? timeContext(clause)
