@@ -296,7 +296,7 @@ export class Session {
       if (speaker === 'doctor' && !doctorUse) continue
       confirmedDrugs.add(d.id)
       if (!this.facts.spokenDrugs.has(d.id) || this.provisional.has(d.id)) {
-        this.facts.spokenDrugs.set(d.id, { drug: d, quote: text, at: this.provisional.has(d.id) ? this.facts.spokenDrugs.get(d.id)!.at : at })
+        this.facts.spokenDrugs.set(d.id, { drug: d, quote: text, speaker, at: this.provisional.has(d.id) ? this.facts.spokenDrugs.get(d.id)!.at : at })
         this.provisional.delete(d.id)
       }
     }
@@ -339,7 +339,11 @@ export class Session {
     }
     if (speaker === 'doctor') {
       this.facts.doctor.push({ quote: text, at })
-      this.plans.push(...x.plans.filter(p => !this.plans.includes(p)))
+      for (const d of x.cancelledDrugs) {
+        this.removePlansFor(d.label.toLowerCase())
+        if (this.facts.spokenDrugs.get(d.id)?.speaker === 'doctor') this.facts.spokenDrugs.delete(d.id)
+      }
+      this.addPlans(x.plans)
       this.orders.push(...x.orders.filter(o => !this.orders.includes(o)))
       for (const o of x.obs.filter(o => !this.obs.includes(o))) {
         this.obs.push(o)
@@ -379,6 +383,27 @@ export class Session {
         bl.text = `${bl.text.split(' · ')[0]} · ${x.revise.duration}`
         for (const [k, v] of this.symptomText) if (v === old) this.symptomText.set(k, bl.text)
       }
+    }
+  }
+
+  private planParts(plan: string) {
+    if (/\s+if needed$/i.test(plan)) return { action: 'prn', key: plan.replace(/\s+if needed$/i, '').toLowerCase() }
+    const [action = '', ...rest] = plan.split(' ')
+    return { action: action.toLowerCase(), key: rest.join(' ').toLowerCase() }
+  }
+
+  private removePlansFor(key: string) {
+    this.plans = this.plans.filter(p => this.planParts(p).key !== key)
+  }
+
+  private addPlans(plans: string[]) {
+    for (const plan of plans) {
+      const next = this.planParts(plan)
+      this.plans = this.plans.filter(existing => {
+        const current = this.planParts(existing)
+        return current.key !== next.key || current.action === next.action
+      })
+      if (!this.plans.includes(plan)) this.plans.push(plan)
     }
   }
 

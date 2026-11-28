@@ -18,6 +18,7 @@ export interface Extraction {
   followup?: string
   prescribing: boolean
   prescribedDrugs: Drug[]
+  cancelledDrugs: Drug[]
   allergies: string[]
   negatedAllergies: string[]
   question: boolean
@@ -123,6 +124,25 @@ function prescribedMention(lower: string, d: Drug): boolean {
       if (negatedPrescriptionPrefix(clause.slice(0, verb.index ?? 0))) continue
       const between = clause.slice((verb.index ?? 0) + verb[0].length)
       if (/\b(?:not|don't|do not|never|avoid|rather than|instead of|or)\b/.test(between)) continue
+      return true
+    }
+  }
+  return false
+}
+
+/** A negated prescribing phrase cancels an earlier start plan rather than creating exposure. */
+function negatedPrescribedMention(lower: string, d: Drug): boolean {
+  for (const name of d.names) {
+    const re = new RegExp(`\\b${name.replace(/[-]/g, '[- ]?')}\\b`, 'g')
+    for (const match of lower.matchAll(re)) {
+      const before = lower.slice(Math.max(0, (match.index ?? 0) - 90), match.index ?? 0)
+      const clause = before.split(/[.?!,;]/).pop() ?? before
+      const verbs = [...clause.matchAll(/\b(?:prescrib\w*|give you|start you on|put you on)\b/g)]
+      const verb = verbs.at(-1)
+      if (!verb) continue
+      if (!negatedPrescriptionPrefix(clause.slice(0, verb.index ?? 0))) continue
+      const between = clause.slice((verb.index ?? 0) + verb[0].length)
+      if (/\b(?:not|rather than|instead of|or)\b/.test(between)) continue
       return true
     }
   }
@@ -265,7 +285,7 @@ export class Extractor {
   private lastQuestionPenicillinAllergy = false
 
   run(text: string, speaker: Speaker): Extraction {
-    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], allergies: [], negatedAllergies: [], question: false }
+    const out: Extraction = { tags: [], negated: [], drugs: [], negatedDrugs: [], noncurrentDrugs: [], bullets: [], plans: [], orders: [], obs: [], prescribing: false, prescribedDrugs: [], cancelledDrugs: [], allergies: [], negatedAllergies: [], question: false }
     const lower = text.toLowerCase()
     // Only allergens with a deterministic safety rule are extracted; unsupported free-text allergies stay transcript-only.
     const penicillinAgent = '(?:penicillins?|amoxicillin|amoxycillin|amoxil|augmentin|co[- ]amoxiclav|flucloxacillin)'
@@ -453,5 +473,6 @@ export class Extractor {
     if (back) out.followup = parseFollowup(back[1])
     out.prescribing = [...lower.matchAll(/\b(?:prescrib\w*|i'll give you|start you on|put you on)\b/g)].some(m => !negatedPrescriptionPrefix(lower.slice(0, m.index ?? 0)))
     out.prescribedDrugs = out.prescribing ? out.drugs.filter(d => prescribedMention(lower, d)) : []
+    out.cancelledDrugs = out.drugs.filter(d => negatedPrescribedMention(lower, d))
   }
 }
