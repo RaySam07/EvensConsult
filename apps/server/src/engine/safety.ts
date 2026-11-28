@@ -190,8 +190,22 @@ export function candidates(f: VisitFacts): Candidate[] {
   return out
 }
 
+function affirmativeResolution(quoteText: string, keyword: string): boolean {
+  const lower = quoteText.toLowerCase()
+  let at = lower.indexOf(keyword)
+  while (at >= 0) {
+    const before = lower.slice(0, at)
+    const clause = before.split(/[.!?;]|\bbut\b/).pop() ?? before
+    const questionLead = /^\s*(?:should|shall|do|does|did|can|could|would|have|has|is|are)\b/.test(clause)
+    const negated = /\b(?:won't|will not|don't|do not|didn't|did not|not|never|no need|without)\b/.test(clause)
+    if (!questionLead && !negated) return true
+    at = lower.indexOf(keyword, at + keyword.length)
+  }
+  return false
+}
+
 export function isResolved(c: Candidate, doctor: Mention[]): boolean {
-  return doctor.some(d => d.at >= c.createdAt && c.resolve.some(k => d.quote.toLowerCase().includes(k)))
+  return doctor.some(d => d.at >= c.createdAt && c.resolve.some(k => affirmativeResolution(d.quote, k)))
 }
 
 /** Keep what's on screen unless something more important arrives. */

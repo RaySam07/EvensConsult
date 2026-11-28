@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Extractor } from '../src/engine/extract'
-import { candidates } from '../src/engine/safety'
+import { candidates, isResolved } from '../src/engine/safety'
 import { drugById } from '../src/engine/rules-data'
 import { loadVisit } from '../src/engine/rules'
 import { Session } from '../src/session'
@@ -295,6 +295,10 @@ describe('recalibration', () => {
       doctor: [],
     })
     expect(exactNames.find(c => c.id === 'opioid-benzo:oxycodone:alprazolam')?.text).toBe('Oxycodone + alprazolam · opioid + benzo')
+    const resolutionBase = { id: 'x', verb: 'Check' as const, text: 'ECG', basis: {}, priority: 1, createdAt: 2, resolve: ['ecg', 'stop'] }
+    expect(isResolved(resolutionBase, [{ quote: "I won't stop ibuprofen.", at: 3 }])).toBe(false)
+    expect(isResolved(resolutionBase, [{ quote: 'Should we order an ECG?', at: 3 }])).toBe(false)
+    expect(isResolved(resolutionBase, [{ quote: "I'll order an ECG today.", at: 3 }])).toBe(true)
     expect(new Extractor().run('I take erythromycin.', 'patient').drugs[0]?.id).toBe('erythromycin')
     expect(new Extractor().run('I use a triptan.', 'patient').drugs[0]?.id).toBe('triptan')
   })
