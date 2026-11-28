@@ -112,6 +112,11 @@ const planCases: { text: string; plans: string[] }[] = [
   { text: "Don't stop your warfarin; keep taking it.", plans: ['Continue warfarin'] },
   { text: 'Do not start aspirin while this settles.', plans: ['Avoid aspirin'] },
   { text: "Don't take ibuprofen; paracetamol is safer.", plans: ['Stop ibuprofen'] },
+  { text: "I'll prescribe amoxicillin.", plans: ['Start amoxicillin'] },
+  { text: 'Start paracetamol, not ibuprofen.', plans: ['Start paracetamol'] },
+  { text: 'Take paracetamol instead of ibuprofen.', plans: ['Start paracetamol'] },
+  { text: "I won't prescribe amoxicillin.", plans: [] },
+  { text: 'I prescribed it yesterday. Amoxicillin is irrelevant today.', plans: [] },
 ]
 
 function adversarialLanguage() {

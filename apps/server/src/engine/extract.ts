@@ -116,12 +116,32 @@ function prescribedMention(lower: string, d: Drug): boolean {
     for (const match of lower.matchAll(re)) {
       const at = match.index ?? 0
       const before = lower.slice(Math.max(0, at - 90), at)
-      const verbs = [...before.matchAll(/\b(?:prescrib\w*|give you|start you on|put you on)\b/g)]
+      const clause = before.split(/[.?!,;]/).pop() ?? before
+      const verbs = [...clause.matchAll(/\b(?:prescrib\w*|give you|start you on|put you on)\b/g)]
       const verb = verbs.at(-1)
       if (!verb) continue
-      if (negatedPrescriptionPrefix(before.slice(0, verb.index ?? 0))) continue
-      const between = before.slice((verb.index ?? 0) + verb[0].length)
+      if (negatedPrescriptionPrefix(clause.slice(0, verb.index ?? 0))) continue
+      const between = clause.slice((verb.index ?? 0) + verb[0].length)
       if (/\b(?:not|don't|do not|never|avoid|rather than|instead of|or)\b/.test(between)) continue
+      return true
+    }
+  }
+  return false
+}
+
+/** Whether an instruction verb in the same clause genuinely governs this medicine mention. */
+function instructionApplies(lower: string, d: Drug, verbRe: RegExp): boolean {
+  for (const name of d.names) {
+    const re = new RegExp(`\\b${name.replace(/[-]/g, '[- ]?')}\\b`, 'g')
+    for (const match of lower.matchAll(re)) {
+      const before = lower.slice(0, match.index ?? 0)
+      const clause = before.split(/[.?!,;]/).pop() ?? before
+      const verbs = [...clause.matchAll(verbRe)]
+      const verb = verbs.at(-1)
+      if (!verb) continue
+      if (negatedPrescriptionPrefix(clause.slice(0, verb.index ?? 0))) continue
+      const between = clause.slice((verb.index ?? 0) + verb[0].length)
+      if (/\b(?:not|rather than|instead of|or)\b/.test(between)) continue
       return true
     }
   }
@@ -420,10 +440,12 @@ export class Extractor {
       const negativeUse = new RegExp(`\\b(?:don't|do not)\\s+(?:take|use)\\b[^.;!?]*\\b${name}\\b`).test(lower)
       const avoided = new RegExp(`\\b(?:avoid|never)\\b[^.;!?]*\\b${name}\\b`).test(lower) || new RegExp(`\\b(?:don't|do not)\\s+(?:start|try)\\b[^.;!?]*\\b${name}\\b`).test(lower)
       const continued = new RegExp(`\\b(?:don't|do not|never)\\s+stop\\b[^.;!?]*\\b${name}\\b`).test(lower) || new RegExp(`\\b(?:continue|keep taking|keep on|stay on)\\b[^.;!?]*\\b${name}\\b`).test(lower)
+      const stopInstruction = instructionApplies(lower, d, /\bstop\b/g)
+      const startInstruction = instructionApplies(lower, d, /\b(?:take|use|start|try)\b/g)
       if (continued) out.plans.push(`Continue ${d.label.toLowerCase()}`)
-      else if (new RegExp(`\\bstop\\b[^.;!?]*\\b${name}\\b`).test(lower) || negativeUse) out.plans.push(`Stop ${d.label.toLowerCase()}`)
+      else if (stopInstruction || negativeUse) out.plans.push(`Stop ${d.label.toLowerCase()}`)
       else if (avoided) out.plans.push(`Avoid ${d.label.toLowerCase()}`)
-      else if (new RegExp(`\\b(take|use|start|try)\\b[^.;!?]*\\b${name}\\b`).test(lower)) {
+      else if (prescribedMention(lower, d) || startInstruction) {
         out.plans.push(/\bif (you need|needed|required)\b/.test(lower) ? `${d.label} if needed` : `Start ${d.label.toLowerCase()}`)
       }
     }
