@@ -55,6 +55,8 @@ describe('extractor', () => {
     expect(doNotStart.plans).toEqual(['Avoid aspirin'])
     const b = e.run("Your blood pressure is 138 over 86. I'd like an ECG today.", 'doctor')
     expect(b.obs).toEqual(['BP 138/86'])
+    expect(e.run('Your blood pressure was 152 over 94 last week. Today it is 138 over 86.', 'doctor').obs).toEqual(['BP 138/86'])
+    expect(e.run('Today your blood pressure is 138 over 86. Last week it was 152 over 94.', 'doctor').obs).toEqual(['BP 138/86'])
     expect(b.orders).toEqual(['ECG'])
     expect(e.run('I do not think we need an ECG.', 'doctor').orders).toEqual([])
     expect(e.run('Should we order an ECG?', 'doctor').orders).toEqual([])
