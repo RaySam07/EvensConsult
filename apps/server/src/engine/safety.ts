@@ -19,6 +19,7 @@ export interface VisitFacts {
   now: number
   record: { drugs: Drug[]; texts: Map<string, string>; allergies: string[]; labs: VisitLab[] }
   spokenDrugs: Map<string, Mention & { drug: Drug }>
+  spokenAllergies: Map<string, Mention>
   tags: Map<string, Mention>
   prescribingAt?: number
   doctor: Mention[]
@@ -129,14 +130,16 @@ export function candidates(f: VisitFacts): Candidate[] {
   }
 
   for (const a of allergyRules) {
-    if (!f.record.allergies.includes(a.allergy)) continue
+    const fromRecord = f.record.allergies.includes(a.allergy)
+    const spokenAllergy = f.spokenAllergies.get(a.allergy)
+    if (!fromRecord && !spokenAllergy) continue
     const said = spoken(f, a.class)
     if (!said) continue
     out.push({
       id: `${a.id}:${said.drug.id}`,
       verb: 'Note',
       text: `${a.allergy[0].toUpperCase()}${a.allergy.slice(1)} allergy · ${said.drug.label.toLowerCase()} ${a.say}`,
-      basis: { heard: quote(said.quote), at: clock(said.at), record: `Allergy: ${a.allergy}`, risk: a.risk, source: a.source },
+      basis: { heard: quote(said.quote), at: clock(said.at), record: fromRecord ? `Allergy: ${a.allergy}` : `Allergy said ${clock(spokenAllergy!.at)}`, risk: a.risk, source: fromRecord ? a.source : 'Patient statement this visit' },
       priority: PRIORITY.Note,
       createdAt: said.at,
       resolve: a.resolve,
