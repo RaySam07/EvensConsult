@@ -30,6 +30,7 @@
     "submission:check": "node tools/check-submission.mjs",
     "integration:sandbox": "node tools/integration-sandbox.mjs && node tools/smtp-fallback-sandbox.mjs",
     "integration:sandbox:smtp": "node tools/smtp-fallback-sandbox.mjs",
-    "preflight": "node tools/preflight.mjs"
+    "preflight": "node tools/preflight.mjs",
+    "handoff:bundle": "node tools/export-git-bundle.mjs"
   }
 }
