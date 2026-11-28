@@ -196,7 +196,7 @@ function affirmativeResolution(quoteText: string, keyword: string): boolean {
   while (at >= 0) {
     const before = lower.slice(0, at)
     const clause = before.split(/[.!?;]|\bbut\b/).pop() ?? before
-    const questionLead = /^\s*(?:should|shall|do|does|did|can|could|would|have|has|is|are)\b/.test(clause)
+    const questionLead = /^\s*(?:should|shall|can|could|would|did|does|have|has|is|are)\b|^\s*do\s+(?:we|you|they|i)\b/.test(clause)
     const negated = /\b(?:won't|will not|don't|do not|didn't|did not|not|never|no need|without)\b/.test(clause)
     if (!questionLead && !negated) return true
     at = lower.indexOf(keyword, at + keyword.length)

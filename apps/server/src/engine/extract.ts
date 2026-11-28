@@ -163,7 +163,7 @@ function orderedTest(lower: string, re: RegExp): boolean {
   if (!match) return false
   const before = lower.slice(0, match.index ?? 0)
   const clause = before.split(/[.!?;]/).pop() ?? before
-  if (/^\s*(?:should|shall|can|could|would|do|did|does|have|has|is|are)\b/.test(clause)) return false
+  if (/^\s*(?:should|shall|can|could|would|did|does|have|has|is|are)\b|^\s*do\s+(?:we|you|they|i)\b/.test(clause)) return false
   if (/\b(?:don't|do not|not|no need|never|avoid|without)\b/.test(clause)) return false
   return /\b(?:order|arrange|book|send for|do|perform|get|run|add|need|want|like)\b/.test(clause)
 }
