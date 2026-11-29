@@ -12,12 +12,36 @@ interface Written {
 }
 
 function extractJson(text: string): Written | undefined {
-  try {
-    const match = text.match(/\{[\s\S]*\}/)
-    return match ? JSON.parse(match[0]) as Written : undefined
-  } catch {
-    return
+  // the reply may echo a brace before the object ("keys soap {s,o}"): try each opening brace up to the last closing one
+  const end = text.lastIndexOf('}')
+  for (let i = text.indexOf('{'); i >= 0 && i < end; i = text.indexOf('{', i + 1)) {
+    const candidate = text.slice(i, end + 1)
+    for (const attempt of [candidate, escapeBreaksInStrings(candidate)]) {
+      try {
+        const parsed = JSON.parse(attempt) as Written
+        if (parsed && typeof parsed === 'object' && parsed.soap) return parsed
+      } catch {
+        // a long translated letter sometimes carries raw line breaks inside its string: the escaped attempt follows
+      }
+    }
   }
+  return
+}
+
+function escapeBreaksInStrings(json: string) {
+  let out = ''
+  let inString = false
+  let escaped = false
+  for (const ch of json) {
+    if (inString && !escaped && (ch === '\n' || ch === '\r' || ch === '\t')) {
+      out += ch === '\n' ? '\\n' : ch === '\t' ? '\\t' : ''
+      continue
+    }
+    if (ch === '"' && !escaped) inString = !inString
+    escaped = inString && !escaped && ch === '\\'
+    out += ch
+  }
+  return out
 }
 
 const KNOWN_MEDICINES = [...new Set(drugs.flatMap(d => [d.label, ...d.names]).map(x => x.toLowerCase()))]
@@ -183,13 +207,16 @@ export async function rewriteOutputs(outputs: VisitOutputs, env: Env, fetchImpl:
   ].join('\n\n')
   try {
     const base = (env.ANTHROPIC_API_BASE_URL ?? 'https://api.anthropic.com').replace(/\/$/, '')
-    const { data } = await fetchJson<{ content?: { text?: string }[] }>(fetchImpl, `${base}/v1/messages`, {
+    const { data } = await fetchJson<{ content?: { text?: string }[]; stop_reason?: string; type?: string; error?: { message?: string } }>(fetchImpl, `${base}/v1/messages`, {
       method: 'POST',
       headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 4000, temperature: 0, messages: [{ role: 'user', content: prompt }] }),
+      body: JSON.stringify({ model, max_tokens: 6000, temperature: 0, messages: [{ role: 'user', content: prompt }] }),
     })
-    const written = extractJson(data.content?.map(x => x.text ?? '').join('\n') ?? '')
-    if (!written?.soap) throw new Error('Claude returned no valid JSON')
+    const reply = data.content?.map(x => x.text ?? '').join('\n') ?? ''
+    const written = extractJson(reply)
+    if (!written?.soap && (env.LATENCY || env.DEBUG_INPUT)) console.log(`[writer] reply began: ${reply.slice(0, 240).replace(/\s+/g, ' ')}`)
+    // say why, so a failed letter is never a mystery: an API error, a reply cut short, or a reply that is not JSON
+    if (!written?.soap) throw new Error(`Claude returned no valid JSON (${data.error?.message ?? data.stop_reason ?? data.type ?? 'no reply'}, ${reply.length} chars)`)
     // Assessment is the doctor's clinical judgment, never model-generated wording.
     const soap = { ...outputs.note.soap, s: written.soap.s ?? outputs.note.soap.s, o: written.soap.o ?? outputs.note.soap.o }
     const joined = Object.values(soap).join('\n') + '\n' + (written.letterBody ?? '')

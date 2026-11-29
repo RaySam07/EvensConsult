@@ -1519,7 +1519,8 @@ ${base.letter.body}` }
 
   private closeItems(): CloseItem[] {
     const items: CloseItem[] = [
-      { id: 'note', label: 'Visit note', app: 'Notion + Gmail' },
+      // name only where the note really goes: Notion alone until mail is set up
+      { id: 'note', label: 'Visit note', app: this.services.env.NOTION_TOKEN && !(this.services.env.SMTP_PASS || this.services.env.GOOGLE_CLIENT_ID) ? 'Notion' : 'Notion + Gmail' },
       ...(this.followup ? [{ id: 'followup' as const, label: `Follow-up ${this.followup.replace(' morning', ' am').replace(' afternoon', ' pm')}`, app: 'Calendar' }] : []),
       { id: 'letter', label: `Letter in ${this.letterLanguage()}`, app: 'Gmail' },
       ...(this.orders.length ? [{ id: 'orders' as const, label: `${this.orders.join(', ')} order`, app: 'Gmail · nurse' }] : []),
@@ -1812,7 +1813,7 @@ ${base.letter.body}` }
     const r = this.reports
     if (!r?.files.length) return []
     if (r.files.some(f => f.nameMatches === false)) return [['Report', 'Name differs · check it', 'Report']]
-    if (r.insight) return [['Report', r.insight.headline, r.insight.by === 'deepseek' ? 'DeepSeek' : 'Report']]
+    if (r.insight) return [['Report', r.insight.headline, r.insight.by === 'deepseek' ? (r.insight.model?.startsWith('claude') ? 'Claude' : 'DeepSeek') : 'Report']]
     if (r.files.some(f => f.status === 'reading')) return [['Report', 'Reading…', 'Report']]
     return []
   }

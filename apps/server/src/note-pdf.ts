@@ -120,7 +120,12 @@ export async function renderPdf(html: string, env: Env): Promise<Buffer> {
     })
     return readFileSync(out)
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    // Windows can hold the headless profile a moment after exit: a cleanup that fails never loses the PDF
+    try {
+      rmSync(dir, { recursive: true, force: true })
+    } catch {
+      setTimeout(() => { try { rmSync(dir, { recursive: true, force: true }) } catch { /* the OS temp cleaner takes it */ } }, 5000).unref()
+    }
   }
 }
 
