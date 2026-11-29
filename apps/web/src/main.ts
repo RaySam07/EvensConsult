@@ -147,6 +147,8 @@ let reportNote = ''
 type RosterPatient = { id: string; name: string; reason: string; age?: number; slot?: string; medicines?: string[]; allergies?: string[]; walkIn?: boolean }
 let roster: RosterPatient[] = []
 type Health = { integrations?: Record<string, string> }
+/** Who reads and reasons: Claude when the server runs on Claude, else DeepSeek. */
+const AI = () => (health?.integrations?.ai ?? (reports?.insight?.model?.startsWith('claude') ? 'Claude' : 'DeepSeek'))
 let health: Health | undefined
 let pickerKey = ''
 let lastDoctorMs: number | undefined
@@ -164,7 +166,19 @@ function send(m: ClientMsg) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m))
 }
 
+// While the doctor's voice plays, the microphone is held back: its own voice is never heard as the patient.
+let doctorTalking = false
+function playDoctor(b64: string, mime = 'audio/wav') {
+  const a = new Audio(`data:${mime};base64,${b64}`)
+  doctorTalking = true
+  const done = () => setTimeout(() => (doctorTalking = false), 250)
+  a.onended = done
+  a.onerror = done
+  void a.play().catch(done)
+}
+
 const mic = new Mic(pcm => {
+  if (doctorTalking) return
   if (ws?.readyState === WebSocket.OPEN && (state.screen === 'listen' || state.screen === 'basis' || state.screen === 'close')) ws.send(pcm)
 })
 
@@ -254,6 +268,7 @@ function connect() {
       case 'say':
         lastDoctorMs = m.ms
         doctorAsk = m.text
+        if (m.audio) playDoctor(m.audio, m.audioMime)
         break
       case 'insights':
         leads = m.items
@@ -362,7 +377,7 @@ function controls(): Btn[] {
 /** Test mode: you speak as the patient; a doctor's questions appear as text; Consult listens to both. */
 function doctorSwitch(): Btn {
   return {
-    label: live.doctorBot ? 'Doctor questions on' : 'Doctor asks by text',
+    label: live.doctorBot ? (live.voice === 'elevenlabs' ? 'Doctor is talking to you' : 'Doctor questions on') : live.voice === 'elevenlabs' ? 'Talk to the doctor' : 'Doctor asks by text',
     primary: false,
     act: () => send({ type: 'doctorbot', on: !live.doctorBot }),
   }
@@ -503,7 +518,7 @@ function renderUnderstood() {
             .join('')
         : `<div class="empty">Side effects, allergies, interactions, readings and what to rule out appear here as the visit goes. The lens shows one at a time.</div>`
     }</div>
-    <div class="sec"><h3>Heard · DeepSeek</h3>${
+    <div class="sec"><h3>Heard · ${AI()}</h3>${
       heard.length
         ? heard.map(h => `<div class="row"><div>${esc(h.text)}</div><span class="code">${mmss(h.at)}</span></div>`).join('')
         : `<div class="empty">Every symptom the patient describes, with its timing and triggers, lands here as it is said.</div>`
@@ -667,7 +682,7 @@ function render() {
 const LIKELY: Record<string, string> = { likely: 'Likely', possible: 'Possible', 'rule out': 'Rule out' }
 const STATUS: Record<ReportFile['status'], string> = { reading: 'Reading…', read: 'Read', 'scan-only': 'Scan image only', failed: 'Could not read' }
 const FROM: Record<ReportFile['from'], string> = { telegram: 'Telegram', studio: 'Uploaded', demo: 'Demo' }
-const READER: Record<string, string> = { deepseek: 'read by DeepSeek', text: 'read from the text', fixture: 'demo data, not read by AI' }
+const READER: Record<string, string> = { deepseek: 'read by AI', text: 'read from the text', fixture: 'demo data, not read by AI' }
 const unit = (u = '') => u.replace(/x10\^?(\d+)/i, (_, n: string) => `×10${[...n].map(d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]).join('')}`).replace(/umol/, 'µmol').replace(/m2$/, 'm²')
 const day = (iso?: string) => (iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '')
 
@@ -679,7 +694,7 @@ function fileThumb(f: ReportFile) {
 
 function fileDetail(f: ReportFile | undefined) {
   if (!f) return `<div class="empty">Nothing yet. Reports appear here the moment they arrive.</div>`
-  const head = `<div class="rv-head"><b>${esc(f.title)}</b><span class="k">${esc([day(f.date), f.readBy ? READER[f.readBy] : STATUS[f.status]].filter(Boolean).join(' · '))}</span></div>`
+  const head = `<div class="rv-head"><b>${esc(f.title)}</b><span class="k">${esc([day(f.date), f.readBy ? (f.readBy === 'deepseek' ? `read by ${AI()}` : READER[f.readBy]) : STATUS[f.status]].filter(Boolean).join(' · '))}</span></div>`
   const warn = f.nameMatches === false ? `<p class="rwarn">The name on this report, ${esc(f.nameOnReport ?? '')}, is not the booked patient. It is left out of the reading.</p>` : ''
   if (f.status === 'reading') return `${head}<div class="thinking"><i></i>Reading the page…</div>`
   if (f.status === 'failed') return `${head}<p class="rwarn">${esc(f.error ?? 'Could not read this file.')}</p>`
@@ -788,7 +803,7 @@ function renderFlow() {
   const closing = state.screen === 'close' || state.screen === 'sent'
   const steps = [
     { app: 'Telegram', what: 'Patient sends reports', live: on(i.telegram), note: on(i.telegram) ? 'Bot listening' : 'Not linked · studio upload', now: state.screen === 'brief' },
-    { app: 'DeepSeek · OpenRouter', what: 'Reads and reasons', live: on(i.deepseek), note: reports?.thinking ? 'Reasoning now…' : on(i.deepseek) ? 'Connected' : 'Rules only', now: state.screen === 'brief' || !!reports?.thinking },
+    { app: AI() === 'Claude' ? 'Claude · Anthropic' : 'DeepSeek · OpenRouter', what: 'Reads and reasons', live: on(i.deepseek), note: reports?.thinking ? 'Reasoning now…' : on(i.deepseek) ? 'Connected' : 'Rules only', now: state.screen === 'brief' || !!reports?.thinking },
     { app: 'Even G2', what: 'Brief · cues · one tap', live: true, note: SCREENS[state.screen] ?? '', now: listening },
     { app: 'Claude', what: 'Words the note', live: on(i.claude), note: on(i.claude) ? 'Connected' : 'Template wording', now: closing },
     { app: 'Notion', what: 'Case file', live: on(i.notion), note: on(i.notion) ? 'Connected' : 'Preview', now: closing },
@@ -862,8 +877,8 @@ let lastReasoning = ''
 function renderReasoning() {
   const r = reports
   const i = r?.insight
-  const who = !i ? (r?.ai === 'deepseek' ? 'DeepSeek' : 'Rules only') : i.by === 'deepseek' ? `DeepSeek · ${(i.model ?? '').replace(/^deepseek\//, '')}` : 'Rules only'
-  const thinking = r?.thinking ? `<div class="thinking"><i></i>DeepSeek is reasoning over ${r.files.length === 1 ? 'the report' : `${r.files.length} reports`}…</div>` : ''
+  const who = !i ? (r?.ai === 'deepseek' ? AI() : 'Rules only') : i.by === 'deepseek' ? `${AI()} · ${(i.model ?? '').replace(/^deepseek\//, '')}` : 'Rules only'
+  const thinking = r?.thinking ? `<div class="thinking"><i></i>${AI()} is reasoning over ${r.files.length === 1 ? 'the report' : `${r.files.length} reports`}…</div>` : ''
   const liveLinks = r?.case?.live ?? []
   const liveHtml = liveLinks.length ? `<div class="sec"><h3>Live · tied to what was just said</h3>${[...liveLinks].reverse().map(liveRow).join('')}</div>` : ''
   let body: string
@@ -877,7 +892,7 @@ function renderReasoning() {
       <div class="ri-lens"><span class="k">On the brief</span><b>${esc(i.headline)}</b></div>
       ${liveHtml}
       ${thinking}
-      ${r.error ? `<p class="rwarn">DeepSeek: ${esc(r.error)}. Showing the plain reading.</p>` : ''}
+      ${r.error ? `<p class="rwarn">${AI()}: ${esc(r.error)}. Showing the plain reading.</p>` : ''}
       ${lines.length ? `<div class="sec"><h3>Possibilities · each tied to its evidence</h3>${lines.map(caseLine).join('')}</div>` : ''}
       ${!lines.length && i.findings.length ? `<div class="sec"><h3>Out of range</h3>${i.findings.map(f => `<div class="row"><div>${esc(f)}</div></div>`).join('')}</div>` : ''}
       ${cues.length ? `<div class="sec"><h3>Listening for · ${heard} of ${cues.length} heard</h3>${cues.map(cueRow).join('')}</div>` : ''}

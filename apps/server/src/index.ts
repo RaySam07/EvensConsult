@@ -11,7 +11,8 @@ import { exchangeGoogleCode, googleAuthUrl, googleOAuthConfigured, oauthRedirect
 import { integrationReads, refreshIntegrationReads } from './integrations/runtime'
 import { onReports, readAuditEntries, reportDesk, verifyAudit } from './node-services'
 import { MAX_REPORT_BYTES, REPORT_TYPES } from './reports-desk'
-import { deepseekReady } from './integrations/deepseek'
+import { aiName, deepseekReady } from './integrations/deepseek'
+import { elevenReady, elevenSay } from './elevenlabs'
 import { startTelegramIntake, telegramIntakeReady } from './integrations/telegram-intake'
 import { LivePartner } from './live-partner'
 import { Tts, ttsPython } from './tts'
@@ -83,9 +84,13 @@ let doctorTab: WebSocket | undefined
 const voicePython = process.env.TTS === 'on' ? ttsPython(process.env) : undefined
 const tts = voicePython ? new Tts(voicePython) : undefined
 const partner = new LivePartner(process.env, fetch, session, async (text, ms) => {
-  const spoken = await tts?.say(text)
-  if (spoken && (process.env.LATENCY || process.env.DEBUG_INPUT)) console.log(`[voice] ${spoken.ms} ms for ${spoken.seconds} s of speech`)
-  if (doctorTab?.readyState === doctorTab?.OPEN) doctorTab?.send(JSON.stringify({ type: 'say', text, ms, audio: spoken?.wav, voiceMs: spoken?.ms } satisfies ServerMsg))
+  // ElevenLabs when its key is set (the demo doctor); otherwise Kokoro with TTS=on; otherwise the doctor asks by text
+  const eleven = await elevenSay(process.env, text)
+  const spoken = eleven ? undefined : await tts?.say(text)
+  const voiceMs = eleven?.ms ?? spoken?.ms
+  if (voiceMs !== undefined && (process.env.LATENCY || process.env.DEBUG_INPUT)) console.log(`[voice] ${eleven ? 'ElevenLabs' : 'Kokoro'} ${voiceMs} ms`)
+  if (doctorTab?.readyState === doctorTab?.OPEN)
+    doctorTab?.send(JSON.stringify({ type: 'say', text, ms, audio: eleven?.audio ?? spoken?.wav, audioMime: eleven ? eleven.mime : spoken ? 'audio/wav' : undefined, voiceMs } satisfies ServerMsg))
 })
 session.on(msg => {
   if (msg.type === 'utterance') partner.utterance(msg.utterance)
@@ -99,7 +104,7 @@ function info(): LiveInfo {
     speaker: session.speaker,
     replay: !!REPLAY,
     doctorBot: partner.doctorOn,
-    voice: tts?.ready ? 'kokoro' : 'browser',
+    voice: elevenReady(process.env) ? 'elevenlabs' : tts?.ready ? 'kokoro' : 'browser',
     patients: patients.map(p => ({ id: p.id, name: Number.isFinite(p.age) && p.age ? `${p.name}, ${p.age}` : p.name, reason: p.reason })),
   }
 }
@@ -164,6 +169,7 @@ const http = createServer(async (req, res) => {
         notion: reads.notionActive ? 'connected' : 'demo',
         claude: process.env.ANTHROPIC_API_KEY ? 'configured' : 'demo',
         deepseek: deepseekReady(process.env) ? 'configured' : 'off',
+        ai: aiName(process.env),
         telegram: telegramIntakeReady(process.env) ? 'listening' : 'off',
       },
     }))
@@ -424,7 +430,7 @@ wss.on('connection', (ws: WebSocket) => {
 })
 
 http.listen(PORT, HOST, () => {
-  console.log(`consult server on http://${HOST}:${PORT} (ws /ws) · speech-to-text=${STT_ON ? 'local whisper' : 'off'} · replay=${REPLAY || 'off'} · speaker=${session.speaker} · reports=${deepseekReady(process.env) ? 'DeepSeek' : 'rules only'} · documents=${readerMode()}${telegramIntakeReady(process.env) ? ' · telegram intake on' : ''}`)
+  console.log(`consult server on http://${HOST}:${PORT} (ws /ws) · speech-to-text=${STT_ON ? 'local whisper' : 'off'} · replay=${REPLAY || 'off'} · speaker=${session.speaker} · reports=${deepseekReady(process.env) ? aiName(process.env) : 'rules only'} · documents=${readerMode()}${telegramIntakeReady(process.env) ? ' · telegram intake on' : ''}`)
 })
 
 process.on('SIGINT', () => {

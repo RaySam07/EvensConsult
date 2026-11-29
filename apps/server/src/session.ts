@@ -17,6 +17,7 @@ import { guessSpeaker, type Turn } from './engine/speaker'
 import type { LabResult } from './engine/labs'
 import { correlate, cueCandidates, handledByDoctor } from './engine/reports'
 import { sameSymptom, type Finding, type LiveDraft } from './engine/live'
+import { aiName } from './integrations/deepseek'
 import { allergyClasses, askRules, drugById, drugs as allDrugs, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { shortDate, type Person } from './memory-core'
@@ -332,6 +333,7 @@ export class Session {
     this.documents = []
     this.welcome = undefined
     this.personalLetter = undefined
+    this.letterIn = undefined
     this.letterNote = undefined
     this.letterPending = false
     this.letterJob = undefined
@@ -563,6 +565,7 @@ export class Session {
     const followupBefore = this.followup
     const before = new Set(this.bullets.map(b => b.text))
     this.absorb(u)
+    this.hearLanguage(text)
     // someone on the "New patient" brief said who they are: the visit becomes theirs, and the lens greets them
     if (this.pendingSwitch) {
       const id = this.pendingSwitch
@@ -1211,7 +1214,7 @@ export class Session {
         id: l.id,
         verb: l.verb,
         text: l.text,
-        basis: { heard: `“${l.quote.replace(/[.?!]+$/, '').slice(0, 60)}”`, at: clock(l.at), record: l.evidence.join(' · '), risk: l.why, source: `DeepSeek live · ${(l.ms / 1000).toFixed(1)} s` },
+        basis: { heard: `“${l.quote.replace(/[.?!]+$/, '').slice(0, 60)}”`, at: clock(l.at), record: l.evidence.join(' · '), risk: l.why, source: `${aiName(this.services.env)} live · ${(l.ms / 1000).toFixed(1)} s` },
         priority: 0.85,
         createdAt: l.at,
         resolve: l.resolve,
@@ -1356,6 +1359,20 @@ export class Session {
     this.push()
   }
 
+  /**
+   * "Can I have that in Hindi too?": the letter goes in that language, with the English beneath it. Said by either
+   * side, during the visit or on the close screen; the record keeps the patient's own language untouched.
+   */
+  private letterIn?: string
+  private hearLanguage(text: string) {
+    const m = text.match(/\b(?:in|into)\s+(hindi|arabic|urdu|malayalam|tamil|bengali|bangla|punjabi|gujarati|marathi|telugu|spanish|french|german|portuguese|russian|chinese|mandarin|tagalog|filipino|persian|farsi|turkish)\b/i)
+    if (!m) return
+    const lang = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase()
+    if (lang === this.letterIn) return
+    this.letterIn = lang
+    if (this.screen === 'close') this.emitClosePreview()
+  }
+
   /** The doctor approves the exact wording that can be sent; Claude may only revise the preview before approval. */
   private emitClosePreview() {
     const base = { ...buildOutputs(this), preview: true }
@@ -1367,10 +1384,20 @@ export class Session {
       transcript: this.utterances.map(u => `${u.speaker}: ${u.text}`).join('\n'),
       medicines: this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug),
       // the patient's own letter is already in their language: Claude rewrites the note, not the letter
-      language: this.personalLetter ? 'English' : this.patient.language,
+      language: this.letterIn ?? (this.personalLetter ? 'English' : this.patient.language),
     }).then(rewritten => {
       if (run !== this.closeWriteRun || this.screen !== 'close' || this.outputs !== base || rewritten.detail !== 'claude') return
       this.outputs = { ...rewritten.outputs, preview: true }
+      // asked for another language: theirs first, the English beneath, in one letter
+      const letter = this.outputs.letter
+      if (this.letterIn && letter && base.letter && letter.language !== 'English') {
+        this.outputs.letter = { ...letter, language: `${letter.language} + English`, body: `${letter.body}
+
+———
+English
+
+${base.letter.body}` }
+      }
       this.audit({ type: 'close-preview', writer: 'claude' })
       this.emit({ type: 'outputs', outputs: this.outputs })
       this.push()
@@ -1447,11 +1474,12 @@ export class Session {
    * no personal letter was written). The translated letter keeps main's validated summary format.
    */
   claudeTranslatesLetter(): boolean {
-    return !!this.services.env.ANTHROPIC_API_KEY && this.patient.language.trim().toLowerCase() !== 'english' && !this.personalLetter
+    return !!this.services.env.ANTHROPIC_API_KEY && ((this.letterIn ?? this.patient.language).trim().toLowerCase() !== 'english') && !this.personalLetter
   }
 
   /** The language the letter will really be in: theirs when a personal letter is being written, else English. */
   letterLanguage(): string {
+    if (this.letterIn && !this.personalLetter) return this.outputs?.letter?.language?.includes('+') ? this.outputs.letter.language : `${this.letterIn} + English`
     return this.personalLetter?.language ?? (this.letterPending ? this.patient.language : this.outputs?.letter?.language ?? letterLanguage())
   }
 

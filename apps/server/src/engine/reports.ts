@@ -450,7 +450,7 @@ export function cueCandidates(insight: ReportInsight | undefined, said: CueUtter
       id: `report-${cue.id}`,
       verb: cue.verb,
       text: cue.text,
-      basis: { heard: hit.quote, at: hit.at, risk: `${cue.why}${cue.tests ? ` Bears on: ${cue.tests}.` : ''}`, source: `${insight.by === 'deepseek' ? 'DeepSeek' : 'Rules'} · ${cue.source}`, record: insight.headline },
+      basis: { heard: hit.quote, at: hit.at, risk: `${cue.why}${cue.tests ? ` Bears on: ${cue.tests}.` : ''}`, source: `${insight.by === 'deepseek' ? (insight.model?.startsWith('claude') ? 'Claude' : 'DeepSeek') : 'Rules'} · ${cue.source}`, record: insight.headline },
       createdAt: hit.at,
       resolve: cue.resolve,
     }]

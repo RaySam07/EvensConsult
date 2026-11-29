@@ -97,7 +97,7 @@ export interface LiveInfo {
   /** Test mode: a voiced doctor answers the person speaking as the patient. */
   doctorBot?: boolean
   /** The test doctor's voice: Kokoro on this machine, or the browser's own when Kokoro is not installed. */
-  voice?: 'kokoro' | 'browser'
+  voice?: 'elevenlabs' | 'kokoro' | 'browser'
   /** today's clinic list, for the studio's patient picker */
   patients?: { id: string; name: string; reason: string }[]
 }
@@ -331,7 +331,7 @@ export type ServerMsg =
   | { type: 'outputs'; outputs: VisitOutputs }
   | { type: 'deliveries'; items: Delivery[] }
   | { type: 'reports'; reports: ReportsView }
-  | { type: 'say'; text: string; ms: number; audio?: string; voiceMs?: number }
+  | { type: 'say'; text: string; ms: number; audio?: string; audioMime?: string; voiceMs?: number }
   | { type: 'insights'; items: Insight[] }
   | { type: 'documents'; items: DocView[] }
   | { type: 'error'; message: string }
