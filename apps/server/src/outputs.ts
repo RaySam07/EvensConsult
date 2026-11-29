@@ -82,14 +82,17 @@ export function buildOutputs(s: Session): VisitOutputs {
     ? `${history.map(f => (f.detail ? `${f.finding} (${f.detail})` : f.finding)).join('; ')}.`
     : spoken.length ? `Patient said: ${spoken.map(q => `“${q}”`).join('; ')}.` : ''
 
-  // the plain letter, used when no personal letter was written (no key, or it was not grounded)
-  const safety = [...new Set(s.insights().flatMap(i => (i.safetynet && i.state !== 'handled' ? [i.safetynet] : [])))]
+  // the plain letter, used when no personal letter was written (no key, or it was not grounded).
+  // When Claude translates it, it is main's summary format, which the writer validates line by line;
+  // when it goes as written, it also carries the safety-net words.
+  const safety = s.claudeTranslatesLetter() ? [] : [...new Set(s.insights().flatMap(i => (i.safetynet && i.state !== 'handled' ? [i.safetynet] : [])))]
   const letterLines = [
-    // a title and surname when both are known; otherwise the name they gave us
-    p.sex && p.full.includes(' ') ? `Dear ${p.sex === 'F' ? 'Ms' : 'Mr'} ${p.full.split(' ').slice(1).join(' ')},` : `Dear ${p.full.split(' ')[0] || p.name},`,
+    // a walk-in's name is the first name they gave us ("Dear Rayan,")
+    `Dear ${p.name},`,
     '',
     "Here is a summary of today's visit:",
-    ...s.bullets.filter(b => !/ · was |^Welcome|^.+ read$/.test(b.text)).map(b => `• ${b.text.replace(/ · /g, ', ')}`),
+    // lens-only lines (the greeting, "Lab report read") are not news to the patient
+    ...s.bullets.filter(b => !/^Welcome|^.+ read$/.test(b.text)).map(b => `• ${b.text.replace(/ · /g, ', ')}`),
     ...s.plans.map(x => `• ${x}`),
     ...s.orders.map(o => `• ${o} today`),
     ...(s.followup ? [`• Next visit: ${s.followup}`] : []),

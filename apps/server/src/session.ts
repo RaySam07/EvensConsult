@@ -1437,6 +1437,14 @@ export class Session {
     return items.filter(item => this.closeWanted(item.id))
   }
 
+  /**
+   * Whether Claude will translate the plain letter (a key is set, the patient's language is not English and
+   * no personal letter was written). The translated letter keeps main's validated summary format.
+   */
+  claudeTranslatesLetter(): boolean {
+    return !!this.services.env.ANTHROPIC_API_KEY && this.patient.language.trim().toLowerCase() !== 'english' && !this.personalLetter
+  }
+
   /** The language the letter will really be in: theirs when a personal letter is being written, else English. */
   letterLanguage(): string {
     return this.personalLetter?.language ?? (this.letterPending ? this.patient.language : this.outputs?.letter?.language ?? letterLanguage())
