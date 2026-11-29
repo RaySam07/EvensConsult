@@ -34,7 +34,7 @@ export interface DoctorMemory {
 /** Someone who walked in and said their name: remembered so the next visit starts from what they told us. */
 export interface Person {
   id: string
-  /** as they said it: "Rayan" or "Rayan Sameer" */
+  /** as they said it: "Sam" or "Sam Okoro" */
   full: string
   age?: number
   dob?: string
