@@ -50,6 +50,7 @@
           <p>Even Consult puts what the patient says on the doctor's lens, catches what's missed, and closes the visit in one tap.</p>
           <div class="ctas"><a class="btn solid" href="/try?guided=1">Watch the guided loop</a><a class="btn line" href="/try">Explore manually</a><a class="btn line" href="#listen">Hear a visit</a><a class="btn line" href="#how">How it works</a></div>
         </div>
+        <div class="partners hero-partners" role="group" aria-label="Heads Up hackathon partners"><span>Built for Heads Up</span><a href="https://www.evenrealities.com/" target="_blank" rel="noopener"><img class="p-even" src="/partners/even-realities.svg" alt="Even Realities" width="149" height="15" /></a><i aria-hidden="true">×</i><a href="https://www.tvm.ventures/" target="_blank" rel="noopener"><img class="p-tvm" src="/partners/tvm-ventures.svg" alt="TVM Ventures" width="198" height="28" /></a><i aria-hidden="true">×</i><a href="https://daoshub.xyz/" target="_blank" rel="noopener"><img class="p-daos" src="/partners/daos.svg" alt="Daos Hub" width="82" height="24" /></a></div>
       </section>
 
       <!-- Why: one statement, nothing moving. -->
@@ -82,16 +83,34 @@
       <section class="features" id="features" aria-labelledby="feat-h">
         <h2 id="feat-h" class="head reveal">Every trick, on one lens.<br><span>Live, compressed, closed in one tap.</span></h2>
         <div class="feat-grid">
-          <ul class="feat-list" role="list">
-            <li><button class="feat on" type="button" data-feat="live" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg><b>Live symptoms</b><span>What the patient says becomes three short lines on the lens, newest brightest. Nothing to type.</span></button></li>
-            <li><button class="feat" type="button" data-feat="note" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19H3z"/><path d="M12 10v4M12 16.5v.5"/></svg><b>Catches what is said</b><span>“A few ibuprofen this week”, on warfarin. One note, with what was heard, the record and the source.</span></button></li>
-            <li><button class="feat" type="button" data-feat="ask" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 16.6v.4"/></svg><b>Asks what is missing</b><span>When a key question goes unasked, one quiet prompt. Asked already, it never appears.</span></button></li>
-            <li><button class="feat" type="button" data-feat="fix" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h7M4 17h9"/><path d="m14 15 2.5 2.5L21 12"/></svg><b>Hears it right</b><span>Misheard medicines are fixed by sound before anyone sees them. Correct a line once and Consult remembers.</span></button></li>
-            <li><button class="feat" type="button" data-feat="memory" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/></svg><b>Remembers the patient</b><span>Last visit in the brief, today's reading next to the last one. Every closed visit is kept on the clinic's machine.</span></button></li>
-            <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><b>One tap closes it all</b><span>Note to Notion and Gmail, follow-up to Calendar, patient letter and nurse order — with honest delivery status.</span></button></li>
-          </ul>
+          <div class="feat-list">
+            <div class="fgroup">
+              <p class="fg-h"><span>Hear</span><i>Listens, so the doctor doesn't type</i></p>
+              <ul role="list">
+                <li><button class="feat on" type="button" data-feat="live" aria-pressed="true"><span class="fn">01</span><b>Live symptoms</b><span class="ftag">3 lines</span><span class="fd"><span>What the patient says becomes three short lines on the lens, newest brightest. Nothing to type.</span></span><i class="fbar" aria-hidden="true"></i></button></li>
+                <li><button class="feat" type="button" data-feat="fix" aria-pressed="false"><span class="fn">02</span><b>Hears it right</b><span class="ftag">Fixed</span><span class="fd"><span>Misheard medicines are fixed by sound before anyone sees them. Correct a line once and Consult remembers.</span></span><i class="fbar" aria-hidden="true"></i></button></li>
+              </ul>
+            </div>
+            <div class="fgroup">
+              <p class="fg-h"><span>Understand</span><i>Checks what was said against the record</i></p>
+              <ul role="list">
+                <li><button class="feat" type="button" data-feat="note" aria-pressed="false"><span class="fn">03</span><b>Catches what is said</b><span class="ftag">▲ Note</span><span class="fd"><span>“A few ibuprofen this week”, on warfarin. One note, with what was heard, the record and the source.</span></span><i class="fbar" aria-hidden="true"></i></button></li>
+                <li><button class="feat" type="button" data-feat="ask" aria-pressed="false"><span class="fn">04</span><b>Asks what is missing</b><span class="ftag">Ask</span><span class="fd"><span>When a key question goes unasked, one quiet prompt. Asked already, it never appears.</span></span><i class="fbar" aria-hidden="true"></i></button></li>
+                <li><button class="feat" type="button" data-feat="memory" aria-pressed="false"><span class="fn">05</span><b>Remembers the patient</b><span class="ftag">Brief</span><span class="fd"><span>Last visit in the brief, today's reading next to the last one. Every closed visit is kept on the clinic's machine.</span></span><i class="fbar" aria-hidden="true"></i></button></li>
+              </ul>
+            </div>
+            <div class="fgroup">
+              <p class="fg-h"><span>Send</span><i>One tap, before the next patient</i></p>
+              <ul role="list">
+                <li><button class="feat" type="button" data-feat="tap" aria-pressed="false"><span class="fn">06</span><b>One tap closes it all</b><span class="ftag">One tap</span><span class="fd"><span>Note to Notion and Gmail, follow-up to Calendar, patient letter and nurse order — with honest delivery status.</span></span><i class="fbar" aria-hidden="true"></i></button></li>
+              </ul>
+            </div>
+          </div>
           <div class="feat-stage" aria-live="polite">
+            <div class="stage-shade" aria-hidden="true"></div>
+            <div class="stage-top"><span>What the doctor sees</span><span class="stage-count"><b id="featNum">01</b><i>/ 06</i></span></div>
             <div class="panel feat-panel" id="featHud"></div>
+            <p class="stage-foot" id="featName">Live symptoms</p>
           </div>
         </div>
       </section>
@@ -254,6 +273,7 @@
         <div><h5>Clinics</h5><a href="/try">Try in browser</a><a href="#safety">Safety case</a></div>
         <div><h5>Sources</h5><span>Codes: NLM RxNorm, ICD-10-CM</span><span>Product imagery: Even Realities</span></div>
       </div>
+      <div class="partners foot-partners" role="group" aria-label="Heads Up hackathon partners"><span>Heads Up hackathon</span><a href="https://www.evenrealities.com/" target="_blank" rel="noopener"><img class="p-even" src="/partners/even-realities.svg" alt="Even Realities" width="149" height="15" /></a><i aria-hidden="true">×</i><a href="https://www.tvm.ventures/" target="_blank" rel="noopener"><img class="p-tvm" src="/partners/tvm-ventures.svg" alt="TVM Ventures" width="198" height="28" /></a><i aria-hidden="true">×</i><a href="https://daoshub.xyz/" target="_blank" rel="noopener"><img class="p-daos" src="/partners/daos.svg" alt="Daos Hub" width="82" height="24" /></a><span class="on">on DoraHacks</span></div>
       <p class="fine">A working prototype for Even G2, built for the Heads Up hackathon. Not an official Even Realities product. Not for clinical use. Patients shown are invented. Product imagery belongs to Even Realities and is used here only to present this prototype.</p>
     </footer>
     <script type="module" src="/src/main.ts"></script>
