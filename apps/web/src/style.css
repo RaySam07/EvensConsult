@@ -166,3 +166,26 @@ h2, h3, h4 { font-weight: 300; margin: 0; }
 .textline input { flex: 1; min-width: 0; }
 .textline input::placeholder { color: rgba(255,255,255,.48); }
 .textline button { cursor: pointer; background: #fff; color: #101820; font-weight: 650; }
+/* ---------- investigator: every lead, the lens shows one at a time ---------- */
+.lead > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lead small { line-height: 1.4; }
+.lead .verb { align-self: flex-start; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 6px; margin-bottom: 4px; border: 1px solid var(--line); color: var(--mute); }
+.lead .v-note { background: var(--night); color: var(--lens); border-color: var(--night); }
+.lead .v-check { border-color: var(--ink); color: var(--ink); }
+.lead .v-consider { border-style: dashed; color: var(--ink); }
+.lead.showing .code { background: var(--night); color: var(--lens); border-color: var(--night); }
+.lead.handled, .lead.resolved { opacity: 0.55; }
+.pick { height: 42px; padding: 0 12px; background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); font: inherit; font-size: 14px; max-width: 100%; }
+.pick option { color: #111; }
+
+/* ---------- documents: a lab report, a letter or a medicine photo, read into the visit ---------- */
+.docadd { align-items: center; justify-content: flex-start; flex-wrap: wrap; }
+.docadd select { height: 34px; padding: 0 8px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 14px; color: var(--ink); }
+.docadd .btn { height: 34px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font-size: 13.5px; cursor: pointer; }
+.docadd .btn:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.doc > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.doc small { line-height: 1.4; }
+.doc .err { color: #b3261e; }
+.doc.read .code { background: var(--night); color: var(--lens); border-color: var(--night); }
+.doc.other-patient .code, .doc.failed .code { border-color: #b3261e; color: #b3261e; }
+.doc.reading .code, .doc.off .code { color: var(--mute); }

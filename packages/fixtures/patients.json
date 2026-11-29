@@ -1,10 +1,13 @@
 {
-  "_about": "Invented patients for demos and tests. No real people.",
+  "_about": "Invented patients for demos and tests: today's clinic list, in slot order. No real people.",
   "patients": [
     {
       "id": "menon",
       "name": "R. Menon",
+      "full": "Ravi Menon",
       "age": 61,
+      "sex": "M",
+      "dob": "1965-03-14",
       "email": "r.menon@example.com",
       "language": "Hindi",
       "slot": "09:30",
@@ -13,51 +16,155 @@
         { "drug": "warfarin", "text": "Warfarin 5 mg daily" },
         { "drug": "amlodipine", "text": "Amlodipine 5 mg daily" }
       ],
-      "allergies": ["penicillin"]
+      "allergies": ["penicillin"],
+      "conditions": []
     },
     {
       "id": "patel",
       "name": "A. Patel",
+      "full": "Anjali Patel",
       "age": 34,
+      "sex": "F",
+      "dob": "1992-03-14",
       "email": "a.patel@example.com",
       "language": "English",
       "slot": "09:50",
       "reason": "Sore throat",
       "medicines": [],
-      "allergies": ["penicillin"]
+      "allergies": ["penicillin"],
+      "conditions": []
     },
     {
       "id": "nasser",
       "name": "L. Nasser",
+      "full": "Lina Nasser",
       "age": 47,
+      "sex": "F",
+      "dob": "1979-06-03",
       "email": "l.nasser@example.com",
       "language": "Arabic",
       "slot": "10:10",
       "reason": "Severe headache",
       "medicines": [],
-      "allergies": []
+      "allergies": [],
+      "conditions": []
     },
     {
       "id": "chen",
       "name": "M. Chen",
+      "full": "Ming Chen",
       "age": 58,
+      "sex": "M",
+      "dob": "1968-02-19",
       "email": "m.chen@example.com",
       "language": "English",
       "slot": "10:30",
       "reason": "Cough",
       "medicines": [],
-      "allergies": []
+      "allergies": [],
+      "conditions": []
     },
     {
       "id": "ali",
       "name": "S. Ali",
+      "full": "Sara Ali",
       "age": 22,
+      "sex": "F",
+      "dob": "2004-09-27",
       "email": "s.ali@example.com",
       "language": "English",
       "slot": "10:50",
       "reason": "Ankle injury",
       "medicines": [],
-      "allergies": []
+      "allergies": [],
+      "conditions": []
+    },
+    {
+      "id": "okafor",
+      "name": "J. Okafor",
+      "full": "Joseph Okafor",
+      "age": 58,
+      "sex": "M",
+      "dob": "1968-07-02",
+      "email": "j.okafor@example.com",
+      "language": "English",
+      "slot": "11:10",
+      "reason": "Cough and aches",
+      "medicines": [
+        { "drug": "ramipril", "text": "Ramipril 5 mg daily" },
+        { "drug": "atorvastatin", "text": "Atorvastatin 40 mg at night" },
+        { "drug": "metformin", "text": "Metformin 500 mg twice daily" }
+      ],
+      "allergies": ["sulfa"],
+      "conditions": []
+    },
+    {
+      "id": "haddad",
+      "name": "L. Haddad",
+      "full": "Layla Haddad",
+      "age": 34,
+      "sex": "F",
+      "dob": "1992-05-21",
+      "email": "l.haddad@example.com",
+      "language": "Arabic",
+      "slot": "11:30",
+      "reason": "Headaches",
+      "medicines": [{ "drug": "sertraline", "text": "Sertraline 50 mg daily" }],
+      "allergies": [],
+      "conditions": ["asthma"]
+    },
+    {
+      "id": "lindqvist",
+      "name": "I. Lindqvist",
+      "full": "Ingrid Lindqvist",
+      "age": 72,
+      "sex": "F",
+      "dob": "1954-01-09",
+      "email": "i.lindqvist@example.com",
+      "language": "Swedish",
+      "slot": "11:50",
+      "reason": "Sore throat",
+      "medicines": [
+        { "drug": "methotrexate", "text": "Methotrexate 15 mg weekly" },
+        { "drug": "omeprazole", "text": "Omeprazole 20 mg daily" }
+      ],
+      "allergies": ["aspirin"],
+      "conditions": ["ckd"]
+    },
+    {
+      "id": "novak",
+      "name": "E. Novak",
+      "full": "Emil Novak",
+      "age": 69,
+      "sex": "M",
+      "dob": "1957-10-30",
+      "email": "e.novak@example.com",
+      "language": "Czech",
+      "slot": "12:10",
+      "reason": "Feeling sick",
+      "medicines": [
+        { "drug": "digoxin", "text": "Digoxin 125 micrograms daily" },
+        { "drug": "bisoprolol", "text": "Bisoprolol 5 mg daily" },
+        { "drug": "apixaban", "text": "Apixaban 5 mg twice daily" },
+        { "drug": "furosemide", "text": "Furosemide 40 mg mornings" }
+      ],
+      "allergies": [],
+      "conditions": ["heart_failure"]
+    },
+    {
+      "id": "rahman",
+      "name": "A. Rahman",
+      "full": "Aisha Rahman",
+      "age": 29,
+      "sex": "F",
+      "dob": "1997-08-12",
+      "email": "a.rahman@example.com",
+      "language": "Bengali",
+      "slot": "12:30",
+      "reason": "Shaky hands",
+      "medicines": [{ "drug": "lithium", "text": "Lithium 800 mg at night" }],
+      "allergies": ["codeine"],
+      "conditions": []
     }
   ]
 }

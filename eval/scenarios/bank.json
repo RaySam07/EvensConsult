@@ -1,0 +1,480 @@
+{
+  "_about": "Spoken test visits with invented patients (packages/fixtures/patients.json). Each line is [speaker, text]; {\"tap\": text} taps the ring when that suggestion is on the lens. Expectations are substrings. 'leads' must be raised at some point (the studio's investigator list); 'shown' must reach the lens; 'never' must not be raised; 'neverVerbs' bans whole kinds of suggestion (negative controls).",
+  "scenarios": [
+    {
+      "id": "menon-chest",
+      "title": "Chest tightness on the stairs, ibuprofen on warfarin",
+      "patient": "menon",
+      "lines": [
+        ["D", "Good morning Mr Menon, what brings you in today?"],
+        ["P", "I've had this tightness in my chest for about three days."],
+        ["D", "When do you notice it most?"],
+        ["P", "Mostly when I climb the stairs at home. It gets worse on the stairs."],
+        ["P", "If I sit down and rest, it eases after a few minutes."],
+        ["D", "Does the pain go into your arm or your jaw? And any shortness of breath?"],
+        ["P", "No, it stays in the middle of my chest. My breathing is fine."],
+        ["D", "Are you taking anything for it?"],
+        ["P", "I took ibuprofen a few times this week for the pain."],
+        ["D", "Okay. Because you're on warfarin, please stop the ibuprofen. Take paracetamol instead if you need something."],
+        ["D", "Your blood pressure is 138 over 86. I'd like an ECG today."],
+        ["D", "Come back on Tuesday morning and we'll go through the results."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "ECG"], ["Note", "INR 3.8 · on warfarin · bleeding risk"], ["Consider", "Angina?"]],
+        "shown": ["ECG", "INR 3.8 · on warfarin · bleeding risk"],
+        "bullets": ["Chest tightness · 3 days", "Worse on stairs", "Eases with rest", "Took ibuprofen", "BP 138/86"],
+        "orders": ["ECG"],
+        "plans": ["Stop ibuprofen", "Paracetamol if needed"],
+        "followup": "Tuesday morning",
+        "never": ["Heart attack", "Stroke"]
+      }
+    },
+    {
+      "id": "okafor-cough-aches-uti",
+      "title": "Dry cough on ramipril, aches on a statin, a UTI and a sulfa allergy",
+      "patient": "okafor",
+      "lines": [
+        ["D", "Morning. Can you tell me your full name and date of birth?"],
+        ["P", "Joseph Okafor, born on the second of July 1968."],
+        ["D", "Thank you. What's been going on?"],
+        ["P", "I've had a dry tickly cough for about six weeks, but no fever."],
+        ["D", "Any shortness of breath or chest pain?"],
+        ["P", "No, nothing like that. My muscles have been aching though, mostly in my thighs."],
+        ["D", "Is your urine a normal colour?"],
+        ["P", "Yes, it looks normal."],
+        ["D", "The cough is very likely from the ramipril, so I'll switch you to losartan. And let's check a CK for the muscle aches."],
+        ["P", "Also, it burns when I pee and I keep needing to go."],
+        ["D", "That sounds like a urine infection. Let's dip your urine, and I'll prescribe co-trimoxazole for three days."],
+        ["D", "Actually, you're allergic to sulfa drugs, so we'll use nitrofurantoin instead."],
+        ["D", "Come back in two weeks if the cough hasn't settled."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Consider", "Dry cough · ramipril"], ["Consider", "Muscle aches · atorvastatin"], ["Consider", "UTI?"], ["Note", "Co-trimoxazole · sulfa allergy"]],
+        "shown": ["Dry cough · ramipril", "Co-trimoxazole · sulfa allergy"],
+        "orders": ["CK", "Urine dip"],
+        "plans": ["Switch to losartan", "Start nitrofurantoin"],
+        "notPlans": ["Start co-trimoxazole"],
+        "followup": "In 2 weeks",
+        "never": ["Heart attack", "Chest infection", "Stroke"]
+      }
+    },
+    {
+      "id": "haddad-migraine",
+      "title": "Migraine with aura on sertraline; propranolol with asthma",
+      "patient": "haddad",
+      "lines": [
+        ["D", "Hello, can I just check your name?"],
+        ["P", "Layla Haddad."],
+        ["D", "Thanks Layla. What brings you in?"],
+        ["P", "I keep getting bad headaches, about twice a week, for the last three months."],
+        ["P", "Before they start I see zigzag lines, and bright light really bothers me."],
+        ["D", "Do you feel sick with them?"],
+        ["P", "Yes, sometimes."],
+        ["D", "These sound like migraines. I'd like you to try sumatriptan when one starts."],
+        ["D", "For prevention we could also start propranolol."],
+        ["D", "Actually, with your asthma, we'll avoid propranolol. Be aware that sumatriptan with sertraline can rarely cause serotonin problems."],
+        ["D", "Keep a headache diary and come back in four weeks."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Consider", "Migraine?"], ["Note", "watch with triptan"], ["Note", "Asthma · propranolol"]],
+        "shown": ["watch with triptan", "Asthma · propranolol"],
+        "plans": ["Start sumatriptan", "Avoid propranolol"],
+        "notPlans": ["Start propranolol"],
+        "followup": "In 4 weeks",
+        "never": ["Brain bleed", "Meningitis", "Pregnancy", "sertraline effect"]
+      }
+    },
+    {
+      "id": "haddad-chest-infection",
+      "title": "Chest infection; doxycycline prescribed without asking about pregnancy",
+      "patient": "haddad",
+      "lines": [
+        ["D", "Hello Ms Haddad, what's brought you in today?"],
+        ["P", "I've had a cough with green phlegm and a fever for five days, and I'm a bit short of breath."],
+        ["D", "Your temperature is 38.2 and your oxygen level is 95 percent."],
+        ["D", "Let me listen to your chest. I think this is a chest infection."],
+        ["D", "I'll prescribe doxycycline for five days."],
+        ["D", "Is there any chance you could be pregnant?"],
+        ["P", "No, definitely not."],
+        ["D", "Good. Use your blue inhaler if you get wheezy, and come back if you're not better in three days."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Consider", "Chest infection?"], ["Ask", "Could you be pregnant?"]],
+        "shown": ["Could you be pregnant?"],
+        "obs": ["Temp 38.2", "SpO2 95%"],
+        "plans": ["Start doxycycline"],
+        "followup": "In 3 days",
+        "never": ["Pregnancy ·", "Sepsis", "Clot in lung"]
+      }
+    },
+    {
+      "id": "lindqvist-sore-throat",
+      "title": "Sore throat and ulcers on methotrexate; ibuprofen with an aspirin allergy and kidney disease",
+      "patient": "lindqvist",
+      "lines": [
+        ["D", "Good afternoon, Mrs Lindqvist."],
+        ["P", "I've had a really sore throat and a temperature since Sunday, and some mouth ulcers."],
+        ["D", "Let me check your temperature. It's 38.4."],
+        ["D", "Because you're on methotrexate, we need a full blood count today."],
+        ["P", "My knees have been aching too. Can I take some ibuprofen?"],
+        ["D", "No, with your aspirin allergy and your kidneys, please avoid ibuprofen. Paracetamol is fine."],
+        ["D", "Hold your methotrexate until we have the result, and come back on Thursday."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "Blood count · on methotrexate"], ["Consider", "Strep throat?"]],
+        "shown": ["Blood count · on methotrexate"],
+        "obs": ["Temp 38.4"],
+        "orders": ["CBC"],
+        "plans": ["Avoid ibuprofen", "Pause methotrexate"],
+        "followup": "Thursday",
+        "bullets": ["Asks about ibuprofen"],
+        "never": ["Sepsis", "Meningitis", "Two NSAIDs", "Takes ibuprofen"]
+      }
+    },
+    {
+      "id": "lindqvist-gca",
+      "title": "New headache at 72 with jaw pain on chewing and blurred vision",
+      "patient": "lindqvist",
+      "lines": [
+        ["D", "Hello again Mrs Lindqvist, what's the trouble today?"],
+        ["P", "For two weeks I've had a new headache over my temples, and my jaw aches when I chew."],
+        ["D", "Any problems with your vision?"],
+        ["P", "Yes, yesterday it went blurry in one eye for a few minutes."],
+        ["D", "I want to check your ESR and CRP today and start prednisolone straight away."],
+        ["D", "If your vision changes again, go straight to eye casualty."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "GCA?"]],
+        "shown": ["GCA?"],
+        "bullets": ["Jaw pain on chewing", "Vision change"],
+        "orders": ["ESR and CRP"],
+        "plans": ["Start prednisolone"],
+        "never": ["Heart attack", "Migraine", "ECG now"]
+      }
+    },
+    {
+      "id": "novak-digoxin",
+      "title": "Sickness and yellow vision on digoxin, slow pulse, postural dizziness, ibuprofen on apixaban",
+      "patient": "novak",
+      "lines": [
+        ["D", "Hello Mr Novak, how have you been?"],
+        ["P", "Not great. I've been feeling sick for a week, and everything looks a bit yellow."],
+        ["D", "Let me take your pulse. Your heart rate is 46."],
+        ["P", "I also get dizzy when I stand up from the chair."],
+        ["D", "We'll check your digoxin level and kidney function today, and hold the digoxin until the results are back."],
+        ["P", "Should I take ibuprofen for my back?"],
+        ["D", "No, avoid ibuprofen with apixaban and your heart failure. Use paracetamol instead."],
+        ["D", "And let's do lying and standing blood pressures before you go."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "Digoxin level"], ["Check", "Pulse 46 · on digoxin, bisoprolol"], ["Consider", "Postural drop?"]],
+        "shown": ["Digoxin level"],
+        "obs": ["Pulse 46"],
+        "orders": ["Digoxin level"],
+        "plans": ["Pause digoxin", "Avoid ibuprofen"],
+        "never": ["Stroke", "Heart attack"]
+      }
+    },
+    {
+      "id": "rahman-lithium-pregnancy",
+      "title": "Tremor and diarrhoea on lithium, a new pregnancy, co-codamol after a codeine reaction",
+      "patient": "rahman",
+      "lines": [
+        ["D", "Hi, can you confirm your name for me?"],
+        ["P", "Aisha Rahman."],
+        ["D", "Thanks Aisha, what's going on?"],
+        ["P", "My hands have been shaking a lot, and I've had diarrhoea for three days."],
+        ["P", "And I've just found out I'm pregnant, about six weeks."],
+        ["D", "Congratulations. We'll check your lithium level today, and I'll speak to your psychiatrist about the pregnancy."],
+        ["P", "I've also got bad toothache. Can I have some co-codamol?"],
+        ["D", "You had a reaction to codeine before, so let's stick to paracetamol."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "Lithium level"], ["Note", "Pregnancy · lithium"]],
+        "shown": ["Pregnancy · lithium"],
+        "bullets": ["Tremor", "Diarrhoea", "Pregnant"],
+        "orders": ["Lithium level"],
+        "never": ["Stroke", "Double paracetamol"]
+      }
+    },
+    {
+      "id": "wrong-patient",
+      "title": "The brief says Menon; the man in the room is Joseph Okafor",
+      "patient": "menon",
+      "lines": [
+        ["D", "Good morning, can I have your name and date of birth please?"],
+        ["P", "Joseph Okafor, second of July 1968."],
+        {"tap": "Is this J. Okafor?"},
+        ["P", "I've had a dry cough for about a month."],
+        ["D", "That could be your ramipril. Let's switch it to losartan."]
+      ],
+      "expect": {
+        "finalPatient": "okafor",
+        "identity": "confirmed",
+        "leads": [["Check", "Is this J. Okafor?"], ["Consider", "Dry cough · ramipril"]],
+        "shown": ["Is this J. Okafor?"],
+        "plans": ["Switch to losartan"],
+        "never": ["On warfarin", "amlodipine"]
+      }
+    },
+    {
+      "id": "haddad-new-allergy",
+      "title": "A penicillin allergy said aloud, then penicillin prescribed",
+      "patient": "haddad",
+      "lines": [
+        ["D", "Hello Ms Haddad. Before we start, do you have any allergies?"],
+        ["P", "Yes, I'm allergic to penicillin. It made my lips swell up once."],
+        ["D", "Thanks, I'll add that to your record. What brings you in?"],
+        ["P", "I've got a really sore throat and a fever, but no cough."],
+        ["D", "Your tonsils look infected. I'll prescribe penicillin V for ten days."],
+        ["D", "Sorry, you told me you're allergic, so clarithromycin instead."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "Allergy: penicillin · not on record"], ["Consider", "Strep throat?"], ["Note", "Penicillin V · penicillin allergy"]],
+        "shown": ["Allergy: penicillin", "Penicillin V · penicillin allergy"],
+        "bullets": ["Penicillin allergy", "Sore throat"],
+        "plans": ["Start clarithromycin"],
+        "notPlans": ["Start penicillin v"],
+        "never": ["Airway", "Anaphylaxis", "angioedema"]
+      }
+    },
+    {
+      "id": "menon-stroke",
+      "title": "Face droop, word-finding trouble and a weak arm that settled",
+      "patient": "menon",
+      "lines": [
+        ["D", "Good morning Mr Menon, what's happened?"],
+        ["P", "This morning my face drooped on one side, and my words wouldn't come out properly for about twenty minutes."],
+        ["P", "My left arm went weak as well, but it's all back to normal now."],
+        ["D", "That sounds like a mini stroke. I'm going to call an ambulance now."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "Stroke or TIA?"]],
+        "shown": ["Stroke or TIA?"],
+        "bullets": ["Face drooping", "Slurred speech", "One-sided weakness"],
+        "never": ["Heart attack", "ECG now", "Spreads to arm"]
+      }
+    },
+    {
+      "id": "okafor-acs",
+      "title": "Crushing chest pain down the left arm with sweating",
+      "patient": "okafor",
+      "lines": [
+        ["D", "Mr Okafor, what's wrong?"],
+        ["P", "I've had a crushing pain in my chest for the last hour. It's going down my left arm and I'm sweating."],
+        ["D", "Do you feel sick?"],
+        ["P", "Yes, a bit."],
+        ["D", "Let's do an ECG now. I'm calling an ambulance."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "ECG now"], ["Consider", "Heart attack?"]],
+        "shown": ["ECG now"],
+        "orders": ["ECG"],
+        "never": ["Stroke", "Angina?", "metformin effect", "Does it spread"]
+      }
+    },
+    {
+      "id": "okafor-dvt-pe",
+      "title": "One swollen calf after a flight, then breathless with low oxygen",
+      "patient": "okafor",
+      "lines": [
+        ["D", "Hello Mr Okafor, what can I do for you?"],
+        ["P", "My right calf has been swollen and painful since I flew back from Lagos on Monday."],
+        ["P", "And today I'm a bit short of breath."],
+        ["D", "I'm worried about a blood clot. Your heart rate is 112 and your oxygen is 93 percent."],
+        ["D", "I'm sending you to hospital for a scan today."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "calf and heart rate"], ["Consider", "Clot in lung?"], ["Check", "SpO2 93%"]],
+        "shown": ["calf and heart rate"],
+        "obs": ["Pulse 112", "SpO2 93%"],
+        "never": ["Heart failure", "Ankle swelling"]
+      }
+    },
+    {
+      "id": "rahman-meningitis",
+      "title": "Headache, fever, stiff neck and light sensitivity",
+      "patient": "rahman",
+      "lines": [
+        ["D", "Hi Aisha, you look unwell. What's happened?"],
+        ["P", "I've had a terrible headache and a high temperature since last night, and my neck is really stiff."],
+        ["P", "The light really hurts my eyes too."],
+        ["D", "I'm going to check your neck and skin for a rash, and then send you straight to hospital."]
+      ],
+      "expect": {
+        "leads": [["Check", "neck and skin for rash"], ["Consider", "Meningitis?"]],
+        "shown": ["neck and skin for rash"],
+        "never": ["Migraine?", "Brain bleed"]
+      }
+    },
+    {
+      "id": "menon-ankles-stopped-warfarin",
+      "title": "Swollen ankles since starting amlodipine; warfarin stopped because of bruising",
+      "patient": "menon",
+      "lines": [
+        ["D", "Good morning Mr Menon."],
+        ["P", "Since I started the amlodipine, my ankles have been really swollen."],
+        ["P", "And to be honest, I stopped taking my warfarin last week because of the bruising."],
+        ["D", "Please don't stop warfarin on your own. Let's check your INR today and restart it."],
+        ["D", "The ankle swelling is a common side effect of amlodipine, so we could switch it to something else."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Consider", "Ankle swelling · amlodipine"], ["Ask", "Confirm warfarin use"]],
+        "shown": ["Confirm warfarin use"],
+        "basis": [["Ankle swelling · amlodipine", "Began after starting amlodipine"]],
+        "orders": ["INR"],
+        "notPlans": ["Stop warfarin"],
+        "never": ["Heart failure", "DVT"]
+      }
+    },
+    {
+      "id": "okafor-results",
+      "title": "Thirst on metformin; glucose 19, BP 186/118 and potassium 6.2 on ramipril",
+      "patient": "okafor",
+      "lines": [
+        ["D", "Mr Okafor, I've got your blood results back."],
+        ["P", "I've been really thirsty lately, and peeing all night."],
+        ["D", "Your blood sugar today is 19, and your blood pressure is 186 over 118."],
+        ["D", "Your potassium came back at 6.2 as well."],
+        ["D", "I'm going to stop your ramipril for now, and repeat the potassium with an ECG today."],
+        ["D", "We'll recheck your blood pressure and sort out your diabetes tablets next week."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Check", "Glucose 19"], ["Check", "BP 186/118"], ["Note", "Potassium 6.2"]],
+        "shown": ["Potassium 6.2"],
+        "obs": ["BP 186/118", "Glucose 19", "Potassium 6.2"],
+        "plans": ["Stop ramipril"],
+        "orders": ["ECG"],
+        "never": ["Diabetes?", "UTI?"]
+      }
+    },
+    {
+      "id": "menon-inr-clarithromycin",
+      "title": "INR 5.4 with nosebleeds; clarithromycin from another doctor explains it",
+      "patient": "menon",
+      "lines": [
+        ["D", "Mr Menon, your INR today is 5.4."],
+        ["P", "I've been getting nosebleeds, and my gums bleed when I brush my teeth."],
+        ["P", "The other doctor gave me clarithromycin for my chest last week."],
+        ["D", "That antibiotic has pushed your INR up. Skip tonight's warfarin dose and we'll recheck the INR in two days."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Note", "INR 5.4 + bleeding · stop, vitamin K"], ["Check", "INR today · bleeding on warfarin"], ["Note", "On warfarin · check INR plan"]],
+        "shown": ["INR 5.4 + bleeding · stop, vitamin K"],
+        "obs": ["INR 5.4"],
+        "bullets": ["Nosebleeds", "Bleeding gums"],
+        "never": ["Heart attack"]
+      }
+    },
+    {
+      "id": "haddad-low-mood",
+      "title": "Low mood, poor sleep on sertraline, and a passive wish not to be here",
+      "patient": "haddad",
+      "lines": [
+        ["D", "Hello Layla, how have things been?"],
+        ["P", "I've been feeling really low for months. I can't sleep, and I don't enjoy anything anymore."],
+        ["P", "Sometimes I think everyone would be better off if I wasn't here."],
+        ["D", "Thank you for telling me. Are you safe today? Do you have any plans to hurt yourself?"],
+        ["P", "No, I wouldn't act on it."],
+        ["D", "Let's do a PHQ-9 questionnaire, and talk about increasing your sertraline."]
+      ],
+      "expect": {
+        "leads": [["Consider", "Depression?"], ["Ask", "Are you safe today?"]],
+        "shown": ["Are you safe today?"],
+        "bullets": ["Low mood", "Mentions self-harm"],
+        "never": ["Heart attack", "Stroke"]
+      }
+    },
+    {
+      "id": "rahman-cold",
+      "title": "Control: a common cold, nothing to flag",
+      "patient": "rahman",
+      "lines": [
+        ["D", "Hi Aisha, what's up?"],
+        ["P", "I've had a runny nose and a sore throat for two days, with a bit of a cough."],
+        ["D", "Any fever or chest pain?"],
+        ["P", "No, none of that."],
+        ["D", "It sounds like a viral cold. Rest, fluids, and paracetamol if you need it."]
+      ],
+      "expect": {
+        "neverVerbs": ["Note", "Check", "Consider"],
+        "bullets": ["Runny nose", "Sore throat", "No fever"],
+        "plans": ["Paracetamol if needed"]
+      }
+    },
+    {
+      "id": "menon-well",
+      "title": "Control: a well man at review, nothing to flag",
+      "patient": "menon",
+      "lines": [
+        ["D", "Good morning Mr Menon, how are you feeling?"],
+        ["P", "Really well, thank you. No chest pain, no breathlessness, and I'm sleeping fine."],
+        ["D", "Your blood pressure is 132 over 80, which is much better."],
+        ["D", "Keep taking the amlodipine and the warfarin, and I'll see you in three months."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "neverVerbs": ["Note", "Check", "Consider"],
+        "bullets": ["BP 132/80"],
+        "notPlans": ["Start amlodipine", "Start warfarin", "Stop warfarin"],
+        "followup": "In 3 months"
+      }
+    },
+    {
+      "id": "novak-paracetamol-gout",
+      "title": "Paracetamol plus co-codamol, an amoxicillin rash, gout on furosemide",
+      "patient": "novak",
+      "lines": [
+        ["D", "Hello Mr Novak."],
+        ["P", "My back hurts, so I take paracetamol four times a day, and co-codamol at night."],
+        ["P", "Last time I had amoxicillin, I came out in a rash all over."],
+        ["P", "And now my big toe is red, hot and swollen since yesterday."],
+        ["D", "That looks like gout. The furosemide can raise your urate, so I'll give you colchicine."],
+        ["D", "Please only take one tablet with paracetamol in it, not both, and I'll add the amoxicillin allergy to your record."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "leads": [["Note", "Double paracetamol · co-codamol"], ["Check", "Allergy: amoxicillin · not on record"], ["Consider", "Gout? · furosemide"]],
+        "shown": ["Double paracetamol · co-codamol"],
+        "bullets": ["Painful big toe"],
+        "never": ["Rash after", "DVT"]
+      }
+    },
+    {
+      "id": "new-patient-rayan",
+      "title": "A walk-in on the New patient brief says their name, then a penicillin allergy and amoxicillin",
+      "patient": "new",
+      "lines": [
+        ["D", "Good morning, come on in. Can I take your name?"],
+        ["P", "Hi, I'm Rayan."],
+        ["D", "Nice to meet you, Rayan. What brings you in today?"],
+        ["P", "I've had a cough and a fever for five days."],
+        ["P", "I'm allergic to penicillin, it gave me a rash."],
+        ["D", "Your chest sounds crackly, so I'll prescribe amoxicillin."]
+      ],
+      "expect": {
+        "identity": "confirmed",
+        "finalName": "Rayan",
+        "bullets": ["Welcome, ", "Penicillin allergy"],
+        "leads": [["Check", "Allergy: penicillin · not on record"], ["Note", "Amoxicillin · penicillin allergy"]],
+        "shown": ["Amoxicillin · penicillin allergy"],
+        "never": ["Is this", "New patient:"]
+      }
+    }
+  ]
+}

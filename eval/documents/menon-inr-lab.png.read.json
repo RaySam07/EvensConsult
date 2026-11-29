@@ -1,0 +1,37 @@
+{
+  "_about": "Hand-written expected reading for demos and tests (READER=mock). Not produced by Claude.",
+  "kind": "lab_report",
+  "patient_name": "Ravi Menon",
+  "patient_dob": "1965-03-14",
+  "date": "2026-11-27",
+  "results": [
+    {
+      "name": "INR",
+      "value": 5.4,
+      "value2": null,
+      "unit": "ratio",
+      "date": "2026-11-27",
+      "quote": "INR 5.4 H (2.0 - 3.0)"
+    },
+    {
+      "name": "Haemoglobin",
+      "value": 128,
+      "value2": null,
+      "unit": "g/L",
+      "date": null,
+      "quote": "Haemoglobin 128 g/L"
+    },
+    {
+      "name": "Platelets",
+      "value": 210,
+      "value2": null,
+      "unit": "x10^9/L",
+      "date": null,
+      "quote": "Platelets 210"
+    }
+  ],
+  "medicines": [],
+  "allergies": [],
+  "conditions": [],
+  "unreadable": false
+}

@@ -6,27 +6,28 @@
 //   memory         the patient's past visits feed the brief and the lens; the visit is written at close;
 //                  the doctor's fixes and habits are kept between visits
 //   instant        a safety note can fire from the live partial, before the sentence ends
-import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
-import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, parseFollowup, type Speaker } from './engine/extract'
-import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
+import type { Bullet, CloseItem, Coded, Delivery, DocKind, DocView, Gesture, Insight, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import { Extractor, SYMPTOM_TAGS, allergenKey, findDrugs, lineIsAbout, obsOf, parseFollowup, planAction, planKey, short, type Speaker, type Vital } from './engine/extract'
+import type { ReadOutcome, ReadResult } from './reader/read'
+import { docLabel, factsFrom, whose } from './reader/ingest'
+import { candidates, choose, clock, isResolved, isTeratogen, type Candidate, type VisitFacts } from './engine/safety'
+import { emptyInvestigation } from './engine/investigate'
+import { hearIdentity, matchPatient, type Heard } from './engine/identity'
+import { guessSpeaker, type Turn } from './engine/speaker'
 import type { LabResult } from './engine/labs'
-import { allergyClasses, askRules, drugById, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
+import { allergyClasses, askRules, drugById, drugs as allDrugs, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
-import { shortDate } from './memory-core'
-import { buildOutputs, letterLanguage } from './outputs'
+import { shortDate, type Person } from './memory-core'
+import { buildOutputs, letterLanguage, openLeads } from './outputs'
 import { demoSinks, type Sink } from './delivery'
 import { rewriteOutputs } from './integrations/writer'
 import { availabilityText, confirmedFollowup, followupDay } from './engine/availability'
+import { letterFactsFrom, writeLetter, type Letter, type LetterFacts, type LetterResult } from './llm/letter'
 import { defaultServices } from '#platform-services'
 import type { SessionServices } from './services'
 
-const DOCTOR_LINE =
-  /\?\s*$|^(so|okay|ok|right|alright|good)\b[, ]|^(let's|let me|i'd like|i would like|i will|i'll|we'll|we will|you should|please|take|stop|come back|your (blood pressure|bp|pulse|heart rate)|have you|do you|does it|did you|are you|is it|any|how|when|where|what|which|can you)\b/i
 
-/** Who said it, when one microphone hears both: questions and instructions are the doctor's. */
-export function guessSpeaker(text: string): Speaker {
-  return DOCTOR_LINE.test(text.trim()) ? 'doctor' : 'patient'
-}
+export { guessSpeaker } from './engine/speaker'
 
 function closeOrder(lower: string) {
   return /\b(cbc|complete blood count)\b/.test(lower)
@@ -103,7 +104,7 @@ function auditDeliveryDetail(detail?: string) {
 }
 
 function briefName(p: Patient) {
-  const base = `${p.name}, ${p.age}`
+  const base = Number.isFinite(p.age) ? `${p.name}, ${p.age}` : p.name
   if (!p.allergies.length) return fit(base, 36)
   const first = p.allergies[0]
   const allergyList = p.allergies.length === 1 ? first : `${first} +${p.allergies.length - 1}`
@@ -130,6 +131,54 @@ function labLine(labs: VisitFacts['record']['labs']): [string, string] | undefin
   return [`${lab.name} ${lab.value} · ${shortDate(lab.date)}`, lab.source]
 }
 
+const allDrugsByLabel = new Map(allDrugs.map(d => [d.label.toLowerCase(), d]))
+
+/** A document or photo added to this visit. Only what was read is kept, never the file. */
+export interface DocRecord {
+  id: string
+  name: string
+  kind: DocKind
+  label: string
+  /** visit time when it was added */
+  at: number
+  status: DocView['status']
+  lines: string[]
+  read?: ReadResult
+  by?: 'live' | 'mock'
+  model?: string
+  error?: string
+  cost?: { usd: number; estimate: boolean }
+  /** the day it was read, so a result's age is judged against that day */
+  today?: string
+}
+
+/** "New patient" on today's list: whoever says their name becomes the visit's patient. */
+export const NEW_ID = 'new'
+const newPatient: Patient = { id: NEW_ID, name: 'New patient', full: '', age: NaN, dob: '', email: '', language: 'English', slot: 'Walk-in', reason: 'Say your name to begin', medicines: [], allergies: [], conditions: [] }
+
+/** Someone remembered from an earlier visit, as a patient on today's list: what they told us is their record now. */
+export function personPatient(p: Person): Patient {
+  return {
+    id: p.id,
+    name: p.full.split(/\s+/)[0],
+    full: p.full,
+    age: p.age ?? NaN,
+    sex: p.sex,
+    dob: p.dob ?? '',
+    email: '',
+    language: p.language ?? 'English',
+    slot: 'Walk-in',
+    reason: 'Walk-in',
+    medicines: p.medicines.filter(id => drugById.has(id)).map(id => ({ drug: id, text: `${drugById.get(id)!.label} · said ${shortDate(p.lastSeen ?? p.firstSeen)}` })),
+    allergies: [...p.allergies],
+    conditions: [],
+  }
+}
+
+if (!patients.some(p => p.id === NEW_ID)) patients.push(newPatient)
+
+const firstName = (p: Patient) => p.full.split(/\s+/)[0] || p.name
+
 export class Session {
   screen: Screen = 'brief'
   patient: Patient = patients[0]
@@ -154,6 +203,8 @@ export class Session {
   private handled = new Set<string>()
   private shown = new Set<string>()
   private current?: Candidate
+  private currentSince = 0
+  private lastSpeechEnd = 0
   private startedAt = 0
   private speed = 1
   private pausedAt = 0
@@ -169,6 +220,29 @@ export class Session {
   private struck = new Set<string>()
   private provisional = new Set<string>() // drug ids seen only in a partial so far
   private lexicon = new Lexicon()
+  /** the patient said a name or birth date that matches the brief */
+  idConfirmed = false
+  /** every lead raised this visit, and where it stands */
+  private ledger: Insight[] = []
+  private ledgerJson = '[]'
+  /** a name heard on the "New patient" brief: the visit becomes theirs once the sentence is read */
+  private pendingSwitch?: string
+  /** the lens greeting for whoever we now know is in the room */
+  private welcome?: string
+  /** today's list changed (someone new was taken in) */
+  onRoster?: () => void
+  /** lab reports, letters, medicine photos and clinical photos added this visit (the files themselves are not kept) */
+  documents: DocRecord[] = []
+  private docSeq = 0
+
+  /** the patient's own letter, written in their language (when an OpenRouter key is set) */
+  personalLetter?: Letter & { language: string; model: string; usd: number }
+  /** why the personal letter was not used, if it was not */
+  letterNote?: string
+  private letterPending = false
+  private letterJob?: Promise<void>
+  private letterKey?: string
+  private sending = false
   private deliveryRun = 0
   private closeWriteRun = 0
   private consentOk?: boolean
@@ -180,7 +254,12 @@ export class Session {
   /** How and when consent was explicitly given during this visit; written onto the note. */
   consentRecord?: { method: 'phone' | 'verbal'; at: string }
 
-  constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
+  constructor(
+    private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean; writeLetter?: (facts: LetterFacts) => Promise<LetterResult> } = {},
+    private services: SessionServices = defaultServices(),
+  ) {
+    // people remembered from earlier visits are on today's list
+    for (const p of this.services.memory.people()) if (!patients.some(x => x.id === p.id)) patients.push(personPatient(p))
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
     this.reset()
   }
@@ -193,6 +272,8 @@ export class Session {
     if (this.utterances.length) fn({ type: 'transcript', utterances: this.utterances })
     if (this.outputs) fn({ type: 'outputs', outputs: this.outputs })
     if (this.deliveries.length) fn({ type: 'deliveries', items: this.deliveries })
+    fn({ type: 'insights', items: this.ledger })
+    fn({ type: 'documents', items: this.documentViews() })
     return () => this.listeners.delete(fn)
   }
 
@@ -204,7 +285,7 @@ export class Session {
     this.services.audit?.({ ...event, patient: this.patient.id })
   }
 
-  private push() {
+  push() {
     this.emit({ type: 'state', state: this.state() })
   }
 
@@ -233,16 +314,96 @@ export class Session {
     this.struck.clear()
     this.current = undefined
     this.pausedTotal = 0
+    this.lastSpeechEnd = 0
+    this.documents = []
+    this.welcome = undefined
+    this.personalLetter = undefined
+    this.letterNote = undefined
+    this.letterPending = false
+    this.letterJob = undefined
+    this.letterKey = undefined
+    this.sending = false
+    this.pendingSwitch = undefined
     this.lexicon = new Lexicon([...this.services.memory.doctor.terms])
     this.clearFacts()
     this.writeSttPrompt()
     this.emit({ type: 'memory', memory: this.memoryView() })
+    this.emit({ type: 'insights', items: this.ledger })
+    this.emitDocuments()
     this.push()
+  }
+
+  /** The next patient on today's list, after a visit is sent. */
+  nextPatient(): Patient {
+    const i = patients.findIndex(p => p.id === this.patient.id)
+    return patients[(i + 1) % patients.length]
+  }
+
+  /** Someone new said their name: take them in, remember them, and put them on today's list. */
+  private takeIn(h: Heard): Patient {
+    const full = (h.name ?? '').trim()
+    const slug = full.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '') || 'patient'
+    const person: Person = { id: `p-${slug}-${Date.now().toString(36).slice(-4)}`, full, ...(h.age ? { age: h.age } : {}), ...(h.dob ? { dob: h.dob } : {}), firstSeen: new Date().toISOString().slice(0, 10), medicines: [], allergies: [] }
+    this.services.memory.savePerson(person)
+    const p = personPatient(person)
+    patients.push(p)
+    this.onRoster?.()
+    return p
+  }
+
+  /**
+   * A walk-in's name was misheard ("Ryan" for Rayan) and the doctor fixed it in the transcript: the record,
+   * the greeting and today's list take the right name, and Whisper is primed with it from now on.
+   */
+  private renameWalkIn(fixes: { heard: string; correct: string }[]) {
+    const person = this.services.memory.people().find(p => p.id === this.patient.id)
+    if (!person) return
+    const words = person.full.split(/\s+/)
+    let changed = false
+    for (const f of fixes) {
+      const i = words.findIndex(w => w.toLowerCase() === f.heard.toLowerCase())
+      if (i < 0 || f.correct.includes(' ')) continue
+      words[i] = f.correct[0].toUpperCase() + f.correct.slice(1)
+      changed = true
+    }
+    if (!changed) return
+    const was = firstName(this.patient)
+    person.full = words.join(' ')
+    this.services.memory.savePerson(person)
+    Object.assign(this.patient, personPatient(person))
+    // the same greeting, with the right name (re-greeting after the visit is sent would say "welcome back" about today)
+    if (this.welcome) this.welcome = short(this.welcome.replace(was, firstName(this.patient)))
+    else this.greet(this.patient)
+    this.onRoster?.()
+  }
+
+  /** The lens greets whoever we now know is in the room. */
+  private greet(p: Patient) {
+    const last = this.services.memory.lastVisit(p.id)
+    this.welcome = short(last ? `Welcome back, ${firstName(p)} · last ${shortDate(last.date)}` : `Welcome, ${firstName(p)} · first visit`)
+  }
+
+  /** What a remembered person tells us about themselves (age, birth date) is kept for next time. */
+  private learnAbout(h: Heard) {
+    const person = this.services.memory.people().find(p => p.id === this.patient.id)
+    if (!person) return
+    if (h.age && person.age !== h.age) this.patient.age = person.age = h.age
+    if (h.dob && !person.dob) this.patient.dob = person.dob = h.dob
+  }
+
+  /** The doctor confirmed the person in the room is someone else on today's list: re-read the visit against their record. */
+  switchPatient(id: string) {
+    const p = patients.find(x => x.id === id)
+    if (!p || p.id === this.patient.id) return
+    this.patient = p
+    this.writeSttPrompt()
+    this.rebuild()
+    this.emit({ type: 'memory', memory: this.memoryView() })
   }
 
   /** Everything derived from the transcript. Rebuilt from scratch after a correction. */
   private clearFacts() {
-    this.bullets = []
+    this.bullets = this.welcome ? [{ id: 'b0', text: this.welcome }] : []
     this.plans = []
     this.orders = []
     this.obs = []
@@ -264,20 +425,26 @@ export class Session {
       record: {
         drugs: recDrugs,
         texts: new Map(this.patient.medicines.map(m => [m.drug, m.text])),
-        allergies: [...this.patient.allergies],
+        allergies: this.patient.allergies,
+        conditions: this.patient.conditions ?? [],
+        age: this.patient.age,
+        sex: this.patient.sex,
         labs,
       },
       spokenDrugs: new Map(),
       noncurrentDrugs: new Map(),
-      spokenAllergies: new Map(),
       deniedAllergies: new Map(),
       tags: new Map(),
-      negatedTags: new Map(),
+      durations: new Map(),
+      docAlerts: [],
       doctor: [],
       askDelay,
+      inv: emptyInvestigation(),
     }
     if (this.closeFollowup) this.followup = this.closeFollowup
     for (const order of this.closeAddedOrders) if (!this.orders.includes(order)) this.orders.push(order)
+    this.idConfirmed = false
+    this.ledger = []
   }
 
   /** Seconds of visit time, scaled for replays so the clock matches the script. */
@@ -337,8 +504,13 @@ export class Session {
     this.push()
   }
 
+  /** Names to listen for hardest: the patient's medicines, and the medicines their allergies rule out
+   *  (a codeine allergy makes "co-kotamol" worth hearing as co-codamol). */
   private recordNames() {
-    return this.patient.medicines.flatMap(m => drugById.get(m.drug)?.names ?? [m.drug])
+    const meds = this.patient.medicines.flatMap(m => drugById.get(m.drug)?.names ?? [m.drug])
+    const classes = new Set(this.patient.allergies.flatMap(a => allergyClasses(a)))
+    const risky = classes.size ? allDrugs.filter(d => d.classes.some(c => classes.has(c))).flatMap(d => d.names) : []
+    return [...meds, ...risky]
   }
 
   /** Feed one finished sentence (from live speech-to-text or a replay). */
@@ -355,6 +527,15 @@ export class Session {
     this.emit({ type: 'utterance', utterance: u })
     const followupBefore = this.followup
     this.absorb(u)
+    // someone on the "New patient" brief said who they are: the visit becomes theirs, and the lens greets them
+    if (this.pendingSwitch) {
+      const id = this.pendingSwitch
+      this.pendingSwitch = undefined
+      const p = patients.find(x => x.id === id)
+      if (p) this.greet(p)
+      this.switchPatient(id)
+      this.idConfirmed = true
+    }
     if (speaker === 'doctor') this.followupAvailability(u, followupBefore)
     this.recode()
     this.evaluate()
@@ -364,100 +545,120 @@ export class Session {
   /** Read one corrected sentence into the visit's facts and the lens. */
   private absorb(u: Utterance) {
     const { speaker, text, at } = u
+    const answering = this.extractor.answeringName
     const x = this.extractor.run(text, speaker)
-    const confirmedDrugs = new Set<string>()
-    for (const d of x.drugs) {
-      // A doctor's question or avoidance instruction is not patient use. Positive doctor plans
-      // (start/continue/PRN) do count because they create or confirm exposure.
-      const label = d.label.toLowerCase()
-      const doctorUse = x.prescribedDrugs.some(p => p.id === d.id) || x.plans.some(plan => {
-        const p = this.planParts(plan)
-        return (p.action === 'start' || p.action === 'continue' || p.action === 'prn' || p.action === 'increase' || p.action === 'reduce') && p.key === label
-      })
-      if (speaker === 'doctor' && !doctorUse) continue
-      confirmedDrugs.add(d.id)
+    const inv = this.facts.inv
+    // A doctor's question or "avoid" is not exposure; what they start, continue, adjust or give "if needed" is.
+    const exposing = new Set(['start', 'continue', 'prn', 'increase', 'reduce', 'switch'])
+    const used = speaker === 'patient' ? x.drugs : x.drugs.filter(d => x.prescribedDrugs.some(p => p.id === d.id) || x.plans.some(p => planKey(p) === d.label.toLowerCase() && exposing.has(planAction(p))))
+    const confirmed = new Set(used.map(d => d.id))
+    for (const d of used) {
       if (!this.facts.spokenDrugs.has(d.id) || this.provisional.has(d.id)) {
         this.facts.spokenDrugs.set(d.id, { drug: d, quote: text, speaker, at: this.provisional.has(d.id) ? this.facts.spokenDrugs.get(d.id)!.at : at })
         this.provisional.delete(d.id)
       }
     }
-    // A later patient correction can retract earlier use: "Sorry, I mean I stopped it last month."
-    if (speaker === 'patient') {
-      for (const d of x.negatedDrugs) {
-        if (!confirmedDrugs.has(d.id)) this.facts.spokenDrugs.delete(d.id)
-      }
-      for (const d of x.drugs) {
-        this.facts.noncurrentDrugs.delete(d.id)
-        this.removeBullet(`Not taking ${d.label.toLowerCase()}`)
-      }
-      for (const d of x.noncurrentDrugs) {
-        this.removeBullet(`Took ${d.label.toLowerCase()}`)
-        this.removeBullet(`Takes ${d.label.toLowerCase()}`)
-        if (!confirmedDrugs.has(d.id) && this.facts.record.drugs.some(recorded => recorded.id === d.id)) {
-          this.facts.noncurrentDrugs.set(d.id, { drug: d, quote: text, at })
-        }
-      }
-    }
-    // A live partial is provisional: if the finished sentence does not confirm that medicine
-    // as use, the early fact must not survive as a false interaction alert.
+    // a running guess the finished sentence does not confirm as use must not survive as an alert
     for (const id of [...this.provisional]) {
-      if (confirmedDrugs.has(id)) continue
+      if (confirmed.has(id)) continue
       this.facts.spokenDrugs.delete(id)
       this.provisional.delete(id)
     }
-    const allergyLabel = (key: string) => key === 'penicillin' ? 'Penicillin' : allergyClasses.find(c => c.key === key)?.label ?? drugById.get(key)?.label ?? `${key.charAt(0).toUpperCase()}${key.slice(1)}`
-    for (const allergy of x.allergies) {
-      this.facts.noKnownAllergies = undefined
-      this.removeBullet('No known allergies')
-      this.facts.spokenAllergies.set(allergy, { quote: text, at })
-      this.facts.deniedAllergies.delete(allergy)
-      this.removeBullet(`No ${allergy} allergy`)
-    }
-    for (const allergy of x.negatedAllergies) {
-      this.facts.spokenAllergies.delete(allergy)
-      this.removeBullet(`${allergyLabel(allergy)} allergy`)
-      if (speaker === 'patient' && this.facts.record.allergies.includes(allergy)) {
-        this.facts.deniedAllergies.set(allergy, { quote: text, at })
-        this.addBullet(`No ${allergy} allergy`)
-      }
-    }
-    if (speaker === 'patient' && x.noKnownAllergies && !x.allergies.length) {
-      for (const allergy of [...this.facts.spokenAllergies.keys()]) this.removeBullet(`${allergyLabel(allergy)} allergy`)
-      this.facts.spokenAllergies.clear()
-      this.facts.noKnownAllergies = { quote: text, at }
+    this.identify(text, speaker, answering, at)
+    // readings and results, from either speaker
+    for (const v of x.vitals) this.noteReading(v, text, at)
+    // readings, whoever says them ("It's 38.4" may reach us as the patient's line); a corrected reading replaces the old one
+    for (const o of x.obs) {
+      const kind = o.split(' ')[0]
+      this.obs = this.obs.filter(e => e.split(' ')[0] !== kind)
+      this.obs.push(o)
+      // memory on the lens: today's reading next to the last one on file
+      const before = o.startsWith('BP ') ? this.services.memory.lastBp(this.patient.id) : undefined
+      if (before) this.addBullet(`${o} · was ${before.value}`)
     }
     if (speaker === 'doctor') {
       this.facts.doctor.push({ quote: text, at })
+      if (inv.teratogenAt === undefined && (x.prescribedDrugs.some(isTeratogen) || (x.prescribing && x.drugs.some(isTeratogen)))) inv.teratogenAt = at
+      for (const d of x.drugs) {
+        const mine = x.plans.filter(p => planKey(p) === d.label.toLowerCase()).map(planAction)
+        if (mine.some(a => a === 'start' || a === 'switch')) inv.prescribed.set(d.id, { drug: d, quote: text, at })
+        if (mine.some(a => a === 'stop' || a === 'avoid' || a === 'pause')) inv.prescribed.delete(d.id)
+      }
+      // "Sorry, I won't prescribe amoxicillin": the earlier start goes, and so does the exposure it created
       for (const d of x.cancelledDrugs) {
-        this.removePlansFor(d.label.toLowerCase())
+        this.plans = this.plans.filter(p => planKey(p) !== d.label.toLowerCase())
+        inv.prescribed.delete(d.id)
         if (this.facts.spokenDrugs.get(d.id)?.speaker === 'doctor') this.facts.spokenDrugs.delete(d.id)
       }
-      this.addPlans(x.plans)
-      for (const order of x.cancelledOrders) this.orders = this.orders.filter(o => o !== order)
+      this.mergePlans(x.plans, /\binstead\b/i.test(text))
+      for (const o of x.cancelledOrders) this.orders = this.orders.filter(e => e !== o)
       this.orders.push(...x.orders.filter(o => !this.orders.includes(o)))
-      for (const o of x.obs.filter(o => !this.obs.includes(o))) {
-        const kind = o.match(/^(BP|Pulse|Temp|SpO2|RR)\b/)?.[1]
-        if (kind) this.obs = this.obs.filter(existing => !existing.startsWith(`${kind} `))
-        this.obs.push(o)
-        // memory on the lens: today's reading next to the last one on file
-        const before = o.startsWith('BP ') ? this.services.memory.lastBp(this.patient.id) : undefined
-        if (before) this.addBullet(`${o} · was ${before.value}`)
-      }
       if (x.cancelledFollowup) this.followup = undefined
       if (x.followup) this.followup = x.followup
       if (x.prescribing && this.facts.prescribingAt === undefined) this.facts.prescribingAt = at
       return
     }
+    // what the patient takes, stopped, started, or is allergic to. The latest word on a medicine wins.
+    const record = this.facts.record.drugs
+    const takenNow = new Set(x.taken.map(d => d.id))
+    for (const d of x.taken) {
+      const label = d.label.toLowerCase()
+      if (!inv.taking.has(d.id)) inv.taking.set(d.id, { drug: d, quote: text, at })
+      if (inv.stopped.delete(d.id)) this.removeBullet(`Stopped ${label}`)
+      if (this.facts.noncurrentDrugs.delete(d.id)) this.removeBullet(`Not taking ${label}`)
+    }
+    for (const d of x.negatedDrugs) {
+      if (takenNow.has(d.id)) continue
+      const label = d.label.toLowerCase()
+      if (this.facts.spokenDrugs.get(d.id)?.speaker !== 'doctor') this.facts.spokenDrugs.delete(d.id)
+      if (inv.taking.delete(d.id)) for (const v of ['Took', 'Takes', 'Started']) this.removeBullet(`${v} ${label}`)
+      if (record.some(r => r.id === d.id)) this.facts.noncurrentDrugs.set(d.id, { drug: d, quote: text, at })
+    }
+    for (const d of x.stopped) if (!takenNow.has(d.id)) inv.stopped.set(d.id, { drug: d, quote: text, at })
+    for (const c of x.classRefs.filter(c => c.startsWith('stopped:'))) {
+      for (const d of record.filter(r => r.classes.includes(c.slice(8)))) inv.stopped.set(d.id, { drug: d, quote: text, at })
+    }
+    if (x.started) {
+      const ids = new Set([...x.started.drugs.map(d => d.id), ...record.filter(r => r.classes.some(c => x.started!.classes.includes(c))).map(r => r.id)])
+      for (const id of ids) if (!inv.started.has(id)) inv.started.set(id, { quote: text, at })
+    }
+    // allergies: said, denied (a denied record allergy is a question to settle), or none known
+    for (const a of x.allergies) {
+      this.facts.noKnownAllergies = undefined
+      this.removeBullet('No known allergies')
+      if (!inv.saidAllergies.has(a.allergen)) inv.saidAllergies.set(a.allergen, { ...a, quote: text, at })
+      if (this.facts.deniedAllergies.delete(a.allergen)) this.removeBullet(`No ${a.shown} allergy`)
+    }
+    for (const a of x.negatedAllergies) {
+      const said = inv.saidAllergies.get(a.allergen)
+      if (said) {
+        inv.saidAllergies.delete(a.allergen)
+        this.removeBullet(`${said.shown.charAt(0).toUpperCase()}${said.shown.slice(1)} allergy`)
+      }
+      if (this.facts.record.allergies.some(r => r.toLowerCase() === a.allergen || allergenKey(r) === a.allergen)) {
+        this.facts.deniedAllergies.set(a.allergen, { ...a, quote: text, at })
+        this.addBullet(`No ${a.shown} allergy`)
+      }
+    }
+    if (x.noKnownAllergies) {
+      for (const m of inv.saidAllergies.values()) this.removeBullet(`${m.shown.charAt(0).toUpperCase()}${m.shown.slice(1)} allergy`)
+      inv.saidAllergies.clear()
+      this.facts.noKnownAllergies = { quote: text, at }
+    }
+    // symptoms: a denied or resolved one is withdrawn with its lines
+    for (const t of x.negated) {
+      inv.negated.add(t)
+      if (this.facts.tags.has(t)) {
+        this.facts.tags.delete(t)
+        this.symptomText.delete(t)
+        this.bullets = this.bullets.filter(b => !lineIsAbout(t, b.text))
+      }
+    }
     for (const t of x.tags) {
       if (!this.facts.tags.has(t)) this.facts.tags.set(t, { quote: text, at })
-      this.facts.negatedTags.delete(t)
+      inv.negated.delete(t)
       if (t === 'radiation_arm_jaw') this.removeBullet('No spread to arm or jaw')
       if (t === 'breathless') this.removeBullet('Breathing fine')
-    }
-    for (const t of x.negated) {
-      this.facts.tags.delete(t)
-      this.facts.negatedTags.set(t, { quote: text, at })
-      this.removeBulletsForTag(t)
     }
     for (const b of x.bullets) {
       const id = this.addBullet(b)
@@ -466,6 +667,7 @@ export class Session {
         this.symptomText.set(tag, b)
         this.symptomBullet = id
       }
+      for (const t of x.tags) if (lineIsAbout(t, b)) this.noteDuration(t, b)
     }
     // "Actually, more like a week": revise the line in place instead of adding a new one
     if (x.revise && this.symptomBullet) {
@@ -473,7 +675,12 @@ export class Session {
       if (bl) {
         const old = bl.text
         bl.text = `${bl.text.split(' · ')[0]} · ${x.revise.duration}`
-        for (const [k, v] of this.symptomText) if (v === old) this.symptomText.set(k, bl.text)
+        for (const [k, v] of this.symptomText) {
+          if (v !== old) continue
+          this.symptomText.set(k, bl.text)
+          this.facts.durations.delete(k)
+          this.noteDuration(k, bl.text)
+        }
       }
     }
   }
@@ -485,25 +692,66 @@ export class Session {
     return { action: action.toLowerCase(), key: canonicalKey(rest.join(' ').toLowerCase()) }
   }
 
-  private removePlansFor(key: string) {
-    this.plans = this.plans.filter(p => this.planParts(p).key !== key)
-  }
-
-  private addPlans(plans: string[]) {
-    for (const plan of plans) {
-      const next = this.planParts(plan)
-      this.plans = this.plans.filter(existing => this.planParts(existing).key !== next.key)
-      if (!this.plans.includes(plan)) this.plans.push(plan)
+  /** The plan as the doctor last said it: the latest line for a medicine replaces the earlier one; "X instead" replaces a start of the same kind. */
+  private mergePlans(next: string[], instead: boolean) {
+    for (const p of next) {
+      const key = planKey(p)
+      const action = planAction(p)
+      const d = allDrugsByLabel.get(key)
+      this.plans = this.plans.filter(q => planKey(q) !== key)
+      if (d && instead && (action === 'start' || action === 'switch' || action === 'prn')) {
+        for (let i = this.plans.length - 1; i >= 0; i--) {
+          const o = planAction(this.plans[i]) === 'start' ? allDrugsByLabel.get(planKey(this.plans[i])) : undefined
+          if (o && o.id !== d.id && o.classes.some(c => d.classes.includes(c))) {
+            this.plans.splice(i, 1)
+            break
+          }
+        }
+      }
+      this.plans.push(p)
     }
   }
 
-  private removeBulletsForTag(tag: string) {
-    this.bullets = this.bullets.filter(b => !lineIsAbout(tag, b.text))
+  /** "Cough · 6 weeks" → cough has lasted 42 days (some questions only matter after weeks). */
+  private noteDuration(tag: string, line: string) {
+    const m = line.match(/ · (\d+) (hour|day|week|month|year)s?\b/)
+    if (!m) return
+    const days = Number(m[1]) * { hour: 0, day: 1, week: 7, month: 30, year: 365 }[m[2] as 'hour']
+    this.facts.durations.set(tag, Math.max(days, this.facts.durations.get(tag) ?? 0))
   }
 
   private removeBullet(prefix: string) {
-    const index = this.bullets.findIndex(b => b.text.startsWith(prefix))
-    if (index >= 0) this.bullets.splice(index, 1)
+    const i = this.bullets.findIndex(b => b.text.startsWith(prefix))
+    if (i >= 0) this.bullets.splice(i, 1)
+  }
+
+  /** A name or birth date heard: confirm the brief, or catch the wrong record before anything else. */
+  private identify(text: string, speaker: Speaker, answering: boolean, at: number) {
+    const h = hearIdentity(text, speaker, answering)
+    if (!h) return
+    if (!h.name && !h.dob) {
+      // "I'm 34": kept for someone we remember
+      this.learnAbout(h)
+      return
+    }
+    const m = matchPatient(h, patients.filter(p => p.id !== NEW_ID))
+    const inv = this.facts.inv
+    if (m?.patient.id === this.patient.id) {
+      this.idConfirmed = true
+      this.learnAbout(h)
+      if (inv.identity?.kind !== 'other') inv.identity = undefined
+      return
+    }
+    // nobody on the brief yet: whoever says their name is who we are seeing (known, remembered, or new)
+    if (this.patient.id === NEW_ID) {
+      if (m) this.pendingSwitch = m.patient.id
+      else if (h.name) this.pendingSwitch = this.takeIn(h).id
+      return
+    }
+    if (this.idConfirmed && speaker === 'doctor') return
+    if (m) inv.identity = { heard: h, at, kind: 'other', match: m.patient, current: this.patient }
+    else if (h.name && speaker === 'patient') inv.identity = { heard: h, at, kind: 'unknown', current: this.patient }
+    else if (h.dob && h.dob !== this.patient.dob) inv.identity = { heard: h, at, kind: 'dob', current: this.patient }
   }
 
   private addBullet(text: string): string | undefined {
@@ -514,10 +762,20 @@ export class Session {
   }
 
   /** A finished sentence from live speech: decide whose it is, then hear it. */
-  heardLive(text: string) {
-    const guessed: Speaker = this.speaker === 'auto' ? guessSpeaker(text) : this.speaker
+  /** `span`: where this sentence's voice began and stopped, in seconds of the audio stream (from the worker). */
+  heardLive(text: string, span?: { t0: number; t1: number }) {
+    const gap = span && this.lastSpeechEnd ? span.t0 - this.lastSpeechEnd : undefined
+    if (span) this.lastSpeechEnd = span.t1
+    const guessed: Speaker = this.speaker === 'auto' ? guessSpeaker(text, this.lastTurn(), { gap, names: this.patient.full.split(/\s+/).filter(Boolean) }) : this.speaker
+    // on the close screen, a command ("move the follow-up to Friday") is the doctor's
     const who: Speaker = this.speaker === 'auto' && this.screen === 'close' && looksLikeCloseCommand(text) ? 'doctor' : guessed
     this.hear(who, text)
+  }
+
+  /** The turn before, for the speaker guess: after a doctor's question comes the patient's answer. */
+  lastTurn(): Turn | undefined {
+    const u = this.utterances.at(-1)
+    return u && { speaker: u.speaker, question: /\?\s*$/.test(u.text) }
   }
 
   /**
@@ -529,7 +787,8 @@ export class Session {
     const r = recalibrate(partial, { lexicon: this.lexicon, learned: this.services.memory.doctor.corrections, record: this.recordNames() })
     const lower = r.text.toLowerCase()
     const found = findDrugs(lower).filter(d => !this.facts.spokenDrugs.has(d.id))
-    if (!found.length || /\b(never|don't|do not|not|allergic|allergy|stopped|came off|told to stop|avoid)\b/.test(lower)) return
+    // an early alert only for plain use; allergy talk, avoiding, other people and the past wait for the full sentence
+    if (!found.length || /\b(never|don't|do not|not|won't|allergic|allergy|allergies|reaction|reacted|react|rash|hives|intoleran\w*|gave me|gives me|stopped|came off|told to stop|avoid|instead|stick to|rather than|used to|was on|years ago)\b|\bmy (father|mother|dad|mum|mom|wife|husband|partner|son|daughter|brother|sister|friend)\b/.test(lower)) return
     const before = this.current?.id
     for (const d of found) {
       this.facts.spokenDrugs.set(d.id, { drug: d, quote: r.text, at: this.elapsed() })
@@ -562,7 +821,8 @@ export class Session {
     if (!u) return
     if (change.text !== undefined && change.text.trim() && change.text.trim() !== u.text) {
       const next = change.text.trim()
-      const learned = learnFromEdit(u.text, next)
+      const before = u.text
+      const learned = learnFromEdit(before, next)
       for (const l of learned) {
         this.services.memory.learn(l.heard, l.correct)
         for (const w of l.correct.split(/\s+/)) this.lexicon.add(w)
@@ -570,6 +830,8 @@ export class Session {
       u.heard ??= u.text
       u.fixes = [...(u.fixes ?? []), ...learned.map(l => ({ from: l.heard, to: l.correct, why: 'doctor' }) as TranscriptFix)]
       u.text = next
+      // a name is the doctor's to spell: any one-word swap of it counts, sounding alike or not (Siobhan for "Shivon")
+      this.renameWalkIn(learnFromEdit(before, next, () => true))
       this.writeSttPrompt()
       this.emit({ type: 'memory', memory: this.memoryView() })
     }
@@ -587,6 +849,100 @@ export class Session {
     this.push()
   }
 
+  /** A reading or result, said aloud or read from a document: the rules see it the same way. */
+  private noteReading(v: Vital, quote: string, at: number) {
+    this.facts.inv.vitals.set(v.measure, { ...v, quote, at })
+    const tag = (t: string) => !this.facts.tags.has(t) && this.facts.tags.set(t, { quote, at })
+    if (v.measure === 'temp' && v.value >= 38) tag('fever')
+    if (v.measure === 'hr' && v.value >= 100) tag('tachycardia')
+    if (v.measure === 'bp_sys' && v.value < 90) tag('hypotension')
+    if (v.measure === 'spo2' && v.value < 94) tag('hypoxia')
+  }
+
+  // ---- documents and photos added to the visit
+
+  /** A file arrives: it shows as "reading" until the reader answers. */
+  addDocument(name: string, kind: DocKind = 'other'): DocRecord {
+    const doc: DocRecord = { id: `d${++this.docSeq}`, name, kind, label: docLabel(kind), at: this.elapsed(), status: 'reading', lines: [] }
+    this.documents.push(doc)
+    this.emitDocuments()
+    return doc
+  }
+
+  /** The reader's answer for a file: facts go in with where they came from, then the leads are re-worked. */
+  documentRead(id: string, outcome: ReadOutcome, today = new Date().toISOString().slice(0, 10)) {
+    const doc = this.documents.find(d => d.id === id)
+    if (!doc) return
+    doc.today = today
+    if (outcome.status === 'read') {
+      doc.read = outcome.read
+      doc.by = outcome.by
+      doc.model = outcome.model
+      doc.kind = outcome.read.kind
+      doc.label = docLabel(outcome.read.kind, outcome.read.date)
+      doc.cost = { usd: outcome.usd, estimate: outcome.estimate }
+      this.applyDocument(doc)
+      if (doc.status === 'read') this.addBullet(`${doc.label} read`)
+      this.recode()
+      this.evaluate()
+      this.push()
+    } else if (outcome.status === 'photo') {
+      doc.kind = 'clinical_photo'
+      doc.label = docLabel('clinical_photo')
+      doc.status = 'photo'
+      doc.lines = ['Attached to the note; not interpreted']
+    } else {
+      doc.status = outcome.status
+      doc.error = outcome.error
+      if (outcome.usd !== undefined) doc.cost = { usd: outcome.usd, estimate: true }
+    }
+    this.emitDocuments()
+  }
+
+  private applyDocument(doc: DocRecord) {
+    const r = doc.read
+    if (!r) return
+    const who = whose(r, this.patient)
+    if (!who.ok) {
+      // the wrong patient's results must never be filed here
+      doc.status = 'other-patient'
+      doc.lines = [`Names ${who.named}: nothing from it was used`]
+      this.facts.docAlerts.push({ id: doc.id, label: doc.label, named: who.named, at: doc.at })
+      return
+    }
+    const f = factsFrom(r, doc.label, doc.today ?? new Date().toISOString().slice(0, 10))
+    const inv = this.facts.inv
+    const at = doc.at
+    for (const reading of f.readings) {
+      for (const v of reading.vitals) this.noteReading(v, reading.quote, at)
+      for (const o of obsOf(reading.vitals)) {
+        const kind = o.split(' ')[0]
+        this.obs = this.obs.filter(e => e.split(' ')[0] !== kind)
+        this.obs.push(`${o} (${doc.label.toLowerCase()})`)
+      }
+    }
+    for (const m of f.medicines) {
+      if (m.stopped) {
+        if (this.facts.record.drugs.some(d => d.id === m.drug.id)) inv.stopped.set(m.drug.id, { drug: m.drug, quote: m.quote, at, documented: true })
+        continue
+      }
+      if (!inv.taking.has(m.drug.id)) inv.taking.set(m.drug.id, { drug: m.drug, quote: m.quote, at })
+      if (!this.facts.spokenDrugs.has(m.drug.id)) this.facts.spokenDrugs.set(m.drug.id, { drug: m.drug, quote: m.quote, at, speaker: 'patient' })
+    }
+    for (const a of f.allergies) if (!inv.saidAllergies.has(a.allergen)) inv.saidAllergies.set(a.allergen, { ...a, at })
+    for (const c of f.conditions) if (!this.facts.tags.has(c.tag)) this.facts.tags.set(c.tag, { quote: c.quote, at })
+    doc.lines = f.lines.length ? f.lines : ['Nothing Consult uses was found on it']
+    doc.status = 'read'
+  }
+
+  documentViews(): DocView[] {
+    return this.documents.map(d => ({ id: d.id, name: d.name, kind: d.kind, label: d.label, status: d.status, lines: d.lines, ...(d.error ? { error: d.error } : {}), ...(d.cost ? { cost: d.cost } : {}), ...(d.by ? { by: d.by } : {}), ...(d.model ? { model: d.model } : {}) }))
+  }
+
+  private emitDocuments() {
+    this.emit({ type: 'documents', items: this.documentViews() })
+  }
+
   private rebuild() {
     const labs = this.facts?.record.labs ?? []
     this.clearFacts()
@@ -595,6 +951,9 @@ export class Session {
       this.absorb(u)
       this.replayFollowupConfirmation(u)
     }
+    // documents read earlier are filed again against the (possibly corrected or switched) visit
+    for (const d of this.documents) if (d.read) this.applyDocument(d)
+    this.emitDocuments()
     this.recode()
     this.evaluate()
     this.emit({ type: 'transcript', utterances: this.utterances })
@@ -689,13 +1048,48 @@ export class Session {
     }
   }
 
-  private evaluate() {
-    this.facts.now = Math.max(this.elapsed(), this.utterances.at(-1)?.at ?? 0)
-    const pending = candidates(this.facts).filter(c => !this.handled.has(c.id) && !isResolved(c, this.facts.doctor))
-    const next = choose(pending, this.current)
+  /** Scripted runs: let visit time pass to `at` (timed questions become due) without waiting for real. */
+  advanceTo(at: number) {
+    if (!this.listening) return
+    const before = this.current?.id
+    this.evaluate(at)
+    if (this.current?.id !== before) this.push()
+  }
+
+  private evaluate(at?: number) {
+    this.facts.now = Math.max(this.elapsed(), this.utterances.at(-1)?.at ?? 0, at ?? 0)
+    const all = candidates(this.facts)
+    const pending = all.filter(c => !this.handled.has(c.id) && !isResolved(c, this.facts.doctor))
+    const next = choose(pending, this.current, this.facts.now, this.currentSince)
     if (this.current && next?.id !== this.current.id && this.screen === 'basis') this.screen = 'listen'
+    if (next?.id !== this.current?.id) this.currentSince = this.facts.now
     this.current = next
     if (next) this.shown.add(next.id)
+    this.updateLedger(all)
+  }
+
+  /** Every lead, for the studio's investigator panel and the note. Provisional (partial-only) leads are left out. */
+  private updateLedger(all: Candidate[]) {
+    // a running guess that the finished sentence has not confirmed yet stays off the list
+    if (this.provisional.size) return
+    const seen = new Set<string>()
+    const items: Insight[] = []
+    for (const c of [...all].sort((a, b) => a.createdAt - b.createdAt)) {
+      if (seen.has(c.id)) continue
+      seen.add(c.id)
+      const state: Insight['state'] = this.handled.has(c.id) ? 'handled' : isResolved(c, this.facts.doctor) ? 'resolved' : this.current?.id === c.id ? 'showing' : 'waiting'
+      items.push({ id: c.id, verb: c.verb, text: c.text, basis: c.basis, state, at: clock(c.createdAt), ...(c.plan ? { plan: c.plan } : {}), ...(c.safetynet ? { safetynet: c.safetynet } : {}) })
+    }
+    const json = JSON.stringify(items)
+    if (json === this.ledgerJson) return
+    this.ledgerJson = json
+    this.ledger = items
+    this.emit({ type: 'insights', items })
+  }
+
+  /** Every lead raised so far (read by the note writer and the tests). */
+  insights(): Insight[] {
+    return this.ledger
   }
 
   private tick() {
@@ -731,8 +1125,7 @@ export class Session {
       case 'sent':
         if (g === 'up') this.retryFailed()
         else if (g === 'tap') {
-          const index = patients.findIndex(p => p.id === this.patient.id)
-          this.reset(patients[(index + 1) % patients.length]?.id)
+          this.reset(this.nextPatient().id)
           this.push()
         }
         break
@@ -750,8 +1143,22 @@ export class Session {
 
   private handle() {
     if (!this.current) return
-    this.handled.add(this.current.id)
+    const c = this.current
+    this.handled.add(c.id)
     this.current = undefined
+    // "Is this J. Okafor?" — a tap says yes: switch to their record and re-read everything heard
+    const other = c.id.startsWith('id:other:') ? c.id.slice('id:other:'.length) : undefined
+    // "New patient: Rayan? · tap to open": a tap takes them in and the visit becomes theirs
+    const heard = c.id.startsWith('id:unknown:') && this.facts.inv.identity?.kind === 'unknown' ? this.facts.inv.identity.heard : undefined
+    const target = other ?? (heard ? this.takeIn(heard).id : undefined)
+    if (target) {
+      const handled = new Set(this.handled)
+      const p = patients.find(x => x.id === target)
+      if (p) this.greet(p)
+      this.switchPatient(target)
+      this.handled = handled
+      this.idConfirmed = true
+    }
     this.evaluate()
     this.push()
   }
@@ -782,6 +1189,7 @@ export class Session {
     this.returnTo = 'listen'
     this.screen = 'close'
     this.emitClosePreview()
+    this.startLetter()
     this.push()
   }
 
@@ -795,7 +1203,8 @@ export class Session {
     void rewriteOutputs(base, this.services.env, fetch, {
       transcript: this.utterances.map(u => `${u.speaker}: ${u.text}`).join('\n'),
       medicines: this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug),
-      language: this.patient.language,
+      // the patient's own letter is already in their language: Claude rewrites the note, not the letter
+      language: this.personalLetter ? 'English' : this.patient.language,
     }).then(rewritten => {
       if (run !== this.closeWriteRun || this.screen !== 'close' || this.outputs !== base || rewritten.detail !== 'claude') return
       this.outputs = { ...rewritten.outputs, preview: true }
@@ -864,13 +1273,66 @@ export class Session {
     const items: CloseItem[] = [
       { id: 'note', label: 'Visit note', app: 'Notion + Gmail' },
       ...(this.followup ? [{ id: 'followup' as const, label: `Follow-up ${this.followup.replace(' morning', ' am').replace(' afternoon', ' pm')}`, app: 'Calendar' }] : []),
-      { id: 'letter', label: `Letter in ${this.outputs?.letter?.language ?? letterLanguage()}`, app: 'Gmail' },
+      { id: 'letter', label: `Letter in ${this.letterLanguage()}`, app: 'Gmail' },
       ...(this.orders.length ? [{ id: 'orders' as const, label: `${this.orders.join(', ')} order`, app: 'Gmail · nurse' }] : []),
     ]
     return items.filter(item => this.closeWanted(item.id))
   }
 
+  /** The language the letter will really be in: theirs when a personal letter is being written, else English. */
+  letterLanguage(): string {
+    return this.personalLetter?.language ?? (this.letterPending ? this.patient.language : this.outputs?.letter?.language ?? letterLanguage())
+  }
+
+  /** At the close screen: the patient's own letter starts being written, from what the visit decided. */
+  private startLetter() {
+    const facts = letterFactsFrom({
+      name: firstName(this.patient),
+      language: this.patient.language,
+      bullets: this.bullets.map(b => b.text),
+      plans: this.plans,
+      orders: this.orders,
+      followup: this.followup,
+      safetynet: this.insights().flatMap(i => (i.safetynet && i.state !== 'handled' ? [i.safetynet] : [])),
+    })
+    const key = JSON.stringify(facts)
+    if (key === this.letterKey) return
+    this.letterKey = key
+    this.personalLetter = undefined
+    this.letterNote = undefined
+    const writer = this.opts.writeLetter ?? (this.services.env.OPENROUTER_API_KEY && this.services.env.LETTERS !== 'off' ? writeLetter : undefined)
+    if (!writer) return
+    this.letterPending = true
+    const job = writer(facts).then(r => {
+      if (this.letterJob !== job) return
+      this.letterPending = false
+      if (r.ok) this.personalLetter = { ...r.letter, language: facts.language, model: r.model, usd: r.usd }
+      else this.letterNote = r.error
+      // the doctor approves what is sent: the preview now shows the letter that will go
+      if (this.screen === 'close') {
+        this.emitClosePreview()
+        this.push()
+      }
+    })
+    this.letterJob = job
+  }
+
+  /** One tap sends: if the letter is still being written, wait for it (a few seconds at most). */
   private send() {
+    if (this.sending) return
+    if (this.letterPending && this.letterJob) {
+      this.sending = true
+      this.push()
+      void Promise.race([this.letterJob, new Promise(r => setTimeout(r, 8000))]).then(() => {
+        this.sending = false
+        if (this.screen === 'close') this.finishSend()
+      })
+      return
+    }
+    this.finishSend()
+  }
+
+  private finishSend() {
     this.closeWriteRun++
     const previewed = this.outputs?.preview ? this.outputs : buildOutputs(this)
     this.outputs = { ...previewed }
@@ -944,15 +1406,28 @@ export class Session {
 
   /** At close: write the visit to the patient's memory, and learn how this doctor handles suggestions. */
   private remember() {
+    const today = new Date().toISOString().slice(0, 10)
+    const said = this.bullets.filter(b => !/ · was |^Welcome|^.+ read$/.test(b.text)).map(b => b.text)
+    // someone we took in: what they told us today is their record next time
+    const person = this.services.memory.people().find(p => p.id === this.patient.id)
+    if (person) {
+      const inv = this.facts.inv
+      const stopped = (id: string) => inv.stopped.has(id) || this.plans.some(p => /^(Stop|Avoid) /.test(p) && planKey(p) === drugById.get(id)?.label.toLowerCase())
+      person.lastSeen = today
+      person.medicines = [...new Set([...person.medicines, ...inv.taking.keys(), ...inv.prescribed.keys()])].filter(id => !stopped(id))
+      for (const a of inv.saidAllergies.values()) if (!person.allergies.includes(a.shown)) person.allergies.push(a.shown)
+      this.services.memory.savePerson(person)
+      Object.assign(this.patient, personPatient(person))
+    }
     this.services.memory.addVisit(this.patient.id, {
-      date: new Date().toISOString().slice(0, 10),
-      reason: this.patient.reason,
-      said: this.bullets.filter(b => !/ · was /.test(b.text)).map(b => b.text),
+      date: today,
+      reason: this.patient.reason === 'Walk-in' ? said[0] ?? 'Walk-in' : this.patient.reason,
+      said,
       obs: [...this.obs],
       plans: [...this.plans],
       orders: [...this.orders],
       followup: this.followup,
-      ...(this.consentOk === true ? { notes: ['Consent given'] } : {}),
+      notes: [...this.ledger.filter(i => i.verb !== 'Ask' && !i.id.startsWith('id:')).map(i => `${i.verb}: ${i.text}`), ...(this.consentOk === true ? ['Consent given'] : [])],
     })
     for (const a of askRules) {
       if (![...this.shown].includes(a.id)) continue
@@ -1003,6 +1478,7 @@ export class Session {
   private writeSttPrompt() {
     const meds = this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug)
     const extra = [
+      `${this.patient.full ? `Patient: ${this.patient.full}. ` : ''}Today's list: ${patients.map(p => p.full).filter(Boolean).join(', ')}.`,
       `This patient takes ${meds.join(', ')}.`,
       this.patient.allergies.length ? `Allergic to ${this.patient.allergies.join(', ')}.` : '',
       this.services.memory.doctor.terms.length ? `Also: ${this.services.memory.doctor.terms.slice(-20).join(', ')}.` : '',
@@ -1035,7 +1511,8 @@ export class Session {
       }
       case 'listen': {
         const available = this.activeAvailability()
-        s.status = available ? fit(`● ${available.text}`, 30) : '● Listening'
+        // the name appears once the person in the room has said it (G2's font has no tick glyph)
+        s.status = available ? fit(`● ${available.text}`, 30) : this.idConfirmed ? `● Listening · ${this.patient.name}` : '● Listening'
         s.suggestion = this.current && { id: this.current.id, verb: this.current.verb, text: this.current.text, basis: this.current.basis }
         break
       }
@@ -1043,11 +1520,13 @@ export class Session {
         s.status = '○ Paused'
         break
       case 'basis':
-        s.status = this.current?.verb === 'Note' ? 'Why this note' : this.current?.verb === 'Check' ? 'Why this check' : 'Why this question'
+        s.status = this.current?.verb === 'Note' ? 'Why this note' : this.current?.verb === 'Check' ? 'Why this check' : this.current?.verb === 'Consider' ? 'Why consider this' : 'Why this question'
         s.suggestion = this.current && { id: this.current.id, verb: this.current.verb, text: this.current.text, basis: this.current.basis }
         break
       case 'close': {
-        s.status = 'Close visit?'
+        // before anything is sent: how many leads were raised and never acted on (they are in the note's plan)
+        const open = openLeads(this)
+        s.status = this.sending ? 'Writing the letter…' : open ? `Close visit? · ${open} open` : 'Close visit?'
         s.close = this.closeItems()
         if (this.closeAssessment) s.assessment = true
         break

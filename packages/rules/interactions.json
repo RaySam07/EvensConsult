@@ -1,26 +1,55 @@
 {
-  "_about": "High-severity pairs only. A Note appears when one side is on the record or said aloud and the other side is said aloud. 'say' is what the lens shows after the record drug name. Sources are the drug-label sections clinicians already use.",
+  "_about": "High-severity pairs only. A Note appears when one side is on the record or said aloud and the other side is said aloud. 'say' is what the lens shows after the drug names. Sources are the drug-label and BNF sections clinicians already use.",
   "pairs": [
     { "id": "anticoag-nsaid", "a": "anticoagulant", "b": "nsaid", "risk": "Higher bleeding risk", "say": "avoid NSAIDs", "source": "Warfarin label, interactions", "resolve": ["stop", "paracetamol", "instead", "avoid"] },
     { "id": "anticoag-antiplatelet", "a": "anticoagulant", "b": "antiplatelet", "risk": "Higher bleeding risk", "say": "check antiplatelet", "source": "Warfarin label, interactions", "resolve": ["stop", "keep", "cardiologist"] },
-    { "id": "vka-booster", "a": "vka", "b": "warfarin_booster", "risk": "Warfarin effect rises", "say": "check INR plan", "source": "Warfarin label, interactions", "resolve": ["inr", "blood test", "check"] },
+    { "id": "vka-booster", "a": "vka", "b": "warfarin_booster", "risk": "Warfarin effect rises, INR can climb", "say": "check INR plan", "source": "Warfarin label, interactions", "resolve": ["inr", "blood test", "check"] },
     { "id": "ssri-tramadol", "a": "ssri", "b": "opioid", "requireB": "tramadol", "risk": "Serotonin and seizure risk", "say": "tramadol risk", "source": "Tramadol label, interactions", "resolve": ["stop", "instead", "avoid"] },
     { "id": "ssri-nsaid", "a": "ssri", "b": "nsaid", "risk": "Higher bleeding risk", "say": "bleeding risk", "source": "SSRI label, interactions", "resolve": ["stop", "paracetamol", "instead", "avoid"] },
     { "id": "ssri-triptan", "a": "ssri", "b": "triptan", "risk": "Serotonin syndrome risk", "say": "watch with triptan", "source": "Triptan label, interactions", "resolve": ["aware", "watch", "instead"] },
     { "id": "pde5-nitrate", "a": "pde5", "b": "nitrate", "risk": "Severe drop in blood pressure", "say": "never with nitrates", "source": "Sildenafil label, contraindications", "resolve": ["stop", "avoid", "don't"] },
     { "id": "opioid-benzo", "a": "opioid", "b": "benzodiazepine", "risk": "Breathing can slow dangerously", "say": "opioid + benzo", "source": "FDA boxed warning, opioids", "resolve": ["stop", "avoid", "reduce"] },
+    { "id": "opioid-gabapentinoid", "a": "gabapentinoid", "b": "opioid", "risk": "Breathing can slow dangerously", "say": "opioid risk", "source": "MHRA Drug Safety Update, gabapentinoids", "resolve": ["stop", "avoid", "reduce", "lowest"] },
     { "id": "acei-potassium", "a": "acei", "b": "potassium", "risk": "Potassium can climb too high", "say": "check potassium", "source": "ACE inhibitor label, interactions", "resolve": ["potassium", "blood test", "stop"] },
     { "id": "acei-ksparing", "a": "acei", "b": "potassium_sparing", "risk": "Potassium can climb too high", "say": "check potassium", "source": "ACE inhibitor label, interactions", "resolve": ["potassium", "blood test"] },
     { "id": "arb-potassium", "a": "arb", "b": "potassium", "risk": "Potassium can climb too high", "say": "check potassium", "source": "ARB label, interactions", "resolve": ["potassium", "blood test", "stop"] },
+    { "id": "ssri-nsaid", "a": "ssri", "b": "nsaid", "risk": "Higher bleeding risk, especially in the gut", "say": "bleeding risk", "source": "BNF SSRIs, interactions", "resolve": ["stop", "paracetamol", "instead", "avoid", "ppi", "omeprazole"] },
+    { "id": "mtx-nsaid", "a": "methotrexate", "b": "nsaid", "risk": "Methotrexate level can rise", "say": "avoid NSAIDs", "source": "Methotrexate label, interactions", "resolve": ["stop", "paracetamol", "instead", "avoid"] },
     { "id": "arb-ksparing", "a": "arb", "b": "potassium_sparing", "risk": "Potassium can climb too high", "say": "check potassium", "source": "ARB label, interactions", "resolve": ["potassium", "blood test"] },
     { "id": "statin-macrolide", "a": "statin_3a4", "b": "cyp3a4_inhibitor", "risk": "Muscle damage risk", "say": "pause the statin?", "source": "Simvastatin label, interactions", "resolve": ["pause", "stop", "hold"] },
-    { "id": "mtx-trimethoprim", "a": "methotrexate", "b": "trimethoprim", "risk": "Blood count can crash", "say": "avoid trimethoprim", "source": "Methotrexate label, interactions", "resolve": ["instead", "different", "avoid"] },
-    { "id": "mtx-nsaid", "a": "methotrexate", "b": "nsaid", "risk": "Methotrexate level can rise", "say": "avoid NSAIDs", "source": "Methotrexate label, interactions", "resolve": ["stop", "paracetamol", "instead", "avoid"] },
+    { "id": "mtx-trimethoprim", "a": "methotrexate", "b": "trimethoprim", "risk": "Blood count can crash", "say": "avoid trimethoprim", "source": "Methotrexate label, interactions", "resolve": ["instead", "different", "avoid", "nitrofurantoin"] },
     { "id": "lithium-nsaid", "a": "lithium", "b": "nsaid", "risk": "Lithium level can rise", "say": "avoid NSAIDs", "source": "Lithium label, interactions", "resolve": ["stop", "paracetamol", "instead"] },
     { "id": "lithium-acei", "a": "lithium", "b": "acei", "risk": "Lithium level can rise", "say": "check lithium level", "source": "Lithium label, interactions", "resolve": ["level", "blood test"] },
-    { "id": "digoxin-amiodarone", "a": "digoxin", "b": "amiodarone", "risk": "Digoxin level can rise", "say": "lower digoxin?", "source": "Amiodarone label, interactions", "resolve": ["reduce", "lower", "halve", "level"] }
+    { "id": "lithium-arb", "a": "lithium", "b": "arb", "risk": "Lithium level can rise", "say": "check lithium level", "source": "Lithium label, interactions", "resolve": ["level", "blood test"] },
+    { "id": "lithium-thiazide", "a": "lithium", "b": "thiazide", "risk": "Lithium level can rise", "say": "check lithium level", "source": "Lithium label, interactions", "resolve": ["level", "blood test", "instead"] },
+    { "id": "digoxin-amiodarone", "a": "digoxin", "b": "amiodarone", "risk": "Digoxin level can rise", "say": "lower digoxin?", "source": "Amiodarone label, interactions", "resolve": ["reduce", "lower", "halve", "level"] },
+    { "id": "digoxin-macrolide", "a": "digoxin", "b": "macrolide", "risk": "Digoxin level can rise", "say": "digoxin level?", "source": "Clarithromycin label, interactions", "resolve": ["level", "instead", "different"] }
+  ],
+  "duplicates": [
+    { "id": "dup-paracetamol", "class": "contains_paracetamol", "text": "Double paracetamol · {b}", "risk": "Both contain paracetamol: overdose risk", "source": "BNF paracetamol, combination products", "resolve": ["stop", "one or the other", "not both", "don't take"] },
+    { "id": "dup-nsaid", "class": "nsaid", "text": "Two NSAIDs · {a} + {b}", "risk": "Two anti-inflammatories: bleeding and kidney risk", "source": "BNF NSAIDs, cautions", "resolve": ["stop", "one", "not both", "don't take"] },
+    { "id": "dup-ssri", "class": "ssri", "text": "Two SSRIs · {a} + {b}", "risk": "Two SSRIs: serotonin syndrome risk", "source": "BNF SSRIs, interactions", "resolve": ["stop", "switch", "instead"] }
   ],
   "allergies": [
-    { "id": "penicillin-allergy", "allergy": "penicillin", "class": "penicillin", "risk": "Recorded penicillin allergy", "say": "is a penicillin", "source": "Patient record, allergies", "resolve": ["instead", "different", "allergy", "doxycycline", "clarithromycin"] }
-  ]
+    { "id": "allergy-penicillin", "allergen": "penicillin", "class": "penicillin", "verb": "Note", "say": "penicillin allergy", "risk": "Recorded penicillin allergy", "source": "Patient record, allergies", "resolve": ["instead", "different", "doxycycline", "clarithromycin"] },
+    { "id": "allergy-pen-ceph", "allergen": "penicillin", "class": "cephalosporin", "verb": "Check", "say": "penicillin allergy", "risk": "Small cross-reaction risk with a penicillin allergy: what was the reaction?", "source": "BNF cephalosporins, cautions", "resolve": ["reaction", "what happened", "anaphylaxis", "instead", "different"] },
+    { "id": "allergy-sulfa", "allergen": "sulfonamide", "class": "sulfonamide", "verb": "Note", "say": "sulfa allergy", "risk": "Recorded sulfonamide allergy", "source": "Patient record, allergies", "resolve": ["instead", "different", "nitrofurantoin"] },
+    { "id": "allergy-nsaid", "allergen": "nsaid", "class": "nsaid", "verb": "Note", "say": "NSAID allergy", "risk": "Recorded NSAID or aspirin allergy: NSAIDs cross-react", "source": "BNF NSAIDs, contraindications", "resolve": ["instead", "paracetamol", "different", "avoid"] },
+    { "id": "allergy-opioid", "allergen": "opioid", "class": "opioid", "verb": "Note", "say": "opioid allergy", "risk": "Recorded opioid reaction: allergy or side effect?", "source": "Patient record, allergies", "resolve": ["reaction", "what happened", "instead", "different"] },
+    { "id": "allergy-ceph", "allergen": "cephalosporin", "class": "cephalosporin", "verb": "Note", "say": "cephalosporin allergy", "risk": "Recorded cephalosporin allergy", "source": "Patient record, allergies", "resolve": ["instead", "different"] },
+    { "id": "allergy-ceph-pen", "allergen": "cephalosporin", "class": "penicillin", "verb": "Check", "say": "cephalosporin allergy", "risk": "Small cross-reaction risk with a cephalosporin allergy", "source": "BNF penicillins, cautions", "resolve": ["reaction", "what happened", "instead", "different"] },
+    { "id": "allergy-macrolide", "allergen": "macrolide", "class": "macrolide", "verb": "Note", "say": "macrolide allergy", "risk": "Macrolide allergy: the class cross-reacts", "source": "BNF macrolides, contraindications", "resolve": ["instead", "different", "doxycycline", "amoxicillin"] },
+    { "id": "allergy-tetracycline", "allergen": "tetracycline", "class": "tetracycline", "verb": "Note", "say": "tetracycline allergy", "risk": "Tetracycline allergy: the class cross-reacts", "source": "BNF tetracyclines, contraindications", "resolve": ["instead", "different", "clarithromycin", "amoxicillin"] }
+  ],
+  "allergens": {
+    "_about": "Words a record or a patient uses for an allergy, mapped to the drug class it covers. Drug names resolve through drugs.json.",
+    "penicillin": "penicillin", "penicillins": "penicillin",
+    "sulfa": "sulfonamide", "sulpha": "sulfonamide", "sulfonamide": "sulfonamide", "sulfonamides": "sulfonamide", "sulphonamide": "sulfonamide", "sulfa drugs": "sulfonamide",
+    "nsaid": "nsaid", "nsaids": "nsaid", "anti-inflammatories": "nsaid", "anti-inflammatory": "nsaid",
+    "nonsteroidal anti-inflammatory": "nsaid", "non-steroidal anti-inflammatory": "nsaid", "nonsteroidal anti-inflammatories": "nsaid", "non-steroidal anti-inflammatories": "nsaid",
+    "opioid": "opioid", "opioids": "opioid", "opiate": "opioid", "opiates": "opioid",
+    "cephalosporin": "cephalosporin", "cephalosporins": "cephalosporin",
+    "macrolide": "macrolide", "macrolides": "macrolide",
+    "tetracycline": "tetracycline", "tetracyclines": "tetracycline"
+  }
 }

@@ -31,6 +31,23 @@ export interface DoctorMemory {
   habits: Record<string, RuleHabit>
 }
 
+/** Someone who walked in and said their name: remembered so the next visit starts from what they told us. */
+export interface Person {
+  id: string
+  /** as they said it: "Rayan" or "Rayan Sameer" */
+  full: string
+  age?: number
+  dob?: string
+  sex?: 'F' | 'M'
+  language?: string
+  firstSeen: string
+  lastSeen?: string
+  /** medicine ids they said they take (or were started on) */
+  medicines: string[]
+  /** allergies as they said them: "penicillin", "latex" */
+  allergies: string[]
+}
+
 export interface MemoryStore {
   doctor: DoctorMemory
   patient(id: string): PatientMemory
@@ -40,6 +57,9 @@ export interface MemoryStore {
   learn(heard: string, correct: string): void
   habit(rule: string): RuleHabit
   saveDoctor(): void
+  /** Everyone who has walked in and said their name. */
+  people(): Person[]
+  savePerson(p: Person): void
 }
 
 export const blankDoctor = (): DoctorMemory => ({ corrections: [], terms: [], habits: {} })
@@ -54,6 +74,22 @@ export function seededPatient(id: string): PatientMemory {
 export class InMemoryStore implements MemoryStore {
   doctor: DoctorMemory = blankDoctor()
   protected patients = new Map<string, PatientMemory>()
+  protected folks: Person[] = []
+
+  people(): Person[] {
+    return this.folks
+  }
+
+  savePerson(p: Person) {
+    const i = this.folks.findIndex(x => x.id === p.id)
+    if (i >= 0) this.folks[i] = p
+    else this.folks.push(p)
+    this.savePeople()
+  }
+
+  protected savePeople() {
+    // In memory only.
+  }
 
   patient(id: string): PatientMemory {
     let p = this.patients.get(id)

@@ -1,9 +1,10 @@
-import './env'
+import './env' // .env, then .local/.env (private keys), before anything reads them
 import { randomUUID } from 'node:crypto'
-import { createServer } from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { WebSocketServer, type WebSocket } from 'ws'
-import type { ClientMsg, LiveInfo, ServerMsg } from '../../../packages/protocol/index'
+import type { ClientMsg, DocKind, LiveInfo, ServerMsg } from '../../../packages/protocol/index'
 import { Session } from './session'
+import { MAX_BYTES, readDocument, readerMode } from './reader/read'
 import { Stt } from './stt'
 import { patients } from './engine/rules-data'
 import { exchangeGoogleCode, googleAuthUrl, googleOAuthConfigured, oauthRedirectUri } from './integrations/google'
@@ -44,25 +45,34 @@ function broadcast(msg: ServerMsg) {
   const s = JSON.stringify(msg)
   for (const ws of clients) if (ws.readyState === ws.OPEN) ws.send(s)
 }
+// someone new said their name: the studio's list of today's patients updates
+session.onRoster = () => broadcast({ type: 'live', info: info() })
 
 function info(): LiveInfo {
-  return { stt: !STT_ON ? 'off' : stt?.ready ? 'ready' : 'loading', device: stt?.device, speaker: session.speaker, replay: !!REPLAY }
+  return {
+    stt: !STT_ON ? 'off' : stt?.ready ? 'ready' : 'loading',
+    device: stt?.device,
+    speaker: session.speaker,
+    replay: !!REPLAY,
+    patients: patients.map(p => ({ id: p.id, name: Number.isFinite(p.age) ? `${p.name}, ${p.age}` : p.name, reason: p.reason })),
+  }
 }
 
 const stt = STT_ON
   ? new Stt({
       ready: () => broadcast({ type: 'live', info: info() }),
       speech: () => session.listening && broadcast({ type: 'hearing', speaking: true }),
+      end: () => session.listening && broadcast({ type: 'hearing', speaking: false }),
       partial: text => {
         if (!session.listening) return
         broadcast({ type: 'hearing', speaking: true, partial: text })
         session.preview(text)
       },
-      final: (text, ms) => {
+      final: (text, ms, span) => {
         if (!session.listening) return
         if (process.env.DEBUG_INPUT) console.log(`heard (${ms} ms): ${text}`)
         broadcast({ type: 'hearing', speaking: false })
-        session.heardLive(text)
+        session.heardLive(text, span)
       },
     })
   : undefined
@@ -85,7 +95,7 @@ const http = createServer(async (req, res) => {
   const origin = req.headers.origin
   // Never wildcard clinical state: a malicious website should not be able to read a local consultation.
   if (origin && configuredOrigins.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin)
-  if ((url.pathname === '/health' || url.pathname === '/state' || url.pathname === '/outputs' || url.pathname === '/deliveries' || url.pathname === '/integrations' || url.pathname === '/audit') && !authorized(url)) {
+  if ((url.pathname === '/health' || url.pathname === '/state' || url.pathname === '/visit' || url.pathname === '/outputs' || url.pathname === '/deliveries' || url.pathname === '/integrations' || url.pathname === '/audit') && !authorized(url)) {
     res.writeHead(401, { 'content-type': 'text/plain' }).end('token required')
     return
   }
@@ -155,8 +165,76 @@ const http = createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ entries: readAuditEntries(process.env), verification: verifyAudit(process.env) }))
     return
   }
+  if (url.pathname === '/visit') {
+    // the whole visit as the engine sees it: for the studio and the live test runner
+    res.writeHead(200, { 'content-type': 'application/json' }).end(
+      JSON.stringify({
+        patient: session.patient.id,
+        patientName: session.patient.full,
+        idConfirmed: session.idConfirmed,
+        bullets: session.bullets.map(b => b.text),
+        plans: session.plans,
+        orders: session.orders,
+        obs: session.obs,
+        followup: session.followup ?? null,
+        utterances: session.utterances,
+        insights: session.insights(),
+      }),
+    )
+    return
+  }
+  if (url.pathname === '/document') {
+    addDocument(req, res)
+    return
+  }
   res.writeHead(404).end()
 })
+
+const KINDS: DocKind[] = ['lab_report', 'letter', 'medicine_box', 'medicine_list', 'clinical_photo', 'other']
+
+/**
+ * POST /document?name=<file>&kind=<DocKind>, body = the file. Only from this computer: patient documents
+ * never come in over the network. The file is read and dropped; only what was read is kept.
+ */
+function addDocument(req: IncomingMessage, res: ServerResponse) {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type' }).end()
+    return
+  }
+  if (req.method !== 'POST') {
+    res.writeHead(405).end()
+    return
+  }
+  if (!/^(127\.|::1$|::ffff:127\.)/.test(req.socket.remoteAddress ?? '')) {
+    res.writeHead(403, { 'content-type': 'text/plain' }).end('Documents can only be added from this computer.')
+    return
+  }
+  const url = new URL(req.url ?? '', 'http://localhost')
+  const name = (url.searchParams.get('name') ?? 'document').slice(0, 120)
+  const kind = KINDS.find(k => k === url.searchParams.get('kind')) ?? 'other'
+  const mime = String(req.headers['content-type'] ?? '').split(';')[0].trim()
+  const limit = MAX_BYTES.pdf + 1024
+  if (Number(req.headers['content-length'] ?? 0) > limit) {
+    res.writeHead(413, { 'content-type': 'text/plain' }).end('File too large.')
+    return
+  }
+  const parts: Buffer[] = []
+  let size = 0
+  req.on('data', (c: Buffer) => {
+    size += c.length
+    if (size > limit) req.destroy()
+    else parts.push(c)
+  })
+  req.on('end', () => {
+    const bytes = Buffer.concat(parts)
+    const doc = session.addDocument(name, kind)
+    res.writeHead(202, { 'content-type': 'application/json' }).end(JSON.stringify({ id: doc.id }))
+    void readDocument({ name, mime, bytes, kind }).then(outcome => {
+      if (process.env.DEBUG_INPUT) console.log(`document ${doc.id} ${name}: ${outcome.status}${'error' in outcome ? ` (${outcome.error})` : ''}`)
+      session.documentRead(doc.id, outcome)
+    })
+  })
+}
 
 const wss = new WebSocketServer({
   server: http,
@@ -226,6 +304,11 @@ wss.on('connection', (ws: WebSocket) => {
       case 'consent':
         session.consent(msg.ok)
         break
+      case 'patient':
+        // open a patient from today's list (the studio's picker, and the test runner)
+        session.reset(msg.id)
+        session.push()
+        break
       case 'speaker':
         session.setSpeaker(msg.mode)
         broadcast({ type: 'live', info: info() })
@@ -239,7 +322,7 @@ wss.on('connection', (ws: WebSocket) => {
 })
 
 http.listen(PORT, HOST, () => {
-  console.log(`consult server on http://${HOST}:${PORT} (ws /ws) · speech-to-text=${STT_ON ? 'local whisper' : 'off'} · replay=${REPLAY || 'off'} · speaker=${session.speaker}`)
+  console.log(`consult server on http://${HOST}:${PORT} (ws /ws) · speech-to-text=${STT_ON ? 'local whisper' : 'off'} · replay=${REPLAY || 'off'} · speaker=${session.speaker} · documents=${readerMode()}`)
 })
 
 process.on('SIGINT', () => {
