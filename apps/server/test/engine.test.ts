@@ -572,8 +572,8 @@ describe('safety rules', () => {
     expect(s.state().suggestion?.verb).not.toBe('Note')
   })
 
-  it('keeps the consultation checklist off the lens unless CHECKLIST=on', () => {
-    const quiet = visit()
+  it('keeps the consultation checklist off the lens with CHECKLIST=off', () => {
+    const quiet = visit({ CHECKLIST: 'off' })
     quiet.hear('patient', 'I get a pain in my chest sometimes.', 4)
     quiet.hear('doctor', 'Okay, let me have a look.', 70)
     expect(quiet.state().suggestion).toBeUndefined()

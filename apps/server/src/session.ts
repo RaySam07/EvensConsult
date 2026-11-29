@@ -803,13 +803,13 @@ export class Session {
   }
 
   /**
-   * The consultation checklist ("Any medicines, even over the counter?", "Any breathlessness?") is what any doctor
-   * asks anyway, so it stays off the lens. The one kept: allergies before a prescription when none are recorded,
-   * which guards a prescription. CHECKLIST=on brings the whole list back. Interactions and red flags are untouched.
+   * The consultation checklist ("Any medicines, even over the counter?", "Any breathlessness?") asks what is missing.
+   * CHECKLIST=off keeps it off the lens for a doctor who finds it obvious; the one always kept is allergies before a
+   * prescription when none are recorded, which guards a prescription. Interactions and red flags are untouched.
    */
   private checklistOn(c: Candidate) {
     if (c.basis.source !== 'Consultation checklist') return true
-    return this.services.env.CHECKLIST === 'on' || c.id === 'ask-allergies'
+    return this.services.env.CHECKLIST !== 'off' || c.id === 'ask-allergies'
   }
 
   /** A live connection from DeepSeek: shown above the pre-visit cues, below every rule-based safety prompt. */
