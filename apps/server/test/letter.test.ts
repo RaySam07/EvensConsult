@@ -53,7 +53,7 @@ describe('the personal letter', () => {
     expect(s.state().close?.find(c => c.id === 'letter')?.label).toBe('Letter in English')
     s.gesture('tap')
     const body = s.outputs!.letter!.body
-    expect(body.startsWith('Dear Mr Menon,')).toBe(true)
+    expect(body.startsWith('Dear R. Menon,')).toBe(true)
     expect(body).toContain('Please get help straight away if:')
     expect(body).toContain('• Call 999 if chest pain comes on at rest or lasts more than 15 minutes')
   })
