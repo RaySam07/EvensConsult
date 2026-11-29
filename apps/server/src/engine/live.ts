@@ -147,8 +147,12 @@ function quotes(words: string, sentence: string) {
  * The findings in the patient's latest sentence, kept short; a number counts only if the patient said it.
  * A finding that quotes words not in this sentence is an earlier sentence listed again, and is dropped.
  */
+const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, hundred: 100 }
+/** Numbers the patient said, as digits or words: "four or five cans" said 4 and 5. */
+const spokenNumbers = (s: string) => [...numbersIn(s), ...(s.toLowerCase().match(/[a-z]+/g) ?? []).filter(w => w in NUMBER_WORDS).map(w => String(NUMBER_WORDS[w]))]
+
 export function groundTook(raw: Record<string, unknown>, sentence: string): Finding[] {
-  const said = new Set(numbersIn(sentence))
+  const said = new Set(spokenNumbers(sentence))
   const out: Finding[] = []
   for (const t of Array.isArray(raw.took) ? raw.took : []) {
     const words = (t as Record<string, unknown>)?.words

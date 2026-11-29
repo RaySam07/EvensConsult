@@ -125,6 +125,8 @@ describe('the live partner in a session', () => {
 
   it('writes DeepSeek\'s breakdown under the sentence and into the note, dropping numbers the patient never said', async () => {
     expect(groundTook({ took: [{ finding: 'Thirst', detail: 'constant' }, { finding: 'Nocturia', detail: null }, { finding: 'Weight loss', detail: '7 kg' }] }, "I'm thirsty all the time and up at night to pee.")).toEqual([{ finding: 'Thirst', detail: 'constant' }, { finding: 'Nocturia' }])
+    // numbers said as words count as said: "four or five cans" is 4-5 cans
+    expect(groundTook({ took: [{ finding: 'Fizzy drinks', detail: '4-5 cans a day', words: 'four or five cans a day' }] }, 'At work I drink a lot of fizzy drinks, probably four or five cans a day.')).toEqual([{ finding: 'Fizzy drinks', detail: '4-5 cans a day' }])
     // a finding quoting an earlier sentence is a repeat: "What can this be?" holds no finding
     const asked = 'What can this be potentially? I need some consultation here.'
     expect(groundTook({ took: [{ finding: 'Stomach pain', detail: 'started last week', words: 'my stomach pain started last week' }, { finding: 'Chest pain', words: "I've got some chest pain" }] }, asked)).toEqual([])
