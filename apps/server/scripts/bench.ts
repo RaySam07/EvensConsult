@@ -39,6 +39,8 @@ const clean = [
   'I was in the war, fair enough.', 'I prefer the morning appointments.', 'Give me a minute to think.', 'I tried a new diet last month.',
   'The box was too heavy to carry.', 'She gave me a lift to the station.', "I'm on a train most days.", 'I take my time on the stairs now.',
   'Is it something serious?', "I've been more tired than usual.", 'My ankles swell in the evening.', 'I get breathless on the hill.',
+  // live run 28 Nov: "speak" became "z-pak" once that brand alias was added
+  "I'll speak to your psychiatrist about the pregnancy.", "Let's speak again on Friday.",
 ]
 
 let fixed = 0
@@ -65,7 +67,7 @@ interface Scenario {
 
 const scenarios: Scenario[] = [
   { name: 'menon', misheard: 'menon-misheard', fixes: 3, expect: { verb: 'Note', text: 'INR 3.8 · on warfarin · bleeding risk', from: 36, to: 45 } },
-  { name: 'allergy', misheard: 'allergy-misheard', fixes: 1, expect: { verb: 'Note', text: 'Penicillin allergy · amoxicillin is a penicillin', from: 15, to: 22 } },
+  { name: 'allergy', misheard: 'allergy-misheard', fixes: 1, expect: { verb: 'Note', text: 'Amoxicillin · penicillin allergy', from: 15, to: 22 } },
   { name: 'redflag', misheard: 'redflag-misheard', fixes: 1, expect: { verb: 'Check', text: 'urgent same-day review', from: 12, to: 18 } },
   { name: 'missing', misheard: 'missing-misheard', fixes: 1, expect: { verb: 'Ask', text: 'Any blood or weight loss?', from: 21, to: 28 } },
   { name: 'control', misheard: 'control-misheard', fixes: 1 },
@@ -106,21 +108,21 @@ const interactionCases: { label: string; patient?: string; speaker?: 'doctor' | 
   { label: 'third-party exact drug allergy does not warn', patient: 'nasser', steps: [{ speaker: 'patient', text: 'My father is allergic to ibuprofen.' }, { speaker: 'doctor', text: "I'll prescribe ibuprofen." }], note: false },
   { label: 'direct exact allergy answer warns', patient: 'nasser', steps: [{ speaker: 'doctor', text: 'Are you allergic to ibuprofen?' }, { speaker: 'patient', text: 'Yes.' }, { speaker: 'doctor', text: "I'll prescribe ibuprofen." }], note: true, verb: 'Note', expectedText: 'Ibuprofen allergy · same medicine' },
   { label: 'corrected exact drug allergy is retracted', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to ibuprofen.' }, { speaker: 'patient', text: 'Sorry, I am not allergic to ibuprofen.' }, { speaker: 'doctor', text: "I'll prescribe ibuprofen." }], note: false },
-  { label: 'sulfa allergy warns on co-trimoxazole', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to sulfa.' }, { speaker: 'doctor', text: "I'll prescribe co-trimoxazole." }], note: true, verb: 'Note', expectedText: 'Sulfa allergy · co-trimoxazole has sulfa' },
-  { label: 'sulfa allergy warns on a co-trimoxazole brand', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to sulfa.' }, { speaker: 'doctor', text: "I'll prescribe Septrin." }], note: true, verb: 'Note', expectedText: 'Sulfa allergy · co-trimoxazole has sulfa' },
+  { label: 'sulfa allergy warns on co-trimoxazole', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to sulfa.' }, { speaker: 'doctor', text: "I'll prescribe co-trimoxazole." }], note: true, verb: 'Note', expectedText: 'Co-trimoxazole · sulfa allergy' },
+  { label: 'sulfa allergy warns on a co-trimoxazole brand', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to sulfa.' }, { speaker: 'doctor', text: "I'll prescribe Septrin." }], note: true, verb: 'Note', expectedText: 'Co-trimoxazole · sulfa allergy' },
   { label: 'sulfa allergy does not warn on plain trimethoprim', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to sulfa.' }, { speaker: 'doctor', text: "I'll prescribe trimethoprim." }], note: false },
   { label: 'co-trimoxazole prescription keeps the combination name', patient: 'nasser', steps: [{ speaker: 'doctor', text: "I'll prescribe co-trimoxazole twice daily for five days." }], note: false, expectedPlans: ['Start co-trimoxazole twice daily for five days'] },
-  { label: 'opioid allergy warns on tramadol', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to opioids.' }, { speaker: 'doctor', text: "I'll prescribe tramadol." }], note: true, verb: 'Note', expectedText: 'Opioid allergy · tramadol is an opioid' },
-  { label: 'opiate allergy warns on codeine', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to opiates.' }, { speaker: 'doctor', text: "I'll prescribe codeine." }], note: true, verb: 'Note', expectedText: 'Opioid allergy · codeine is an opioid' },
+  { label: 'opioid allergy warns on tramadol', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to opioids.' }, { speaker: 'doctor', text: "I'll prescribe tramadol." }], note: true, verb: 'Note', expectedText: 'Tramadol · opioid allergy' },
+  { label: 'opiate allergy warns on codeine', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to opiates.' }, { speaker: 'doctor', text: "I'll prescribe codeine." }], note: true, verb: 'Note', expectedText: 'Codeine · opioid allergy' },
   { label: 'opioid allergy does not warn on paracetamol', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to opioids.' }, { speaker: 'doctor', text: "I'll prescribe paracetamol." }], note: false },
-  { label: 'macrolide allergy warns on clarithromycin', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to macrolides.' }, { speaker: 'doctor', text: "I'll prescribe clarithromycin." }], note: true, verb: 'Note', expectedText: 'Macrolide allergy · clarithromycin is a macrolide' },
-  { label: 'macrolide allergy warns on erythromycin', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to macrolides.' }, { speaker: 'doctor', text: "I'll prescribe erythromycin." }], note: true, verb: 'Note', expectedText: 'Macrolide allergy · erythromycin is a macrolide' },
+  { label: 'macrolide allergy warns on clarithromycin', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to macrolides.' }, { speaker: 'doctor', text: "I'll prescribe clarithromycin." }], note: true, verb: 'Note', expectedText: 'Clarithromycin · macrolide allergy' },
+  { label: 'macrolide allergy warns on erythromycin', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to macrolides.' }, { speaker: 'doctor', text: "I'll prescribe erythromycin." }], note: true, verb: 'Note', expectedText: 'Erythromycin · macrolide allergy' },
   { label: 'macrolide allergy does not warn on trimethoprim', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to macrolides.' }, { speaker: 'doctor', text: "I'll prescribe trimethoprim." }], note: false },
   { label: 'doxycycline prescription is recognized as a medication plan', patient: 'nasser', steps: [{ speaker: 'doctor', text: "I'll prescribe doxycycline twice daily for seven days." }], note: false, expectedPlans: ['Start doxycycline twice daily for seven days'] },
   { label: 'doxycycline does not trigger a penicillin allergy warning', patient: 'nasser', steps: [{ speaker: 'doctor', text: "I'll prescribe doxycycline." }], note: false },
   { label: 'exact doxycycline allergy warns on its brand', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to doxycycline.' }, { speaker: 'doctor', text: "I'll prescribe Vibramycin." }], note: true, verb: 'Note', expectedText: 'Doxycycline allergy · same medicine' },
-  { label: 'tetracycline class allergy warns on doxycycline', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to tetracyclines.' }, { speaker: 'doctor', text: "I'll prescribe doxycycline." }], note: true, verb: 'Note', expectedText: 'Tetracycline allergy · doxycycline is a tetracycline' },
-  { label: 'macrolide allergy warns on azithromycin', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to macrolides.' }, { speaker: 'doctor', text: "I'll prescribe azithromycin." }], note: true, verb: 'Note', expectedText: 'Macrolide allergy · azithromycin is a macrolide' },
+  { label: 'tetracycline class allergy warns on doxycycline', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to tetracyclines.' }, { speaker: 'doctor', text: "I'll prescribe doxycycline." }], note: true, verb: 'Note', expectedText: 'Doxycycline · tetracycline allergy' },
+  { label: 'macrolide allergy warns on azithromycin', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am allergic to macrolides.' }, { speaker: 'doctor', text: "I'll prescribe azithromycin." }], note: true, verb: 'Note', expectedText: 'Azithromycin · macrolide allergy' },
   { label: 'allergy mention does not erase co-mentioned current medicine', steps: [{ speaker: 'patient', text: 'I am allergic to penicillin and I take ibuprofen.' }], note: true },
   { label: 'denied allergy does not warn', patient: 'nasser', steps: [{ speaker: 'patient', text: 'I am not allergic to penicillin.' }, { speaker: 'doctor', text: "I'll prescribe amoxicillin." }], note: false },
   { label: 'hypothetical medicine permission is not use', speaker: 'patient', text: 'Can I take ibuprofen?', note: false },
@@ -194,7 +196,16 @@ const planCases: { text: string; plans: string[] }[] = [
   { text: 'I prescribed it yesterday. Amoxicillin is irrelevant today.', plans: [] },
 ]
 
+/** This engine keeps each allergy as { allergen, shown }; the team's cases compare allergen keys. */
+class KeyedExtractor extends Extractor {
+  override run(...args: Parameters<Extractor['run']>) {
+    const x = super.run(...args)
+    return { ...x, allergies: x.allergies.map(a => a.allergen), negatedAllergies: x.negatedAllergies.map(a => a.allergen) } as unknown as ReturnType<Extractor['run']>
+  }
+}
+
 function adversarialLanguage() {
+  const Extractor = KeyedExtractor
   const results: { label: string; pass: boolean; actual: unknown }[] = []
   for (const c of interactionCases) {
     const session = new Session()

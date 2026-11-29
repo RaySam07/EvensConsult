@@ -21,7 +21,7 @@ const modelReply = {
   headline: 'RUL nodule · Na 129 · Ca 2.71',
   findings: ['Sodium 129 is low; with calcium 2.71 high this pattern can come from a lung tumour', 'Potassium 6.8 is dangerously high'],
   possibilities: [
-    { condition: 'Lung cancer with paraneoplastic features', likelihood: 'likely', why: '2.1 cm RUL nodule, Na 129 and adjusted calcium 2.71 in a 64-year-old', ask: 'Weight loss, coughing blood?', check: 'CT chest with contrast' },
+    { condition: 'Lung cancer with paraneoplastic features', likelihood: 'likely', why: '2.1 cm RUL nodule, Na 129 and adjusted calcium 2.71 in a 58-year-old', ask: 'Weight loss, coughing blood?', check: 'CT chest with contrast' },
     { condition: 'Bone involvement', likelihood: 'possible', why: 'ALP 160 with calcium 2.71', ask: 'Bone or back pain?' },
     { condition: 'Infection or granuloma', likelihood: 'rule out', why: 'CRP 6 is only slightly raised' },
     { condition: 'Something to treat with amoxicillin', likelihood: 'possible', why: 'start amoxicillin for a week' },
@@ -190,7 +190,7 @@ describe('cues on the lens', () => {
     // "6" alone is not CRP 6: small numbers link only beside the value's name
     expect(evidenceFor('A 6-week history.', okafor, [bloods, xray]).map(l => l.text)).toEqual([])
     expect(evidenceFor('CRP 6 is only slightly raised.', okafor, [bloods, xray]).map(l => l.text)).toEqual(['CRP 6 high'])
-    expect(evidenceFor('Ramipril can cause a dry cough.', okafor, [bloods, xray]).map(l => l.text)).toEqual(['Ramipril 5 mg daily', 'Booked for cough, 6 weeks'])
+    expect(evidenceFor('Ramipril can cause a dry cough.', okafor, [bloods, xray]).map(l => l.text)).toEqual(['Ramipril 5 mg daily', 'Booked for cough and aches'])
   })
 
   it('adds what the patient says to the possibility it bears on, and follows each cue from waiting to asked', () => {

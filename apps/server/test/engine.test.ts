@@ -1,11 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Extractor, parseFollowup } from '../src/engine/extract'
-import { candidates, isResolved } from '../src/engine/safety'
+import { candidates, isResolved, type VisitFacts } from '../src/engine/safety'
+import { emptyInvestigation } from '../src/engine/investigate'
 import { drugById } from '../src/engine/rules-data'
 import { loadVisit } from '../src/engine/rules'
 import { Session } from '../src/session'
 import { buildOutputs } from '../src/outputs'
 import { isolatedServices } from './isolated-services'
+
+/** Hand-built facts in the shape the rules read: what the patient said they take is in the investigation too. */
+function factsOf(f: Omit<VisitFacts, 'inv' | 'durations' | 'docAlerts' | 'record'> & { record: Omit<VisitFacts['record'], 'conditions' | 'age'>; spokenAllergies?: unknown; negatedTags?: unknown }): VisitFacts {
+  const inv = emptyInvestigation()
+  for (const [id, m] of f.spokenDrugs) inv.taking.set(id, m)
+  const { spokenAllergies: _a, negatedTags: _n, ...rest } = f
+  return { ...rest, record: { conditions: [], age: NaN, ...f.record }, durations: new Map(), docAlerts: [], inv }
+}
 
 const sessions: Session[] = []
 function visit(env: Record<string, string | undefined> = {}) {
@@ -72,12 +81,12 @@ describe('extractor', () => {
       expect(gone.negated, text).toContain('chest_pain')
     }
     expect(new Extractor().run("My chest pain hasn't gone.", 'patient').tags).toContain('chest_pain')
-    expect(new Extractor().run('I had a reaction to penicillin.', 'patient').allergies).toEqual(['penicillin'])
-    expect(new Extractor().run('Penicillin gives me a rash.', 'patient').allergies).toEqual(['penicillin'])
-    expect(new Extractor().run('I get a rash with penicillin.', 'patient').allergies).toEqual(['penicillin'])
+    expect(new Extractor().run('I had a reaction to penicillin.', 'patient').allergies.map(a => a.allergen)).toEqual(['penicillin'])
+    expect(new Extractor().run('Penicillin gives me a rash.', 'patient').allergies.map(a => a.allergen)).toEqual(['penicillin'])
+    expect(new Extractor().run('I get a rash with penicillin.', 'patient').allergies.map(a => a.allergen)).toEqual(['penicillin'])
     expect(new Extractor().run('I have a penicillin allergy.', 'patient').drugs).toEqual([])
     expect(new Extractor().run('Penicillin gives me a rash.', 'patient').drugs).toEqual([])
-    expect(new Extractor().run('Penicillin did not give me a rash.', 'patient').negatedAllergies).toEqual(['penicillin'])
+    expect(new Extractor().run('Penicillin did not give me a rash.', 'patient').negatedAllergies.map(a => a.allergen)).toEqual(['penicillin'])
     expect(new Extractor().run('I am allergic to penicillin and I take ibuprofen.', 'patient').drugs.map(d => d.id)).toEqual(['ibuprofen'])
     expect(new Extractor().run('I had no reaction to penicillin.', 'patient').bullets).toEqual([])
     expect(new Extractor().run('My chest hurts.', 'patient').tags).toContain('chest_pain')
@@ -180,8 +189,8 @@ describe('the Menon visit', () => {
     expect(seen[8]).toBe('Note: INR 3.8 · on warfarin · bleeding risk')
     // the doctor stops the ibuprofen, so the note goes and the ECG check comes back
     expect(seen[9]).toBe('Check: ECG')
-    // the doctor orders the ECG
-    expect(seen[10]).toBeUndefined()
+    // the doctor orders the ECG: the investigator offers what to rule out next
+    expect(seen[10]).toBe('Consider: Angina? · ECG, chest pain clinic')
     // never a suggestion the doctor had already covered
     expect(seen.filter(Boolean).every(x => !x!.startsWith('Ask'))).toBe(true)
   })
@@ -209,7 +218,10 @@ describe('the Menon visit', () => {
       'BP 138/86 · was 152/94', // today's reading next to the last one in memory
     ])
     const o = buildOutputs(s)
-    expect(o.note.soap.p).toBe('Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning.')
+    // the plan of action: what the doctor agreed, the next steps for what was raised, and the safety-net words
+    expect(o.note.soap.p.startsWith('Agreed: stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning. ')).toBe(true)
+    expect(o.note.soap.p).toContain('Angina: resting 12-lead ECG; refer to the rapid-access chest pain clinic')
+    expect(o.note.soap.p).toContain('Safety-net to give: call 999 if chest pain comes on at rest')
     expect(o.note.soap.o).toBe('BP 138/86.')
     expect(o.followup?.when).toBe('Tuesday morning')
     expect(o.orders).toEqual(['ECG for R. Menon'])
@@ -221,13 +233,13 @@ describe('safety rules', () => {
     const s = visit()
     s.hear('patient', 'I have a sore throat and a fever.', 5)
     s.hear('doctor', "I'll prescribe amoxicillin for a week.", 20)
-    expect(s.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(s.state().suggestion?.text).toBe('Amoxicillin · penicillin allergy')
     const spoken = visit()
     spoken.reset('nasser')
     spoken.start()
     spoken.hear('patient', 'I am allergic to penicillin.', 5)
     spoken.hear('doctor', "I'll prescribe amoxicillin.", 10)
-    expect(spoken.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(spoken.state().suggestion?.text).toBe('Amoxicillin · penicillin allergy')
     expect(spoken.state().suggestion?.basis.risk).toBe('Allergy said this visit')
     const bareAnswer = visit()
     bareAnswer.reset('nasser')
@@ -235,7 +247,7 @@ describe('safety rules', () => {
     bareAnswer.hear('doctor', 'Any allergies?', 4)
     bareAnswer.hear('patient', 'Penicillin.', 5)
     bareAnswer.hear('doctor', "I'll prescribe amoxicillin.", 10)
-    expect(bareAnswer.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(bareAnswer.state().suggestion?.text).toBe('Amoxicillin · penicillin allergy')
     expect(bareAnswer.bullets.map(b => b.text)).toContain('Penicillin allergy')
     const directQuestion = visit()
     directQuestion.reset('nasser')
@@ -248,7 +260,7 @@ describe('safety rules', () => {
     directQuestion.hear('doctor', 'Are you allergic to penicillin?', 4)
     directQuestion.hear('patient', 'Yes.', 5)
     directQuestion.hear('doctor', "I'll prescribe amoxicillin.", 6)
-    expect(directQuestion.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(directQuestion.state().suggestion?.text).toBe('Amoxicillin · penicillin allergy')
     expect(directQuestion.coded.some(c => c.text === 'Penicillin (said)')).toBe(false)
     const directDenial = visit()
     directDenial.reset('nasser')
@@ -290,7 +302,7 @@ describe('safety rules', () => {
     alias.start()
     alias.hear('patient', 'I am allergic to amoxicillin.', 5)
     alias.hear('doctor', "I'll prescribe amoxicillin.", 10)
-    expect(alias.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(alias.state().suggestion?.text).toBe('Amoxicillin · penicillin allergy')
 
     const sameSentenceCorrection = visit()
     sameSentenceCorrection.reset('nasser')
@@ -304,14 +316,14 @@ describe('safety rules', () => {
     reversedCorrection.start()
     reversedCorrection.hear('patient', 'I am not allergic to penicillin, but actually I am allergic to penicillin.', 5)
     reversedCorrection.hear('doctor', "I'll prescribe amoxicillin.", 10)
-    expect(reversedCorrection.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(reversedCorrection.state().suggestion?.text).toBe('Amoxicillin · penicillin allergy')
 
     const fluclox = visit()
     fluclox.reset('nasser')
     fluclox.start()
     fluclox.hear('patient', 'I am allergic to penicillin.', 5)
     fluclox.hear('doctor', "I'll prescribe flucloxacillin.", 10)
-    expect(fluclox.state().suggestion?.text).toBe('Penicillin allergy · flucloxacillin is a penicillin')
+    expect(fluclox.state().suggestion?.text).toBe('Flucloxacillin · penicillin allergy')
 
     const familyAllergy = visit()
     familyAllergy.reset('nasser')
@@ -325,14 +337,14 @@ describe('safety rules', () => {
     plural.start()
     plural.hear('patient', 'I am allergic to penicillins.', 5)
     plural.hear('doctor', "I'll prescribe amoxicillin.", 10)
-    expect(plural.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(plural.state().suggestion?.text).toBe('Amoxicillin · penicillin allergy')
 
     const british = visit()
     british.reset('nasser')
     british.start()
     british.hear('patient', 'I am allergic to amoxycillin.', 5)
     british.hear('doctor', "I'll prescribe amoxycillin.", 10)
-    expect(british.state().suggestion?.text).toBe('Penicillin allergy · amoxicillin is a penicillin')
+    expect(british.state().suggestion?.text).toBe('Amoxicillin · penicillin allergy')
     const exact = visit()
     exact.reset('nasser')
     exact.start()
@@ -372,7 +384,7 @@ describe('safety rules', () => {
     classAllergy.hear('patient', 'I am allergic to NSAIDs.', 4)
     expect(classAllergy.bullets.map(b => b.text)).toContain('NSAID allergy')
     classAllergy.hear('doctor', "I'll prescribe ibuprofen.", 8)
-    expect(classAllergy.state().suggestion?.text).toBe('NSAID allergy · ibuprofen is an NSAID')
+    expect(classAllergy.state().suggestion?.text).toBe('Ibuprofen · NSAID allergy')
 
     const classDirect = visit()
     classDirect.reset('nasser')
@@ -380,7 +392,7 @@ describe('safety rules', () => {
     classDirect.hear('doctor', 'Are you allergic to NSAIDs?', 4)
     classDirect.hear('patient', 'Yes.', 5)
     classDirect.hear('doctor', "I'll prescribe ibuprofen.", 8)
-    expect(classDirect.state().suggestion?.text).toBe('NSAID allergy · ibuprofen is an NSAID')
+    expect(classDirect.state().suggestion?.text).toBe('Ibuprofen · NSAID allergy')
 
     const classBare = visit()
     classBare.reset('nasser')
@@ -388,7 +400,7 @@ describe('safety rules', () => {
     classBare.hear('doctor', 'Any allergies?', 4)
     classBare.hear('patient', 'NSAID.', 5)
     classBare.hear('doctor', "I'll prescribe ibuprofen.", 8)
-    expect(classBare.state().suggestion?.text).toBe('NSAID allergy · ibuprofen is an NSAID')
+    expect(classBare.state().suggestion?.text).toBe('Ibuprofen · NSAID allergy')
 
     const classDenied = visit()
     classDenied.reset('nasser')
@@ -411,7 +423,7 @@ describe('safety rules', () => {
     classSafe.start()
     classSafe.hear('patient', 'I am allergic to NSAIDs.', 4)
     classSafe.hear('doctor', "I'll prescribe paracetamol.", 8)
-    expect(classSafe.state().suggestion?.text).not.toBe('NSAID allergy · paracetamol is an NSAID')
+    expect(classSafe.state().suggestion?.text).not.toBe('Paracetamol · NSAID allergy')
 
     const sulfa = visit()
     sulfa.reset('nasser')
@@ -419,14 +431,14 @@ describe('safety rules', () => {
     sulfa.hear('patient', 'I am allergic to sulfa.', 4)
     expect(sulfa.bullets.map(b => b.text)).toContain('Sulfa allergy')
     sulfa.hear('doctor', "I'll prescribe co-trimoxazole.", 8)
-    expect(sulfa.state().suggestion?.text).toBe('Sulfa allergy · co-trimoxazole has sulfa')
+    expect(sulfa.state().suggestion?.text).toBe('Co-trimoxazole · sulfa allergy')
 
     const sulfaBrand = visit()
     sulfaBrand.reset('nasser')
     sulfaBrand.start()
     sulfaBrand.hear('patient', 'I am allergic to sulfa.', 4)
     sulfaBrand.hear('doctor', "I'll prescribe Septrin.", 8)
-    expect(sulfaBrand.state().suggestion?.text).toBe('Sulfa allergy · co-trimoxazole has sulfa')
+    expect(sulfaBrand.state().suggestion?.text).toBe('Co-trimoxazole · sulfa allergy')
 
     const plainTrimethoprim = visit()
     plainTrimethoprim.reset('nasser')
@@ -445,14 +457,14 @@ describe('safety rules', () => {
     opioidAllergy.hear('patient', 'I am allergic to opioids.', 4)
     expect(opioidAllergy.bullets.map(b => b.text)).toContain('Opioid allergy')
     opioidAllergy.hear('doctor', "I'll prescribe tramadol.", 8)
-    expect(opioidAllergy.state().suggestion?.text).toBe('Opioid allergy · tramadol is an opioid')
+    expect(opioidAllergy.state().suggestion?.text).toBe('Tramadol · opioid allergy')
 
     const opiateAllergy = visit()
     opiateAllergy.reset('nasser')
     opiateAllergy.start()
     opiateAllergy.hear('patient', 'I am allergic to opiates.', 4)
     opiateAllergy.hear('doctor', "I'll prescribe codeine.", 8)
-    expect(opiateAllergy.state().suggestion?.text).toBe('Opioid allergy · codeine is an opioid')
+    expect(opiateAllergy.state().suggestion?.text).toBe('Codeine · opioid allergy')
 
     const macrolideAllergy = visit()
     macrolideAllergy.reset('nasser')
@@ -460,7 +472,7 @@ describe('safety rules', () => {
     macrolideAllergy.hear('patient', 'I am allergic to macrolides.', 4)
     expect(macrolideAllergy.bullets.map(b => b.text)).toContain('Macrolide allergy')
     macrolideAllergy.hear('doctor', "I'll prescribe clarithromycin.", 8)
-    expect(macrolideAllergy.state().suggestion?.text).toBe('Macrolide allergy · clarithromycin is a macrolide')
+    expect(macrolideAllergy.state().suggestion?.text).toBe('Clarithromycin · macrolide allergy')
 
     const macrolideSafe = visit()
     macrolideSafe.reset('nasser')
@@ -485,14 +497,14 @@ describe('safety rules', () => {
     tetracyclineClass.start()
     tetracyclineClass.hear('patient', 'I am allergic to tetracyclines.', 4)
     tetracyclineClass.hear('doctor', "I'll prescribe doxycycline.", 8)
-    expect(tetracyclineClass.state().suggestion?.text).toBe('Tetracycline allergy · doxycycline is a tetracycline')
+    expect(tetracyclineClass.state().suggestion?.text).toBe('Doxycycline · tetracycline allergy')
 
     const azithromycinMacrolide = visit()
     azithromycinMacrolide.reset('nasser')
     azithromycinMacrolide.start()
     azithromycinMacrolide.hear('patient', 'I am allergic to macrolides.', 4)
     azithromycinMacrolide.hear('doctor', "I'll prescribe azithromycin.", 8)
-    expect(azithromycinMacrolide.state().suggestion?.text).toBe('Macrolide allergy · azithromycin is a macrolide')
+    expect(azithromycinMacrolide.state().suggestion?.text).toBe('Azithromycin · macrolide allergy')
 
     const denied = visit()
     denied.reset('nasser')
@@ -579,14 +591,7 @@ describe('safety rules', () => {
     expect(quiet.state().suggestion).toBeUndefined()
   })
 
-  it('asks about spread when chest pain is not followed up (checklist on)', () => {
-    // every visit in this test runs with the consultation checklist on the lens
-    const visit = (env: Record<string, string | undefined> = { CHECKLIST: 'on' }) => {
-      const v = new Session({}, isolatedServices({ env }))
-      sessions.push(v)
-      v.start()
-      return v
-    }
+  it('asks about spread when chest pain is not followed up', () => {
     const s = visit()
     s.hear('patient', 'I get a pain in my chest sometimes.', 4)
     s.hear('doctor', 'Okay, let me have a look.', 20)
@@ -596,7 +601,8 @@ describe('safety rules', () => {
     answeredSpread.hear('patient', 'I have chest pain spreading to my arm.', 1)
     answeredSpread.hear('doctor', 'I have done an ECG.', 5)
     answeredSpread.hear('doctor', 'Anything else?', 16)
-    expect(answeredSpread.state().suggestion).toBeUndefined()
+    // never asked again; the investigator may still raise what to rule out
+    expect(answeredSpread.state().suggestion?.verb).not.toBe('Ask')
 
     const breathless = visit()
     breathless.hear('patient', 'I have chest pain and I am short of breath.', 1)
@@ -656,7 +662,7 @@ describe('recalibration', () => {
     prescribed.hear('doctor', "I'll prescribe ibuprofen.", 5)
     expect(prescribed.state().suggestion?.text).toBe('INR 3.8 · on warfarin · bleeding risk')
     // Bleeding on a blood thinner matters even when the medicine was only said aloud this visit.
-    const spokenWarfarin = candidates({
+    const spokenWarfarin = candidates(factsOf({
       now: 10,
       record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
       spokenAllergies: new Map(),
@@ -666,7 +672,7 @@ describe('recalibration', () => {
       negatedTags: new Map(),
       tags: new Map([['black_stool', { quote: 'My stools have turned black.', at: 8 }]]),
       doctor: [],
-    })
+    }))
     expect(spokenWarfarin.find(c => c.id === 'rf-bleed-anticoag')?.text).toBe('blood count today')
     const declined = visit()
     declined.hear('doctor', "I won't prescribe ibuprofen.", 5)
@@ -680,7 +686,7 @@ describe('recalibration', () => {
     noChecklist.hear('doctor', "I won't prescribe amoxicillin.", 5)
     noChecklist.hear('doctor', 'Okay.', 12)
     expect(noChecklist.state().suggestion).toBeUndefined()
-    const reverse = candidates({
+    const reverse = candidates(factsOf({
       now: 10,
       record: { drugs: [ibuprofen], texts: new Map([[ibuprofen.id, 'Ibuprofen 400 mg PRN']]), allergies: [], labs: [] },
       spokenAllergies: new Map(),
@@ -690,11 +696,11 @@ describe('recalibration', () => {
       negatedTags: new Map(),
       tags: new Map(),
       doctor: [],
-    })
+    }))
     expect(reverse.find(c => c.id.startsWith('anticoag-nsaid:'))?.text).toBe('Ibuprofen + warfarin · avoid NSAIDs')
     const oxycodone = drugById.get('oxycodone')!
     const alprazolam = drugById.get('alprazolam')!
-    const exactNames = candidates({
+    const exactNames = candidates(factsOf({
       now: 10,
       record: { drugs: [], texts: new Map(), allergies: [], labs: [] },
       spokenAllergies: new Map(),
@@ -707,7 +713,7 @@ describe('recalibration', () => {
       negatedTags: new Map(),
       tags: new Map(),
       doctor: [],
-    })
+    }))
     expect(exactNames.find(c => c.id === 'opioid-benzo:oxycodone:alprazolam')?.text).toBe('Oxycodone + alprazolam · opioid + benzo')
     const resolutionBase = { id: 'x', verb: 'Check' as const, text: 'ECG', basis: {}, priority: 1, createdAt: 2, resolve: ['ecg', 'stop'] }
     expect(isResolved(resolutionBase, [{ quote: "I won't stop ibuprofen.", at: 3 }])).toBe(false)

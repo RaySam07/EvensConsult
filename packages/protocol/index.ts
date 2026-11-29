@@ -3,7 +3,8 @@
 
 export type Screen = 'idle' | 'brief' | 'listen' | 'paused' | 'basis' | 'close' | 'sent'
 
-export type Verb = 'Ask' | 'Check' | 'Note'
+/** Note: a safety problem. Check: an exam or test. Consider: a possible cause to rule out (the doctor decides). Ask: a missing question. */
+export type Verb = 'Ask' | 'Consider' | 'Check' | 'Note'
 
 export interface Bullet {
   id: string
@@ -23,6 +24,16 @@ export interface Suggestion {
   verb: Verb
   text: string
   basis: Basis
+}
+
+/** Every lead the investigator has raised this visit, for the studio's panel. */
+export interface Insight extends Suggestion {
+  state: 'showing' | 'waiting' | 'handled' | 'resolved'
+  at: string
+  /** next steps for the plan of action, from the rule's source */
+  plan?: string
+  /** what to tell the patient to watch for */
+  safetynet?: string
 }
 
 export interface BriefView {
@@ -87,6 +98,8 @@ export interface LiveInfo {
   doctorBot?: boolean
   /** The test doctor's voice: Kokoro on this machine, or the browser's own when Kokoro is not installed. */
   voice?: 'kokoro' | 'browser'
+  /** today's clinic list, for the studio's patient picker */
+  patients?: { id: string; name: string; reason: string }[]
 }
 
 export type ClientMsg =
@@ -102,6 +115,7 @@ export type ClientMsg =
   | { type: 'correct'; index: number; text?: string; speaker?: 'doctor' | 'patient' }
   | { type: 'strike' }
   | { type: 'doctorbot'; on: boolean }
+  | { type: 'patient'; id: string }
 
 export interface TranscriptFix {
   from: string
@@ -281,6 +295,29 @@ export interface LiveLink {
   state: 'heard' | 'asked'
 }
 
+/** What the doctor can add besides speech: a lab report, a letter, medicine packaging or list, or a clinical photo. */
+export type DocKind = 'lab_report' | 'letter' | 'medicine_box' | 'medicine_list' | 'clinical_photo' | 'other'
+
+/** A document or photo added to the visit, and what was read from it. */
+export interface DocView {
+  id: string
+  name: string
+  kind: DocKind
+  /** "Lab report 27 Nov", "Medicine box", "Photo" */
+  label: string
+  /** reading: with Claude now · read: facts applied · photo: attached, not interpreted · other-patient: names someone else, not used · off: reading is switched off · failed */
+  status: 'reading' | 'read' | 'photo' | 'other-patient' | 'off' | 'failed'
+  /** what was taken from it, as the note will say it */
+  lines: string[]
+  error?: string
+  /** US dollars: what the read cost (live), or what it would cost (estimate) */
+  cost?: { usd: number; estimate: boolean }
+  /** live: read by a model · mock: a recorded reading for the demo */
+  by?: 'live' | 'mock'
+  /** the model that read it, e.g. "deepseek/deepseek-v4.1-flash" */
+  model?: string
+}
+
 export type ServerMsg =
   | { type: 'state'; state: LensState }
   | { type: 'live'; info: LiveInfo }
@@ -295,4 +332,6 @@ export type ServerMsg =
   | { type: 'deliveries'; items: Delivery[] }
   | { type: 'reports'; reports: ReportsView }
   | { type: 'say'; text: string; ms: number; audio?: string; voiceMs?: number }
+  | { type: 'insights'; items: Insight[] }
+  | { type: 'documents'; items: DocView[] }
   | { type: 'error'; message: string }

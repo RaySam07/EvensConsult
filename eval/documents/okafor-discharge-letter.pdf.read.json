@@ -1,0 +1,66 @@
+{
+  "_about": "Hand-written expected reading for demos and tests (READER=mock). Not produced by Claude.",
+  "kind": "letter",
+  "patient_name": "Joseph Okafor",
+  "patient_dob": "1968-07-02",
+  "date": "2026-11-20",
+  "results": [
+    {
+      "name": "Potassium",
+      "value": 5.6,
+      "value2": null,
+      "unit": "mmol/L",
+      "date": "2026-11-20",
+      "quote": "potassium 5.6 mmol/L"
+    },
+    {
+      "name": "eGFR",
+      "value": 52,
+      "value2": null,
+      "unit": "mL/min/1.73m2",
+      "date": "2026-11-20",
+      "quote": "eGFR 52"
+    }
+  ],
+  "medicines": [
+    {
+      "name": "Ramipril",
+      "dose": null,
+      "frequency": null,
+      "status": "stopped",
+      "quote": "Ramipril - STOPPED (hyperkalaemia)"
+    },
+    {
+      "name": "Metformin",
+      "dose": "500 mg",
+      "frequency": "twice daily",
+      "status": "current",
+      "quote": "Metformin 500 mg twice daily"
+    },
+    {
+      "name": "Atorvastatin",
+      "dose": "20 mg",
+      "frequency": "at night",
+      "status": "current",
+      "quote": "Atorvastatin 20 mg at night"
+    }
+  ],
+  "allergies": [
+    {
+      "term": "Penicillin",
+      "reaction": "rash",
+      "quote": "Allergies: Penicillin (rash)"
+    }
+  ],
+  "conditions": [
+    {
+      "name": "Hyperkalaemia",
+      "quote": "Hyperkalaemia"
+    },
+    {
+      "name": "Type 2 diabetes",
+      "quote": "Type 2 diabetes"
+    }
+  ],
+  "unreadable": false
+}

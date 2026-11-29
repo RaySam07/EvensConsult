@@ -11,10 +11,11 @@
     { "id": "rf-safety", "all": ["self_harm"], "verb": "Ask", "text": "Are you safe today?", "risk": "Thoughts of self-harm mentioned", "source": "Self-harm assessment, NICE", "resolve": ["safe", "plan", "crisis"] }
   ],
   "asks": [
-    { "id": "ask-radiation", "after": "chest_pain", "delay": 12, "text": "Does it spread to the arm or jaw?", "asked": ["arm", "jaw", "spread", "radiat", "go anywhere"] },
-    { "id": "ask-breath", "after": "chest_pain", "delay": 18, "text": "Any breathlessness?", "asked": ["breath", "breathless", "short of"] },
-    { "id": "ask-meds", "after": "any_symptom", "delay": 50, "text": "Any medicines, even over the counter?", "asked": ["taking", "medicine", "medication", "tablets", "pills", "anything for"] },
-    { "id": "ask-cough-redflags", "after": "cough", "delay": 15, "text": "Any blood or weight loss?", "asked": ["blood", "weight loss", "lost weight", "sputum"] },
-    { "id": "ask-allergies", "after": "plan_prescribe", "delay": 4, "noRecord": "allergies", "text": "Any allergies?", "asked": ["allerg"] }
+    { "id": "ask-radiation", "after": "chest_pain", "delay": 12, "covers": "radiation_arm_jaw", "text": "Does it spread to the arm or jaw?", "asked": ["arm", "jaw", "spread", "radiat", "go anywhere"] },
+    { "id": "ask-breath", "after": "chest_pain", "delay": 18, "covers": "breathless", "text": "Any breathlessness?", "asked": ["breath", "breathless", "short of"] },
+    { "id": "ask-meds", "after": "plan_prescribe", "delay": 2, "covers": "medicines", "text": "Before prescribing: any other medicines?", "asked": ["taking", "medicine", "medication", "tablets", "pills", "anything for", "over the counter"], "risk": "A new prescription meets whatever else they take, including over the counter", "source": "Medicines reconciliation, NICE NG5" },
+    { "id": "ask-cough-redflags", "after": "cough", "delay": 15, "text": "Any blood or weight loss?", "asked": ["blood", "weight loss", "lost weight", "losing weight", "sputum", "phlegm"], "risk": "Blood or weight loss with a cough needs a chest X-ray (urgent if 40 or over, or 3 weeks or more)", "source": "NICE NG12 suspected cancer, lung" },
+    { "id": "ask-allergies", "after": "plan_prescribe", "delay": 4, "noRecord": "allergies", "text": "Any allergies?", "asked": ["allerg"] },
+    { "id": "ask-pregnancy", "after": "prescribe_teratogen", "delay": 2, "sex": "F", "minAge": 12, "maxAge": 55, "text": "Could you be pregnant?", "asked": ["pregnan", "period", "contracept", "baby"] }
   ]
 }

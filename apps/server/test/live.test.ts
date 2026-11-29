@@ -138,9 +138,10 @@ describe('the live partner in a session', () => {
     s.hear('patient', "I'm thirsty all the time and up at night to pee.", 6)
     await wait(60)
     expect(s.utterances.at(-1)?.took).toEqual(expect.arrayContaining(['Thirst · constant', 'Nocturia']))
-    expect(buildOutputs(s).note.soap.s).toContain('Thirst, constant; nocturia')
+    // the rules already wrote "Very thirsty": DeepSeek's "Thirst" adds nocturia, not a second thirst
+    expect(buildOutputs(s).note.soap.s).toContain('Very thirsty; nocturia')
     // and the lens shows what was heard, like the rules' own lines
-    expect(s.state().bullets.map(b => b.text)).toEqual(expect.arrayContaining(['Thirst · constant', 'Nocturia']))
+    expect(s.state().bullets.map(b => b.text)).toEqual(['Very thirsty', 'Nocturia'])
     off()
     s.reset()
   })
@@ -155,7 +156,7 @@ describe('the live partner in a session', () => {
     s.hear('patient', 'Really thirsty, honestly.', 12)
     await wait(80)
     expect(calls.filter(c => c === 'live').length).toBe(2)
-    expect(s.utterances[0].took).toEqual(['Thirst · constant'])
+    expect(s.utterances[0].took?.filter(t => t === 'Thirst · constant')).toEqual(['Thirst · constant'])
     expect(s.utterances[1].took).toBeUndefined()
     off()
     s.reset()

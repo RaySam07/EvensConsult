@@ -73,7 +73,7 @@ npm run submission:check  # audit the package, evidence, copy and secret hygiene
 
 The static site exposes `/evidence/` as a judge-facing artifact index: simulator screenshots/reports, bench output, the complete human-readable adversarial clinical-language and Claude writer-validation case reports, integration-sandbox request logs and the captioned submission cut are all inspectable without running the app.
 
-- 175/175 automated tests passing, including exact spoken-clock-time voice edits.
+- 261/261 automated tests passing, including exact spoken-clock-time voice edits.
 - 4/4 expected scenario catches; zero control false alarms.
 - 16/16 planted mishearings corrected; 34/34 ordinary sentences untouched.
 - 5/5 browser/server LensState equivalence scenarios.

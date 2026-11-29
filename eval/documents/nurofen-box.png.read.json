@@ -1,0 +1,20 @@
+{
+  "_about": "Hand-written expected reading for demos and tests (READER=mock). Not produced by Claude.",
+  "kind": "medicine_box",
+  "patient_name": null,
+  "patient_dob": null,
+  "date": null,
+  "results": [],
+  "medicines": [
+    {
+      "name": "Nurofen",
+      "dose": "200 mg",
+      "frequency": null,
+      "status": null,
+      "quote": "Nurofen 200 mg Tablets Ibuprofen"
+    }
+  ],
+  "allergies": [],
+  "conditions": [],
+  "unreadable": false
+}

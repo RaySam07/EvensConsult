@@ -11,7 +11,8 @@ export interface SttEvents {
   /** the sound that started `speech` was not speech after all (noise, a click): nothing was heard */
   end(): void
   partial(text: string): void
-  final(text: string, ms: number): void
+  /** `span`: where the voice began and stopped, in seconds of the audio stream */
+  final(text: string, ms: number, span?: { t0: number; t1: number }): void
 }
 
 export class Stt {
@@ -30,7 +31,7 @@ export class Stt {
     })
     this.proc = proc
     createInterface({ input: proc.stdout }).on('line', line => {
-      let m: { type: string; text?: string; ms?: number; model?: string; device?: string; message?: string }
+      let m: { type: string; text?: string; ms?: number; t0?: number; t1?: number; model?: string; device?: string; message?: string }
       try {
         m = JSON.parse(line)
       } catch {
@@ -44,7 +45,7 @@ export class Stt {
       } else if (m.type === 'speech') this.on.speech?.()
       else if (m.type === 'end') this.on.end?.()
       else if (m.type === 'partial' && m.text) this.on.partial?.(m.text)
-      else if (m.type === 'final' && m.text) this.on.final?.(m.text, m.ms ?? 0)
+      else if (m.type === 'final' && m.text) this.on.final?.(m.text, m.ms ?? 0, m.t0 !== undefined && m.t1 !== undefined ? { t0: m.t0, t1: m.t1 } : undefined)
       else if (m.type === 'log') console.log('[stt]', m.message)
     })
     proc.stderr.on('data', d => {

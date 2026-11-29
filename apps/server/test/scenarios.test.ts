@@ -128,7 +128,7 @@ describe('lab fixture parsing', () => {
 describe('scenario suite', () => {
   const expected: Record<string, { at: number; verb: string; text: string }> = {
     menon: { at: 40, verb: 'Note', text: 'INR 3.8 · on warfarin · bleeding risk' },
-    allergy: { at: 18, verb: 'Note', text: 'Penicillin allergy · amoxicillin is a penicillin' },
+    allergy: { at: 18, verb: 'Note', text: 'Amoxicillin · penicillin allergy' },
     redflag: { at: 14, verb: 'Check', text: 'urgent same-day review' },
     missing: { at: 24, verb: 'Ask', text: 'Any blood or weight loss?' },
   }

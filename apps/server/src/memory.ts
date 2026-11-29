@@ -6,9 +6,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { hardenFile } from './secure-file'
 import { dirname, resolve } from 'node:path'
 import { repoRoot } from './engine/rules'
-import { InMemoryStore, blankDoctor, seededPatient, type DoctorMemory, type MemoryStore, type PatientMemory, type VisitRecord } from './memory-core'
+import { InMemoryStore, blankDoctor, seededPatient, type DoctorMemory, type MemoryStore, type PatientMemory, type Person, type VisitRecord } from './memory-core'
 
-export type { DoctorMemory, MemoryStore, PatientMemory, RuleHabit, VisitRecord } from './memory-core'
+export type { DoctorMemory, MemoryStore, PatientMemory, Person, RuleHabit, VisitRecord } from './memory-core'
 export { InMemoryStore, shortDate } from './memory-core'
 
 function readJson<T>(path: string, fallback: T): T {
@@ -34,6 +34,11 @@ export class Memory extends InMemoryStore implements MemoryStore {
     this.enabled = enabled
     this.dir = dir
     this.doctor = this.enabled ? readJson<DoctorMemory>(resolve(dir, 'doctor.json'), blankDoctor()) : blankDoctor()
+    this.folks = this.enabled ? readJson<Person[]>(resolve(dir, 'people.json'), []) : []
+  }
+
+  protected override savePeople() {
+    if (this.enabled) writeJson(resolve(this.dir, 'people.json'), this.folks)
   }
 
   override patient(id: string): PatientMemory {

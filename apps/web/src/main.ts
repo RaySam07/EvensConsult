@@ -7,7 +7,7 @@ import '@fontsource/oxanium/300.css'
 import '@fontsource/oxanium/400.css'
 import '@fontsource/doto/700.css'
 import './style.css'
-import type { CaseLine, CaseLink, ClientMsg, Coded, CueState, Delivery, LensState, LiveInfo, LiveLink, MemoryView, ReportFile, ReportsView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { CaseLine, CaseLink, ClientMsg, Coded, CueState, Delivery, DocKind, DocView, Insight, LensState, LiveInfo, LiveLink, MemoryView, ReportFile, ReportsView, ServerMsg, SpeakerMode, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Mic } from './mic'
 
 interface AuditEntry {
@@ -88,7 +88,7 @@ app.innerHTML = `
     <div class="audit-list" id="audit"></div>
   </section>
 </main>
-<p class="fine">Codes from the U.S. National Library of Medicine: RxNorm (RxNav) and ICD-10-CM (public domain). Consult suggests; the doctor decides. Never a diagnosis. A concept for Even G2, not an official Even Realities product, not for clinical use.</p>`
+<p class="fine">Codes from the U.S. National Library of Medicine: RxNorm (RxNav) and ICD-10-CM (public domain). Consult suggests what to check and what to rule out; the doctor decides. It never makes a diagnosis. A concept for Even G2, not an official Even Realities product, not for clinical use.</p>`
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 let state: LensState = { screen: 'idle', status: 'Connecting…', clock: '', bullets: [] }
@@ -100,6 +100,10 @@ let outputs: VisitOutputs | undefined
 let deliveries: Delivery[] = []
 let said: Utterance[] = []
 let mem: MemoryView | undefined
+let leads: Insight[] = []
+let docs: DocView[] = []
+let docKind: DocKind = 'other'
+let docError = ''
 let editing: number | undefined
 let lastTranscript = ''
 let partial = ''
@@ -177,6 +181,7 @@ function connect() {
           said = []
           heard = []
           doctorAsk = ''
+          leads = []
         }
         state = m.state
         break
@@ -222,6 +227,12 @@ function connect() {
       case 'say':
         lastDoctorMs = m.ms
         doctorAsk = m.text
+        break
+      case 'insights':
+        leads = m.items
+        break
+      case 'documents':
+        docs = m.items
         break
     }
     render()
@@ -351,6 +362,21 @@ function renderControls() {
     el.onclick = () => b.act()
     nav.append(el)
   }
+  // today's list: open any patient's record before the visit starts
+  if (state.screen === 'brief' && live.patients?.length) {
+    const pick = document.createElement('select')
+    pick.className = 'pick'
+    pick.setAttribute('aria-label', 'Patient')
+    for (const p of live.patients) {
+      const o = document.createElement('option')
+      o.value = p.id
+      o.textContent = `${p.name} · ${p.reason}`
+      o.selected = !!state.brief?.name && p.name === state.brief.name
+      pick.append(o)
+    }
+    pick.onchange = () => send({ type: 'patient', id: pick.value })
+    nav.append(pick)
+  }
   const seg = document.createElement('div')
   seg.className = 'seg'
   seg.setAttribute('role', 'group')
@@ -368,6 +394,49 @@ function renderControls() {
     seg.append(el)
   }
   nav.append(seg)
+}
+
+// ---------- documents and photos: read into the same facts as speech ----------
+const KIND_LABEL: [DocKind, string][] = [
+  ['other', 'Let Consult tell'],
+  ['lab_report', 'Lab report'],
+  ['letter', 'Letter'],
+  ['medicine_box', 'Medicine box'],
+  ['medicine_list', 'Medicine list'],
+  ['clinical_photo', 'Clinical photo (not read)'],
+]
+const DOC_STATE: Record<DocView['status'], string> = { reading: 'reading…', read: 'read', photo: 'attached', 'other-patient': 'not this patient', off: 'reading off', failed: 'failed' }
+
+function renderDocs(): string {
+  const listening = state.screen === 'listen' || state.screen === 'basis' || state.screen === 'paused' || state.screen === 'close'
+  const add = listening
+    ? `<div class="row docadd">
+        <select id="dockind" aria-label="What is it">${KIND_LABEL.map(([k, l]) => `<option value="${k}"${k === docKind ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <label class="btn">Add document or photo<input type="file" id="docfile" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" hidden></label>
+      </div>`
+    : `<div class="empty">Start the visit to add a lab report, a letter, or a photo of a medicine box.</div>`
+  const list = docs
+    .map(d => {
+      const cost = d.cost ? ` · ${d.cost.estimate ? '~' : ''}$${d.cost.usd.toFixed(3)}` : ''
+      return `<div class="row doc ${d.status}"><div>${esc(d.label)}<small>${esc(d.name)}${d.by === 'mock' ? ' · demo reading' : d.model ? ` · read by ${esc(d.model.split('/').pop() ?? d.model)}` : ''}</small>${d.lines.map(l => `<small>${esc(l)}</small>`).join('')}${d.error ? `<small class="err">${esc(d.error)}</small>` : ''}</div><span class="code">${DOC_STATE[d.status]}${cost}</span></div>`
+    })
+    .join('')
+  return `<div class="sec docs"><h3>Documents${docs.length ? ` · ${docs.length}` : ''}</h3>${add}${docError ? `<div class="row doc failed"><small class="err">${esc(docError)}</small></div>` : ''}${list}</div>`
+}
+
+async function uploadDocument(f: File) {
+  docError = ''
+  try {
+    const r = await fetch(`${API}/document?name=${encodeURIComponent(f.name)}&kind=${docKind}${tokenQ('&')}`, {
+      method: 'POST',
+      headers: { 'content-type': f.type || 'application/octet-stream' },
+      body: f,
+    })
+    if (!r.ok) docError = (await r.text()) || `Upload failed (${r.status})`
+  } catch {
+    docError = 'Could not reach the Consult server.'
+  }
+  render()
 }
 
 // ---------- what Consult understood ----------
@@ -394,6 +463,19 @@ function renderUnderstood() {
           ${g.basis.source ? `<span><em>Source</em>${esc(g.basis.source)}</span>` : ''}`
         : `<span>No suggestion on the lens. Consult stays quiet until something matters.</span>`}
     </div>
+    ${renderDocs()}
+    <div class="sec"><h3>Investigator · ${leads.length ? `${leads.length} lead${leads.length > 1 ? 's' : ''}` : 'listening'}</h3>${
+      leads.length
+        ? leads
+            .map(
+              l => `<div class="row lead ${l.state}" title="${esc([l.basis.heard && `Heard ${l.basis.at ?? ''} ${l.basis.heard}`, l.basis.record && `Record: ${l.basis.record}`, l.basis.risk && `Why: ${l.basis.risk}`, l.safetynet && `Safety-net: ${l.safetynet}`, l.basis.source && `Source: ${l.basis.source}`].filter(Boolean).join('\n'))}">
+                <div><span class="verb v-${l.verb.toLowerCase()}">${l.verb === 'Note' ? '▲ Note' : l.verb}</span>${esc(l.text)}<small>${esc(l.basis.risk ?? '')}</small>${l.plan ? `<small>Next: ${esc(l.plan)}</small>` : ''}</div>
+                <span class="code">${{ showing: 'on lens', waiting: 'next', handled: 'handled', resolved: 'covered' }[l.state]} · ${esc(l.at)}</span>
+              </div>`,
+            )
+            .join('')
+        : `<div class="empty">Side effects, allergies, interactions, readings and what to rule out appear here as the visit goes. The lens shows one at a time.</div>`
+    }</div>
     <div class="sec"><h3>Heard · DeepSeek</h3>${
       heard.length
         ? heard.map(h => `<div class="row"><div>${esc(h.text)}</div><span class="code">${mmss(h.at)}</span></div>`).join('')
@@ -898,6 +980,16 @@ async function loadRoster() {
 }
 
 // ---------- fixing a line: words or speaker ----------
+// the documents controls are redrawn with the panel, so listen once on the panel itself
+$('understood').addEventListener('change', e => {
+  const t = e.target as HTMLInputElement | HTMLSelectElement
+  if (t.id === 'dockind') docKind = t.value as DocKind
+  if (t.id === 'docfile') {
+    const f = (t as HTMLInputElement).files?.[0]
+    if (f) void uploadDocument(f)
+  }
+})
+
 $('tlist').addEventListener('click', e => {
   const t = e.target as HTMLElement
   const row = t.closest<HTMLElement>('.u[data-i]')

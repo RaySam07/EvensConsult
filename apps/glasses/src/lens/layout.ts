@@ -76,7 +76,7 @@ export function layout(s: LensState): PageSpec {
     case 'listen': {
       const g = s.suggestion
       const menu = [
-        ...(g ? [{ name: g.verb === 'Note' ? 'Why this note' : g.verb === 'Check' ? 'Why this check' : 'Why this question', id: MENU_IDS.why }] : []),
+        ...(g ? [{ name: g.verb === 'Note' ? 'Why this note' : g.verb === 'Check' ? 'Why this check' : g.verb === 'Consider' ? 'Why consider this' : 'Why this question', id: MENU_IDS.why }] : []),
         ...(s.bullets.length ? [{ name: 'Strike last line', id: MENU_IDS.strike }] : []),
         { name: 'Pause listening', id: MENU_IDS.pause },
         { name: 'End visit', id: MENU_IDS.end },

@@ -192,8 +192,11 @@ function plausibleLearnedFix(heard: string, correct: string) {
   return ak === bk || sound >= 0.72 || spelling >= 0.72 || (a.includes(b) || b.includes(a)) && Math.abs(a.length - b.length) <= 4
 }
 
-/** What changed between what was heard and what the doctor typed: short, speech-like spans become learned fixes. */
-export function learnFromEdit(before: string, after: string): { heard: string; correct: string }[] {
+/**
+ * What changed between what was heard and what the doctor typed: short, speech-like spans become learned fixes.
+ * `keep` decides which swaps count (by default only ones that sound alike, so a rewrite is not learned as a mishearing).
+ */
+export function learnFromEdit(before: string, after: string, keep: (heard: string, correct: string) => boolean = plausibleLearnedFix): { heard: string; correct: string }[] {
   const tok = (s: string) => s.match(/[A-Za-z0-9][A-Za-z0-9'-]*/g) ?? []
   const a = tok(before)
   const b = tok(after)
@@ -210,7 +213,7 @@ export function learnFromEdit(before: string, after: string): { heard: string; c
     if (da.length && db.length && da.length <= 4 && db.length <= 3) {
       const heard = da.join(' ')
       const correct = db.join(' ')
-      if (plausibleLearnedFix(heard, correct)) out.push({ heard, correct })
+      if (keep(heard, correct)) out.push({ heard, correct })
     }
     da = []
     db = []

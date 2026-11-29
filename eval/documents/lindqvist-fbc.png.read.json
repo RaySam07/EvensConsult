@@ -1,0 +1,53 @@
+{
+  "_about": "Hand-written expected reading for demos and tests (READER=mock). Not produced by Claude.",
+  "kind": "lab_report",
+  "patient_name": "Ingrid Lindqvist",
+  "patient_dob": "1954-01-09",
+  "date": "2026-11-26",
+  "results": [
+    {
+      "name": "White cell count",
+      "value": 2.9,
+      "value2": null,
+      "unit": "x10^9/L",
+      "date": null,
+      "quote": "White cell count 2.9 L"
+    },
+    {
+      "name": "Neutrophils",
+      "value": 1.1,
+      "value2": null,
+      "unit": "x10^9/L",
+      "date": null,
+      "quote": "Neutrophils 1.1 L"
+    },
+    {
+      "name": "Haemoglobin",
+      "value": 118,
+      "value2": null,
+      "unit": "g/L",
+      "date": null,
+      "quote": "Haemoglobin 118"
+    },
+    {
+      "name": "Platelets",
+      "value": 160,
+      "value2": null,
+      "unit": "x10^9/L",
+      "date": null,
+      "quote": "Platelets 160"
+    },
+    {
+      "name": "ALT",
+      "value": 32,
+      "value2": null,
+      "unit": "U/L",
+      "date": null,
+      "quote": "ALT 32"
+    }
+  ],
+  "medicines": [],
+  "allergies": [],
+  "conditions": [],
+  "unreadable": false
+}

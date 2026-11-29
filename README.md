@@ -51,6 +51,25 @@ flowchart LR
 ```
 
 The close-write sinks run independently. One failure does not block another write, and swipe-up retry only retries failed sinks. Successful sinks are memoized so retry does not duplicate mail or pages.
+Server settings: `STT=off` (replay the sample visit instead of listening), `SPEAKER=patient|doctor|auto`, `STT_MODEL`, `STT_PYTHON`, `READER=off|mock|on`, `READER_PROVIDER=openrouter|anthropic`, `LETTERS=off`. Private keys go in `.local/.env` (git-ignored), e.g. `OPENROUTER_API_KEY=…`; the server reads it at start.
+
+## Everyone by name
+
+Pick **New patient** in the studio and start: whoever says their name ("Hi, I'm Rayan", "My name is…", or the name when the doctor asks) becomes the visit's patient, and the lens greets them ("Welcome, Rayan · first visit"). A name on a named brief that is not on today's list is offered first ("New patient: Rayan? · tap to open"). What they tell us (age, allergies, medicines) is remembered on this computer (`.local/memory`), so next time they say their name the lens says "Welcome back, Rayan · last 28 Nov", their brief shows what they told us, and their allergy still protects them. A first name alone counts only after a greeting, "my name is" or the doctor's question, so "I'm British" never becomes a patient.
+
+## The patient's letter
+
+With an OpenRouter key, DeepSeek writes each patient their own letter when the doctor opens the close screen: in their language, to them by first name, from what the visit decided (what they told us, the plan, tests, follow-up and the safety-net advice), and nothing else. A letter that names a medicine the visit never mentioned is thrown away and the plain letter is used. Without a key the close screen says "Letter in English" and sends the plain summary, safety-net advice included.
+
+## Documents and photos
+
+In the studio, during a visit, **Add document or photo** takes a lab report, a letter (PDF or photo), a medicine box or a patient's own medicine list. The model (DeepSeek V4.1 Flash with an OpenRouter key, otherwise Claude Opus 5.5) only reads it into a fixed schema: results with units and dates, medicines, allergies, conditions. Consult's own rules then decide, exactly as for speech, so an INR of 5.4 on a photographed report for a warfarin patient raises the same lead as "your INR is 5.4" said aloud. Every fact keeps its source ("Lab report 27 Nov: INR 5.4"), and the note says which model read it, to check against the original.
+
+- A document that names someone else is not used at all, and the lens says so first.
+- Results older than 14 days go in the note as history, not as today's reading.
+- **Clinical photos are never sent anywhere.** They are attached to the note and not interpreted.
+- Files are read and dropped; only what was read is kept, and uploads are accepted from this computer only.
+- `READER=off` (default) sends nothing. `READER=mock` uses the recorded demo readings in `eval/documents` (invented documents; the readings are hand-written, not from Claude). `READER=on` reads live: with `OPENROUTER_API_KEY` through DeepSeek (about **$0.001 a photo**, $0.003 a PDF page with OCR; providers that keep data are excluded), otherwise with Claude (`ANTHROPIC_API_KEY` or `ant auth login`, about $0.04). The cost is shown for each document.
 
 ## Measured evidence
 
@@ -58,10 +77,10 @@ These are reproducible repository checks, not marketing estimates:
 
 | Check | Current result |
 |---|---:|
-| Vitest suite | **175/175 passing** across 11 files |
+| Vitest suite | **261/261 passing** across 16 files |
 | Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **178/178** adversarial medication/allergy/red-flag language checks |
 | Planted mishearings fixed | **16/16** |
-| Ordinary sentences left untouched | **34/34** |
+| Ordinary sentences left untouched | **36/36** |
 | Scripted misheard visits | **7/7 corrected to the same lens** |
 | Engine cost per sentence | **&lt;5 ms median · &lt;15 ms p95** in the checked-in local bench |
 | Simulator proof | **5/5 scenarios pass**, with screenshots committed under `docs/proof/` |
