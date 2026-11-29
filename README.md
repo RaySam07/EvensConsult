@@ -58,7 +58,7 @@ These are reproducible repository checks, not marketing estimates:
 
 | Check | Current result |
 |---|---:|
-| Vitest suite | **128/128 passing** across 6 files |
+| Vitest suite | **175/175 passing** across 11 files |
 | Safety scenario bench | **4/4 expected catches**, **0** control false alarms, **178/178** adversarial medication/allergy/red-flag language checks |
 | Planted mishearings fixed | **16/16** |
 | Ordinary sentences left untouched | **34/34** |
@@ -125,6 +125,26 @@ npm run studio
 
 For live speech, use `npm run server` after installing `apps/stt/requirements.txt`; a CUDA-capable machine is strongly recommended. Studio exposes mic control, speaker mode, transcript correction, coded outputs, memory and deliveries.
 
+## Reports: DeepSeek reads them, reasons over them, and listens for what matters
+
+Patients send their blood tests and scan reports before the visit: a photo or PDF to the clinic's **Telegram bot**, or the doctor drops the file into **Consult Studio**. Consult reads each report, reasons over all of them against the record, and brings the result into the visit in three places:
+
+| Where | What the doctor gets |
+|---|---|
+| **Lens brief** | One `Report` row, e.g. `RUL nodule · Na 129 · Ca 2.71` |
+| **Lens, during the visit** | A quiet `Ask` or `Check` only when the patient says something the reports make important (“I've lost some weight” → `Coughing blood? Night sweats?`), ranked below every rule-based prompt |
+| **Studio** | The values with out-of-range rows first, a short differential (likely · possible · rule out) with what each rests on, links to the medicines on the record, and the likely course in words a doctor could say to a worried patient |
+
+**How it works.** `deepseek-flash` reads the page (it accepts images) and copies every result row exactly as printed. It never interprets a scan image itself, only the radiologist's written report. `deepseek-v4-pro` then reasons over the reports with thinking on. It receives the age, booking reason, medicines and allergies, but never the name or email.
+
+**Grounding.** Every number DeepSeek writes must appear in the reports or the record, and every medicine it names must be on the record. Anything else is refused and listed in the studio. A report that carries another person's name is left out and flagged on the brief.
+
+**Keys.** `DEEPSEEK_API_KEY` uses DeepSeek's own API. `OPENROUTER_API_KEY` reaches the same models through OpenRouter (`deepseek/deepseek-v4.1-flash`, `deepseek/deepseek-v4-pro`) and only through providers that neither store nor train on what they are sent.
+
+**Fallback.** Without a key, typed and PDF text is still read by plain rules and out-of-range values are flagged; there is no differential. Reads and reasoning are cached by content, so a restart never pays twice.
+
+The demo patient **D. Okafor** (invented) has a chest X-ray report and bloods in `packages/fixtures/reports/`; choose him in the studio's Reports tile and play the sample visit. Measured on OpenRouter (28 Nov): reading both pages cost $0.0004 and the reasoning $0.009 to $0.016, so about a cent per patient. The app trims every line itself, so the model never spends its thinking counting characters.
+
 ## Real Track 04 integrations
 
 Demo Mode needs no keys. Real mode is opt-in through `.env` (copy `.env.example`; `.env` and `.local/` are gitignored).
@@ -133,6 +153,7 @@ Demo Mode needs no keys. Real mode is opt-in through `.env` (copy `.env.example`
 - **SMTP fallback:** set `GMAIL_TRANSPORT=smtp`, Gmail SMTP credentials, `CLINIC_EMAIL` and `NURSE_EMAIL`. Gmail requires a 2FA account and an app password. Follow-up then goes to the clinic inbox as an `.ics` `METHOD:REQUEST` invite, never to the patient.
 - **Notion:** set `NOTION_TOKEN`, `NOTION_DATABASE_ID` and the database title property.
 - **Claude:** set `ANTHROPIC_API_KEY` and optionally `ANTHROPIC_MODEL`. Claude only rewrites subjective/objective wording and translation-drafts from extracted facts; the assessment stays doctor-authored, critical letter lines remain verbatim, and invalid output falls back to deterministic text and is honestly marked.
+- **DeepSeek and Telegram:** set `DEEPSEEK_API_KEY` (or `OPENROUTER_API_KEY`) for the reports layer and `TELEGRAM_BOT_TOKEN` for report intake (see `.env.example`). The bot only acknowledges; results and advice never go back to the patient through it.
 - **Token gate:** set `CONSULT_TOKEN` and append `?token=...` to the WebSocket URL. `/integrations` reports whether reads are connected or demo without exposing secrets.
 
 Run `npm run preflight` before live validation; it checks configuration completeness and file/network safety without printing secret values. Live validation against personal Google, Notion and Anthropic accounts requires credentials that are intentionally not committed. The step-by-step seeded-account procedure is `docs/LIVE-VALIDATION.md`. **The Gmail/SMTP write path has been live-validated end-to-end**: a complete visit was closed and approved, and the patient letter, nurse orders and follow-up `.ics` were sent through production Gmail SMTP and independently verified by IMAP inbox read — evidence in `docs/proof/live-validation.md`. Notion writes are likewise live-validated (product-written SOAP visit page verified by API query in a controlled workspace — same evidence file). The Google OAuth path and Claude rewriting remain localhost-sandbox-proven, and the repo says so. The implemented request paths are covered by fake-fetch tests: RFC 2822 Gmail payloads, Calendar event creation and `.ics` fallback, Notion page shape, Claude schema validation and zero-network writer-boundary evidence, partial failure, retry idempotence and read-back behavior.
@@ -156,6 +177,7 @@ This runs the real server, localhost binding plus token gate rejection, Google O
 - One prompt is visible at a time. The basis view shows what was heard, which record fact mattered, why it matters and the source.
 - Consent is explicit in the phone flow. Speech recognition is designed to run locally; no audio is written to disk by this application.
 - Memory is local JSON in `.local/`: prior visits, doctor-taught corrections, preferred terms and prompt habits. Demo patients are invented.
+- Report reasoning is a suggestion for the doctor, never a diagnosis. DeepSeek's public API is hosted in China: real patient reports need a self-hosted DeepSeek (`DEEPSEEK_BASE_URL`) or a provider under a data-processing agreement.
 - Real deployments still require a clinical governance review, appropriate data-processing agreements, regional hosting decisions and clinician validation. See `SAFETY.md`.
 
 ## Repository map
@@ -181,7 +203,7 @@ docs/         proof evidence, media, submission material
 | Command | Result |
 |---|---|
 | `npm run setup` | install all app dependencies |
-| `npm test` | 74 Vitest tests |
+| `npm test` | 96 Vitest tests |
 | `npm run typecheck --prefix apps/server` | server TypeScript check |
 | `npm run build` | builds glasses, Studio and site; includes browser-graph leak gate |
 | `npm run bench` | safety, correction and latency benchmark; also refreshes the portable bench evidence and adversarial report |

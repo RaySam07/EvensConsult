@@ -1,0 +1,56 @@
+{
+  "_about": "Scripted consultation with an invented patient whose reports arrived on Telegram before the visit: a six-week cough, a chest X-ray report and bloods.",
+  "patient": "okafor",
+  "utterances": [
+    {
+      "at": 2,
+      "speaker": "doctor",
+      "text": "Good morning Mr Okafor, how is the cough?"
+    },
+    {
+      "at": 6,
+      "speaker": "patient",
+      "text": "Still there, six weeks now. It's dry, mostly at night."
+    },
+    {
+      "at": 11,
+      "speaker": "patient",
+      "text": "I've been more tired than usual, and I think I've lost some weight."
+    },
+    {
+      "at": 16,
+      "speaker": "doctor",
+      "text": "How much weight, roughly?"
+    },
+    {
+      "at": 20,
+      "speaker": "patient",
+      "text": "My trousers are loose. Maybe five kilos."
+    },
+    {
+      "at": 25,
+      "speaker": "patient",
+      "text": "And I've had an ache in my lower back, and I'm thirsty all the time."
+    },
+    {
+      "at": 31,
+      "speaker": "doctor",
+      "text": "Did you ever smoke?"
+    },
+    {
+      "at": 35,
+      "speaker": "patient",
+      "text": "Twenty a day for thirty years. I stopped last spring."
+    },
+    {
+      "at": 41,
+      "speaker": "doctor",
+      "text": "Let me listen to your chest, then we'll go through the X-ray together."
+    },
+    {
+      "at": 47,
+      "speaker": "patient",
+      "text": "Okay, doctor."
+    }
+  ]
+}

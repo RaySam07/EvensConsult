@@ -83,6 +83,10 @@ export interface LiveInfo {
   device?: string
   speaker: SpeakerMode
   replay: boolean
+  /** Test mode: a voiced doctor answers the person speaking as the patient. */
+  doctorBot?: boolean
+  /** The test doctor's voice: Kokoro on this machine, or the browser's own when Kokoro is not installed. */
+  voice?: 'kokoro' | 'browser'
 }
 
 export type ClientMsg =
@@ -97,6 +101,7 @@ export type ClientMsg =
   | { type: 'reset'; patient?: string }
   | { type: 'correct'; index: number; text?: string; speaker?: 'doctor' | 'patient' }
   | { type: 'strike' }
+  | { type: 'doctorbot'; on: boolean }
 
 export interface TranscriptFix {
   from: string
@@ -111,6 +116,8 @@ export interface Utterance {
   at: number // seconds since the visit started
   heard?: string // what speech-to-text produced, when it was corrected
   fixes?: TranscriptFix[]
+  /** What Consult took from this sentence: lens lines, coded findings, medicines, allergies. */
+  took?: string[]
 }
 
 export interface MemoryView {
@@ -124,7 +131,13 @@ export interface MemoryView {
 export interface VisitOutputs {
   /** Which writer produced the previewed wording that the doctor approved. */
   writer?: 'deterministic' | 'claude'
-  note: { title: string; soap: { s: string; o: string; a: string; p: string }; codes: string[] }
+  note: {
+    title: string
+    soap: { s: string; o: string; a: string; p: string }
+    codes: string[]
+    /** How Consult reached the assessment: each possibility with the report values, record and words it rests on. */
+    trail?: string[]
+  }
   followup?: { title: string; when: string }
   letter?: { language: string; to: string; subject: string; body: string }
   orders: string[]
@@ -134,14 +147,152 @@ export interface VisitOutputs {
   consent?: { method: 'phone' | 'verbal'; at: string }
 }
 
+
+// ---------- Reports: blood tests and scan reports the patient (or the clinic) sends before the visit ----------
+
+export type ReportKind = 'blood' | 'imaging' | 'scan' | 'other'
+
+export interface ReportValue {
+  name: string // as printed, e.g. "Sodium"
+  value: string // as printed, e.g. "129"
+  unit?: string
+  range?: string // reference range as printed, e.g. "135-145"
+  flag?: 'high' | 'low' | 'critical' | 'normal'
+  /** The section heading the row sits under, as printed, e.g. "Lipid profile". */
+  panel?: string
+}
+
+export interface ReportFile {
+  id: string
+  patient: string
+  title: string // e.g. "Chest X-ray report"
+  kind: ReportKind
+  date?: string // ISO day printed on the report
+  from: 'telegram' | 'studio' | 'demo'
+  mime: string
+  status: 'reading' | 'read' | 'scan-only' | 'failed'
+  readBy?: 'deepseek' | 'text' | 'fixture'
+  values: ReportValue[]
+  /** Imaging: the radiologist's findings and impression, copied as written. */
+  impression?: string
+  nameOnReport?: string
+  /** Age and sex as printed on the report: a walk-in has no record, so the report says who they are. */
+  ageOnReport?: number
+  sexOnReport?: 'M' | 'F'
+  /** False when the name printed on the report is not the booked patient. */
+  nameMatches?: boolean
+  error?: string
+}
+
+/** A question or check that waits for the patient to mention something the reports make important. */
+export interface ReportCue {
+  id: string
+  words: string[] // what the patient might say, lower case
+  verb: 'Ask' | 'Check'
+  text: string // lens text, short
+  why: string // one plain sentence that cites the report
+  source: string // e.g. "X-ray 20 Nov"
+  resolve: string[] // doctor words that close it
+  /** The possibility the patient's answer bears on, named as in the insight. */
+  tests?: string
+}
+
+export interface Possibility {
+  condition: string
+  likelihood: 'likely' | 'possible' | 'rule out'
+  why: string // cites the report values it rests on
+  ask?: string
+  check?: string
+}
+
+export interface ReportInsight {
+  by: 'deepseek' | 'rules'
+  model?: string
+  /** One lens line for the brief, e.g. "RUL nodule · Na 129 · Ca 2.71". */
+  headline: string
+  findings: string[]
+  possibilities: Possibility[]
+  /** Links to the record: medicines, allergies, the reason for the visit. */
+  links: string[]
+  /** Likely course, in words a doctor could say to a worried patient. */
+  outlook?: string
+  cues: ReportCue[]
+  /** Model sentences the grounding checks refused (numbers or medicines that are not in the reports or record). */
+  rejected: string[]
+  at: string
+}
+
+export interface ReportsView {
+  patient: string
+  files: ReportFile[]
+  insight?: ReportInsight
+  ai: 'deepseek' | 'off'
+  thinking?: boolean
+  error?: string
+  /** The reasoning tied to its evidence, updated live as the patient speaks. */
+  case?: CaseView
+}
+
+// ---------- The case: every possibility tied to what it rests on ----------
+
+/** One piece of evidence: a report value, a line of the record, or something the patient said in this visit. */
+export interface CaseLink {
+  kind: 'report' | 'record' | 'said'
+  text: string // "Ca 2.71 high", "Ramipril 5 mg daily", "I've lost some weight"
+  source: string // "Bloods 21 Nov", "Record", "Patient 00:11"
+}
+
+export interface CaseLine extends Possibility {
+  links: CaseLink[]
+  /** How many of its cues the patient has spoken to in this visit. */
+  heard: number
+}
+
+/** Where each report cue stands in the visit. */
+export interface CueState {
+  id: string
+  verb: 'Ask' | 'Check'
+  text: string
+  words: string[]
+  tests?: string
+  state: 'waiting' | 'heard' | 'asked'
+  quote?: string
+  at?: number
+}
+
+export interface CaseView {
+  lines: CaseLine[]
+  cues: CueState[]
+  /** Connections DeepSeek made live, from what the patient just said to a value, medicine or earlier words. */
+  live?: LiveLink[]
+}
+
+export interface LiveLink {
+  id: string
+  verb: 'Ask' | 'Check'
+  text: string // lens line: what they said · what it ties to, e.g. "Thirst · Ca 2.71 high"
+  why: string
+  quote: string // the patient's words it reacts to
+  at: number // seconds into the visit
+  evidence: string[]
+  resolve: string[]
+  /** From the patient's sentence to the link on the lens, milliseconds. */
+  ms: number
+  state: 'heard' | 'asked'
+}
+
 export type ServerMsg =
   | { type: 'state'; state: LensState }
   | { type: 'live'; info: LiveInfo }
   | { type: 'hearing'; speaking: boolean; partial?: string }
   | { type: 'coded'; items: Coded[] }
+  /** What DeepSeek heard in the patient's words, sentence by sentence: symptoms, timing, triggers, what they deny. */
+  | { type: 'findings'; items: { text: string; at: number }[] }
   | { type: 'utterance'; utterance: Utterance }
   | { type: 'transcript'; utterances: Utterance[] }
   | { type: 'memory'; memory: MemoryView }
   | { type: 'outputs'; outputs: VisitOutputs }
   | { type: 'deliveries'; items: Delivery[] }
+  | { type: 'reports'; reports: ReportsView }
+  | { type: 'say'; text: string; ms: number; audio?: string; voiceMs?: number }
   | { type: 'error'; message: string }

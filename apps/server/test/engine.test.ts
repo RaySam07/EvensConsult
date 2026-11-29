@@ -8,8 +8,8 @@ import { buildOutputs } from '../src/outputs'
 import { isolatedServices } from './isolated-services'
 
 const sessions: Session[] = []
-function visit() {
-  const s = new Session({}, isolatedServices())
+function visit(env: Record<string, string | undefined> = {}) {
+  const s = new Session({}, isolatedServices({ env }))
   sessions.push(s)
   s.start()
   return s
@@ -572,7 +572,21 @@ describe('safety rules', () => {
     expect(s.state().suggestion?.verb).not.toBe('Note')
   })
 
-  it('asks about spread when chest pain is not followed up', () => {
+  it('keeps the consultation checklist off the lens unless CHECKLIST=on', () => {
+    const quiet = visit()
+    quiet.hear('patient', 'I get a pain in my chest sometimes.', 4)
+    quiet.hear('doctor', 'Okay, let me have a look.', 70)
+    expect(quiet.state().suggestion).toBeUndefined()
+  })
+
+  it('asks about spread when chest pain is not followed up (checklist on)', () => {
+    // every visit in this test runs with the consultation checklist on the lens
+    const visit = (env: Record<string, string | undefined> = { CHECKLIST: 'on' }) => {
+      const v = new Session({}, isolatedServices({ env }))
+      sessions.push(v)
+      v.start()
+      return v
+    }
     const s = visit()
     s.hear('patient', 'I get a pain in my chest sometimes.', 4)
     s.hear('doctor', 'Okay, let me have a look.', 20)

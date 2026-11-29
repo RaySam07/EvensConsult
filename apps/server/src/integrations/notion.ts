@@ -60,6 +60,7 @@ export async function createNotionVisit(fetchImpl: FetchLike, env: Env, outputs:
       heading('heading_2', 'Objective'), bullet(outputs.note.soap.o),
       heading('heading_2', 'Assessment'), bullet(outputs.note.soap.a),
       heading('heading_2', 'Plan'), bullet(outputs.note.soap.p),
+      ...(outputs.note.trail?.length ? [heading('heading_3', 'How Consult reached this'), ...outputs.note.trail.map(t => bullet(t))] : []),
       ...(outputs.note.codes.length ? [heading('heading_3', 'Codes'), ...outputs.note.codes.map(c => bullet(c))] : []),
       ...(outputs.orders.length ? [heading('heading_3', 'Orders'), ...outputs.orders.map(o => bullet(o, true))] : []),
       ...(outputs.consent ? [heading('heading_3', 'Consent'), bullet(consentLine(outputs.consent))] : []),

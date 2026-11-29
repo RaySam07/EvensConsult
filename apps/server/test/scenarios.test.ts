@@ -9,7 +9,8 @@ const INR = (value: number): LabResult => ({ name: 'INR', value, date: '2026-11-
 
 function services(labs: LabResult[] = []) {
   return {
-    env: {} as Record<string, string | undefined>,
+    // The scenario corpus measures the whole rules engine, the consultation checklist included.
+    env: { CHECKLIST: 'on' } as Record<string, string | undefined>,
     writeSttPrompt() {},
     memory: new InMemoryStore(),
     readLabs: (patientId: string) => (patientId === 'menon' ? labs : []),

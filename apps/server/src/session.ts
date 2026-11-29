@@ -6,10 +6,12 @@
 //   memory         the patient's past visits feed the brief and the lens; the visit is written at close;
 //                  the doctor's fixes and habits are kept between visits
 //   instant        a safety note can fire from the live partial, before the sentence ends
-import type { Bullet, CloseItem, Coded, Delivery, Gesture, LensState, MemoryView, MenuAction, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
+import type { Bullet, CaseView, CloseItem, Coded, Delivery, Gesture, LensState, LiveLink, MemoryView, MenuAction, ReportsView, Screen, ServerMsg, SpeakerMode, TranscriptFix, Utterance, VisitOutputs } from '../../../packages/protocol/index'
 import { Extractor, SYMPTOM_TAGS, findDrugs, lineIsAbout, parseFollowup, type Speaker } from './engine/extract'
 import { candidates, choose, clock, isResolved, type Candidate, type VisitFacts } from './engine/safety'
 import type { LabResult } from './engine/labs'
+import { correlate, cueCandidates, handledByDoctor } from './engine/reports'
+import type { Finding, LiveDraft } from './engine/live'
 import { allergyClasses, askRules, drugById, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
 import { Lexicon, learnFromEdit, recalibrate } from './engine/recalibrate'
 import { shortDate } from './memory-core'
@@ -103,7 +105,7 @@ function auditDeliveryDetail(detail?: string) {
 }
 
 function briefName(p: Patient) {
-  const base = `${p.name}, ${p.age}`
+  const base = p.age ? `${p.name}, ${p.age}` : p.name
   if (!p.allergies.length) return fit(base, 36)
   const first = p.allergies[0]
   const allergyList = p.allergies.length === 1 ? first : `${first} +${p.allergies.length - 1}`
@@ -179,6 +181,15 @@ export class Session {
   private followupConfirmation?: { index: number; day: string }
   /** How and when consent was explicitly given during this visit; written onto the note. */
   consentRecord?: { method: 'phone' | 'verbal'; at: string }
+  /** Reports the patient sent before the visit, and DeepSeek's reading of them, tied live to what is said. */
+  reports?: ReportsView
+  private caseJson = ''
+  /** Connections DeepSeek made live during this visit. */
+  private liveLinks: LiveLink[] = []
+  private liveSeq = 0
+  private shownLines = new Map<string, string>()
+  /** What DeepSeek took from the patient's sentences: the history, in clinical words. */
+  findings: (Finding & { at: number })[] = []
 
   constructor(private opts: { replay?: string; speed?: number; sinks?: Sink[]; requireConsent?: boolean } = {}, private services: SessionServices = defaultServices()) {
     this.speaker = (this.services.env.SPEAKER as SpeakerMode) || 'auto'
@@ -190,9 +201,11 @@ export class Session {
     fn({ type: 'state', state: this.state() })
     fn({ type: 'memory', memory: this.memoryView() })
     if (this.coded.length) fn({ type: 'coded', items: this.coded })
+    if (this.findings.length) fn({ type: 'findings', items: this.findingsView() })
     if (this.utterances.length) fn({ type: 'transcript', utterances: this.utterances })
     if (this.outputs) fn({ type: 'outputs', outputs: this.outputs })
     if (this.deliveries.length) fn({ type: 'deliveries', items: this.deliveries })
+    if (this.reports) fn({ type: 'reports', reports: this.reports })
     return () => this.listeners.delete(fn)
   }
 
@@ -230,13 +243,30 @@ export class Session {
     this.replayName = undefined
     this.handled.clear()
     this.shown.clear()
+    this.shownLines.clear()
     this.struck.clear()
     this.current = undefined
     this.pausedTotal = 0
     this.lexicon = new Lexicon([...this.services.memory.doctor.terms])
+    this.reports = this.services.readReports?.(this.patient.id)
+    this.caseJson = ''
+    this.liveLinks = []
+    this.findings = []
     this.clearFacts()
     this.writeSttPrompt()
     this.emit({ type: 'memory', memory: this.memoryView() })
+    if (!this.correlateReports() && this.reports) this.emit({ type: 'reports', reports: this.reports })
+    this.push()
+  }
+
+  /** New reports or a new reading for a patient. Only this visit's patient changes the lens. */
+  setReports(view: ReportsView) {
+    if (view.patient !== this.patient.id) return
+    this.reports = view
+    this.caseJson = ''
+    if (!this.correlateReports()) this.emit({ type: 'reports', reports: view })
+    if (this.screen === 'sent') return
+    this.evaluate()
     this.push()
   }
 
@@ -354,11 +384,64 @@ export class Session {
     this.utterances.push(u)
     this.emit({ type: 'utterance', utterance: u })
     const followupBefore = this.followup
+    const before = new Set(this.bullets.map(b => b.text))
     this.absorb(u)
     if (speaker === 'doctor') this.followupAvailability(u, followupBefore)
+    const took = this.tookFrom(u, before)
+    if (took.length) {
+      u.took = took
+      this.emit({ type: 'utterance', utterance: u })
+    }
     this.recode()
     this.evaluate()
     this.push()
+  }
+
+  /** DeepSeek's reading of one patient sentence: shown under the line, and written into the note's history. */
+  addFindings(u: Utterance, items: Finding[]) {
+    if (!this.utterances.includes(u)) return
+    // A finding already in this visit's history is not news: each one is written once, under the sentence that said it.
+    const head = (f: Finding) => f.finding.split(/\s*[·(]\s*/)[0].trim().toLowerCase()
+    const known = new Set(this.findings.map(head))
+    const fresh = items.filter(f => !known.has(head(f)))
+    if (!fresh.length) return
+    const line = (f: Finding) => (f.detail ? `${f.finding} · ${f.detail}` : f.finding)
+    const onTook = new Set((u.took ?? []).map(t => t.split(' · ')[0].toLowerCase()))
+    u.took = [...(u.took ?? []), ...fresh.filter(f => !onTook.has(head(f))).map(line)]
+    for (const f of fresh) this.findings.push({ ...f, at: u.at })
+    // What DeepSeek heard reaches the lens like the rules' own lines: "Hair thinning · early signs".
+    // A symptom the rules already put there ("Fever") is not written twice.
+    const onLens = new Set(this.bullets.map(b => b.text.split(' · ')[0].toLowerCase()))
+    for (const f of fresh) {
+      if (onLens.has(head(f))) continue
+      const full = line(f)
+      this.addBullet(full.length <= 30 ? full : f.finding.slice(0, 30))
+    }
+    this.emit({ type: 'utterance', utterance: u })
+    this.emit({ type: 'findings', items: this.findingsView() })
+    this.push()
+  }
+
+  findingsView() {
+    return this.findings.map(f => ({ text: f.detail ? `${f.finding} · ${f.detail}` : f.finding, at: f.at }))
+  }
+
+  /** What this sentence added: new lens lines, coded findings, medicines and allergies, in plain words. */
+  private tookFrom(u: Utterance, before: Set<string>): string[] {
+    const out = this.bullets.filter(b => !before.has(b.text)).map(b => b.text)
+    for (const [tag, m] of this.facts.tags) {
+      if (m.at !== u.at || m.quote !== u.text) continue
+      const c = terminology.icd10cm[tag]
+      if (c) out.push(`${c.name} · ICD-10 ${c.code}`)
+    }
+    for (const [, m] of this.facts.spokenDrugs) if (m.at === u.at && m.quote === u.text) out.push(`${m.drug.label} · ${m.speaker === 'doctor' ? 'plan' : 'taking'}`)
+    for (const [a, m] of this.facts.spokenAllergies) if (m.at === u.at && m.quote === u.text) out.push(`Allergy · ${a}`)
+    for (const [tag, m] of this.facts.negatedTags) {
+      if (m.at !== u.at || m.quote !== u.text) continue
+      const c = terminology.icd10cm[tag]
+      out.push(`No ${(c?.name ?? tag.replace(/_/g, ' ')).toLowerCase()}`)
+    }
+    return [...new Set(out)]
   }
 
   /** Read one corrected sentence into the visit's facts and the lens. */
@@ -691,11 +774,91 @@ export class Session {
 
   private evaluate() {
     this.facts.now = Math.max(this.elapsed(), this.utterances.at(-1)?.at ?? 0)
-    const pending = candidates(this.facts).filter(c => !this.handled.has(c.id) && !isResolved(c, this.facts.doctor))
+    const pending = [...candidates(this.facts).filter(c => this.checklistOn(c)), ...this.reportCandidates()].filter(c => !this.handled.has(c.id) && !isResolved(c, this.facts.doctor))
     const next = choose(pending, this.current)
     if (this.current && next?.id !== this.current.id && this.screen === 'basis') this.screen = 'listen'
     this.current = next
-    if (next) this.shown.add(next.id)
+    if (next) {
+      this.shown.add(next.id)
+      this.shownLines.set(next.id, `${next.verb} · ${next.text}`)
+    }
+    this.correlateReports()
+  }
+
+  /**
+   * Ties DeepSeek's possibilities to the report values and record they rest on, and to what the patient has said.
+   * Sent to the studio only when it changes. True when it emitted.
+   */
+  private correlateReports(): boolean {
+    const r = this.reports
+    if (!r || (!r.insight && !this.liveLinks.length)) return false
+    const view: CaseView = r.insight ? correlate(r.insight, this.patient, r.files, this.utterances, this.handled) : { lines: [], cues: [] }
+    if (this.liveLinks.length) view.live = this.liveLinks.map(l => ({ ...l, state: this.liveAsked(l) ? 'asked' : 'heard' }))
+    const json = JSON.stringify(view)
+    if (json === this.caseJson) return false
+    this.caseJson = json
+    this.reports = { ...r, case: view }
+    this.emit({ type: 'reports', reports: this.reports })
+    return true
+  }
+
+  /**
+   * The consultation checklist ("Any medicines, even over the counter?", "Any breathlessness?") is what any doctor
+   * asks anyway, so it stays off the lens. The one kept: allergies before a prescription when none are recorded,
+   * which guards a prescription. CHECKLIST=on brings the whole list back. Interactions and red flags are untouched.
+   */
+  private checklistOn(c: Candidate) {
+    if (c.basis.source !== 'Consultation checklist') return true
+    return this.services.env.CHECKLIST === 'on' || c.id === 'ask-allergies'
+  }
+
+  /** A live connection from DeepSeek: shown above the pre-visit cues, below every rule-based safety prompt. */
+  addLiveLink(draft: LiveDraft, ms: number) {
+    if (!this.listening) return
+    // one connection per patient sentence: a second wording of the same link is a repeat
+    if (this.liveLinks.some(l => l.quote === draft.quote && l.at === draft.at)) return
+    this.liveLinks.push({ ...draft, id: `live-${++this.liveSeq}`, ms, state: 'heard' })
+    this.evaluate()
+    this.push()
+  }
+
+  /** What the lens shows now, and every report or live line shown this visit, so nothing repeats. */
+  lensLines() {
+    const now = this.current ? `${this.current.verb} · ${this.current.text}` : undefined
+    return { now, shown: [...this.shownLines.values()] }
+  }
+
+  private liveAsked(l: LiveLink) {
+    return this.handled.has(l.id) || handledByDoctor(l.resolve, l.at, this.utterances)
+  }
+
+  /** Report cues the patient has triggered, ranked below every rule-based Ask, Check and Note. */
+  private reportCandidates(): Candidate[] {
+    if (this.screen === 'brief' || this.screen === 'close' || this.screen === 'sent') return []
+    const live: Candidate[] = this.liveLinks
+      .filter(l => !this.liveAsked(l))
+      .map(l => ({
+        id: l.id,
+        verb: l.verb,
+        text: l.text,
+        basis: { heard: `“${l.quote.replace(/[.?!]+$/, '').slice(0, 60)}”`, at: clock(l.at), record: l.evidence.join(' · '), risk: l.why, source: `DeepSeek live · ${(l.ms / 1000).toFixed(1)} s` },
+        priority: 0.85,
+        createdAt: l.at,
+        resolve: l.resolve,
+      }))
+    const cues = cueCandidates(this.reports?.insight, this.utterances).map(c => ({
+      id: c.id,
+      verb: c.verb,
+      text: c.text,
+      basis: { heard: `“${c.basis.heard.replace(/[.?!]+$/, '').slice(0, 60)}”`, at: clock(c.basis.at), record: c.basis.record, risk: c.basis.risk, source: c.basis.source },
+      priority: c.verb === 'Check' ? 0.8 : 0.5,
+      createdAt: c.createdAt,
+      resolve: c.resolve,
+    }))
+    // The partner follows the conversation: of everything tied to the reports, only the newest unhandled
+    // connection competes for the lens (a live link wins a tie). Rule-based safety prompts still outrank it.
+    const newest = [...live, ...cues].sort((a, b) => b.createdAt - a.createdAt || (b.id.startsWith('live-') ? 1 : 0) - (a.id.startsWith('live-') ? 1 : 0))[0]
+    return newest ? [{ ...newest, priority: 0.85 }] : []
   }
 
   private tick() {
@@ -974,6 +1137,13 @@ export class Session {
     this.startedAt = 0
   }
 
+  /** What the clinic knew before anyone spoke, beyond the record: lab results (a lab email) and the last visit. */
+  knownFacts(): string[] {
+    const labs = this.facts.record.labs.map(l => `${l.name} ${l.value} on ${shortDate(l.date)} (lab result)`)
+    const last = this.lastVisitLine()
+    return [...labs, ...(last ? [`Last visit: ${last.line}`] : [])]
+  }
+
   /** One short line for the brief: when, the reading, what changed, dropping right-side parts to fit. */
   private lastVisitLine(): { line: string; source: 'Notion' | 'Memory' } | undefined {
     const remote = this.services.readLastVisit?.(this.patient)
@@ -1028,8 +1198,9 @@ export class Session {
             ['When', `${schedule.slot} · ${schedule.reason}`, schedule.source],
             ['Takes', takesLine(this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug)), 'Record'],
             ...(lab ? [['Lab', lab[0], lab[1]?.startsWith('Gmail') ? 'Gmail' : 'Record'] as [string, string, string]] : []),
+            ...this.reportRow(),
             ...(last ? [['Last', last.line, last.source] as [string, string, string]] : []),
-          ],
+          ].slice(0, 4) as [string, string, string][],
         }
         break
       }
@@ -1061,6 +1232,16 @@ export class Session {
     const available = this.activeAvailability()
     if (available) s.availability = { text: available.text, source: available.source }
     return s
+  }
+
+  /** One brief row for the reports: a name that does not match comes first, then the reading. */
+  private reportRow(): [string, string, string][] {
+    const r = this.reports
+    if (!r?.files.length) return []
+    if (r.files.some(f => f.nameMatches === false)) return [['Report', 'Name differs · check it', 'Report']]
+    if (r.insight) return [['Report', r.insight.headline, r.insight.by === 'deepseek' ? 'DeepSeek' : 'Report']]
+    if (r.files.some(f => f.status === 'reading')) return [['Report', 'Reading…', 'Report']]
+    return []
   }
 
   get replaying() {
