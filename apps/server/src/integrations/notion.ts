@@ -22,6 +22,14 @@ function heading(kind: 'heading_2' | 'heading_3', content: string) {
   return { object: 'block' as const, type: kind, [kind]: { rich_text: text(content) } }
 }
 
+function para(content: string, opts: { bold?: boolean; color?: string } = {}) {
+  // Notion caps one text run at 2000 characters
+  const runs = content.match(/[\s\S]{1,1900}/g) ?? ['']
+  return { object: 'block' as const, type: 'paragraph', paragraph: { rich_text: runs.map(r => ({ type: 'text' as const, text: { content: r }, annotations: { bold: !!opts.bold, color: opts.color ?? 'default' } })) } }
+}
+
+const divider = { object: 'block' as const, type: 'divider', divider: {} }
+
 function bullet(content: string, todo = false) {
   const type = todo ? 'to_do' : 'bulleted_list_item'
   return { object: 'block' as const, type, [type]: { rich_text: text(content), ...(todo ? { checked: false } : {}) } }
@@ -56,6 +64,11 @@ export async function createNotionVisit(fetchImpl: FetchLike, env: Env, outputs:
       Date: { date: { start: new Date().toISOString().slice(0, 10) } },
     },
     children: [
+      // the header a clinic would expect on a note: what it is, who, when, how it was made
+      { object: 'block' as const, type: 'heading_1', heading_1: { rich_text: text("Doctor's note") } },
+      para(`Even Consult · ${patientName} · ${new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, { color: 'gray' }),
+      para('Written from the consultation as it was spoken, on Even G2. Reviewed and approved by the doctor before sending.', { color: 'gray' }),
+      divider,
       heading('heading_2', 'Subjective'), bullet(outputs.note.soap.s),
       heading('heading_2', 'Objective'), bullet(outputs.note.soap.o),
       heading('heading_2', 'Assessment'), bullet(outputs.note.soap.a),
@@ -64,6 +77,8 @@ export async function createNotionVisit(fetchImpl: FetchLike, env: Env, outputs:
       ...(outputs.note.codes.length ? [heading('heading_3', 'Codes'), ...outputs.note.codes.map(c => bullet(c))] : []),
       ...(outputs.orders.length ? [heading('heading_3', 'Orders'), ...outputs.orders.map(o => bullet(o, true))] : []),
       ...(outputs.consent ? [heading('heading_3', 'Consent'), bullet(consentLine(outputs.consent))] : []),
+      // the letter the patient receives, in every language it was written in
+      ...(outputs.letter ? [divider, heading('heading_2', `Letter to the patient · ${outputs.letter.language}`), ...outputs.letter.body.split(/\n{2,}/).filter(Boolean).map(p => para(p))] : []),
     ],
   }
   const { data } = await notion<{ id?: string; url?: string }>(fetchImpl, env, '/pages', { method: 'POST', body: JSON.stringify(body) })
