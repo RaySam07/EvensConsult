@@ -4,6 +4,7 @@ import { hardenFile } from '../secure-file'
 import { dirname, resolve } from 'node:path'
 import nodemailer from 'nodemailer'
 import { repoRoot } from '../engine/rules'
+import { daysToDate } from '../engine/availability'
 import { parseLabEmail, type LabResult } from '../engine/labs'
 import { candidateStarts, slotResult } from '../engine/availability'
 import type { AvailabilityResult } from '../services'
@@ -256,7 +257,9 @@ export function resolveFollowup(when: string, now = new Date(), tz = 'Asia/Dubai
   const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
   const base = zonedDate(now, tz)
   let offset = 0
-  if (lower.includes('tomorrow')) offset = 1
+  const dated = daysToDate(lower, base)
+  if (dated !== undefined) offset = dated
+  else if (lower.includes('tomorrow')) offset = 1
   else if (lower.includes('next week')) offset = 7
   else {
     const inN = lower.match(/\bin\s+(\d+|one|two|three|four|five|six|seven)\s+(days?|weeks?)\b/)

@@ -86,6 +86,8 @@
     {"id": "salbutamol", "label": "Salbutamol", "names": ["salbutamol", "albuterol", "ventolin"], "classes": ["saba"], "rx": "albuterol"},
     {"id": "valproate", "label": "Sodium valproate", "names": ["sodium valproate", "valproate", "epilim", "depakote"], "classes": ["valproate", "teratogen"], "rx": "valproic acid"},
     {"id": "isotretinoin", "label": "Isotretinoin", "names": ["isotretinoin", "roaccutane", "accutane"], "classes": ["retinoid", "teratogen"]},
-    {"id": "cocodamol", "label": "Co-codamol", "names": ["co-codamol", "cocodamol", "solpadol", "kapake"], "classes": ["opioid", "contains_paracetamol"], "rx": "acetaminophen / codeine"}
+    {"id": "cocodamol", "label": "Co-codamol", "names": ["co-codamol", "cocodamol", "solpadol", "kapake"], "classes": ["opioid", "contains_paracetamol"], "rx": "acetaminophen / codeine"},
+    {"id": "ferrous_sulfate", "label": "Ferrous sulfate", "names": ["ferrous sulfate", "ferrous sulphate", "iron tablets", "iron supplement", "iron supplements"], "classes": ["iron"]},
+    {"id": "colecalciferol", "label": "Vitamin D3", "names": ["colecalciferol", "cholecalciferol", "vitamin d3", "vitamin d supplement", "vitamin d supplements"], "classes": ["vitamin_d"]}
   ]
 }

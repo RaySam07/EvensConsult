@@ -152,7 +152,7 @@ export interface VisitOutputs {
     /** How Consult reached the assessment: each possibility with the report values, record and words it rests on. */
     trail?: string[]
   }
-  followup?: { title: string; when: string }
+  followup?: { title: string; when: string; label?: string; calendarUrl?: string }
   letter?: { language: string; to: string; subject: string; body: string }
   orders: string[]
   /** Present only while the doctor is reviewing the close screen; removed when outputs are final. */

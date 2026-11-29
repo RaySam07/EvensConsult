@@ -786,14 +786,27 @@ function exactTime(lower: string): string | undefined {
 }
 
 /** The time words Consult understands in "come back on Tuesday morning" or "see you in three months at 10". */
+const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+/** "4th December", "the 4th of December", "December 4th": "4 Dec". */
+export function spokenDate(lower: string): string | undefined {
+  const dayFirst = lower.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}\\b`))
+  const monthFirst = dayFirst ? undefined : lower.match(new RegExp(`\\b${MONTH}\\s+(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b`))
+  const d = Number(dayFirst ? dayFirst[1] : monthFirst?.[2])
+  const m = (dayFirst ? dayFirst[2] : monthFirst?.[1])?.slice(0, 3)
+  if (!m || !(d >= 1 && d <= 31)) return
+  return `${d} ${m[0].toUpperCase()}${m.slice(1)}`
+}
+
 export function parseFollowup(rest: string): string | undefined {
   const lower = rest.toLowerCase()
+  const date = spokenDate(lower)
   const day = DAYS.find(d => lower.includes(d))
   const exact = exactTime(lower)
   const dayPart = lower.match(/\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\s+(am|pm)\b/)?.[1]
   const spokenPart = lower.match(/\b(morning|afternoon|evening)\b/)?.[1] ?? (dayPart === 'am' ? 'morning' : dayPart === 'pm' ? 'afternoon' : undefined)
   const part = exact ?? spokenPart
   const inN = lower.match(/\bin (?:a |about |around )?(\w+) (days?|weeks?|months?)\b/) ?? lower.match(/\bin (a) (week|month|fortnight)\b/)
+  if (date) return date + (part ? ' ' + part : '')
   if (day) return cap(day) + (part ? ' ' + part : '')
   if (/\btomorrow\b/.test(lower)) return 'Tomorrow' + (part ? ' ' + part : '')
   if (/\bnext week\b/.test(lower)) return 'Next week' + (exact ? ' ' + exact : '')
@@ -1185,7 +1198,13 @@ export class Extractor {
     }
     out.plans = [...new Set(plans.sort((a, b) => a.at - b.at).map(p => p.plan))]
 
-    const back = lower.match(/\bcome back\b([^.]*)/) ?? lower.match(/\bsee you\b([^.]*)/) ?? lower.match(/\b(?:follow[- ]?up|review)\b[^.]*?\b(in (?:a |about )?\w+ (?:days?|weeks?|months?)|next week|tomorrow|on \w+day)\b/)
+    const back =
+      lower.match(/\bcome back\b([^.]*)/) ??
+      lower.match(/\bsee you\b([^.]*)/) ??
+      lower.match(/\b(?:follow[- ]?up|review)\b[^.]*?\b(in (?:a |about )?\w+ (?:days?|weeks?|months?)|next week|tomorrow|on \w+day)\b/) ??
+      // "our next consultation on the 4th of December", "book the next appointment for December 4th"
+      lower.match(/\bnext (?:consultation|appointment|visit|review|check-?up)\b([^.]*)/) ??
+      lower.match(/\b(?:book|schedule|arrange)\b[^.]*?\b(?:follow[- ]?up|appointment|consultation|visit|review)\b([^.]*)/)
     const cancel = followupCancellation(lower)
     if (back && (cancel === undefined || (back.index ?? 0) > cancel)) out.followup = parseFollowup(back[1])
     if (cancel !== undefined && (!back || cancel > (back.index ?? 0))) out.cancelledFollowup = true

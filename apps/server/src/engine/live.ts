@@ -130,8 +130,13 @@ export function groundLiveLink(raw: Record<string, unknown>, patient: Patient, f
 
 const GENERIC = new Set(['very', 'mild', 'severe', 'some', 'really', 'constant', 'pain', 'ache', 'aches', 'feeling', 'worse', 'better'])
 /** Two short symptom lines about the same thing: "Thirst" and "Very thirsty" share the stem "thirs". */
+const SAME: Record<string, string> = { tired: 'fatig', tiredn: 'fatig', exhau: 'fatig', energ: 'fatig', letha: 'fatig', breat: 'breat', short: 'breat', winde: 'breat', stoma: 'abdom', tummy: 'abdom', belly: 'abdom', heada: 'heada', migra: 'heada', nause: 'nause', queas: 'nause' }
+/** Two short symptom lines about the same thing: "Thirst" and "Very thirsty" share the stem "thirs"; "Tired" is "Fatigue". */
 export function sameSymptom(a: string, b: string) {
-  const stems = (s: string) => (s.toLowerCase().split(/\s*[·(]\s*/)[0].match(/[a-z]+/g) ?? []).filter(w => w.length > 3 && !GENERIC.has(w)).map(w => w.slice(0, 5))
+  const stems = (s: string) =>
+    (s.toLowerCase().split(/\s*[·(]\s*/)[0].match(/[a-z]+/g) ?? [])
+      .filter(w => w.length > 3 && !GENERIC.has(w))
+      .map(w => SAME[w.slice(0, 6)] ?? SAME[w.slice(0, 5)] ?? w.slice(0, 5))
   const y = new Set(stems(b))
   return stems(a).some(w => y.has(w))
 }

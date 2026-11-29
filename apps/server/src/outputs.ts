@@ -4,6 +4,13 @@
 import type { VisitOutputs } from '../../../packages/protocol/index'
 import { caseForNote, reportSummary, usable } from './engine/reports'
 import { sameSymptom } from './engine/live'
+import { followupCalendar } from './engine/availability'
+
+/** The follow-up with its real date and a one-click link that puts it in Google Calendar. */
+function followupOut(title: string, when: string, tz = 'Asia/Dubai') {
+  const cal = followupCalendar(when, title, new Date(), tz)
+  return { title, when, label: cal.label, calendarUrl: cal.url }
+}
 import type { Session } from './session'
 
 function sentence(parts: string[]) {
@@ -69,7 +76,7 @@ export function openLeads(s: Session): number {
 export function buildOutputs(s: Session): VisitOutputs {
   const p = s.patient
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-  const subjective = sentence(s.bullets.map(b => b.text))
+  const subjective = sentence(s.bullets.filter(b => b.id !== 'b0' && !/^Welcome/.test(b.text)).map(b => b.text))
   // The reports the patient sent go into Objective; DeepSeek's reading, tied to its evidence, into Assessment.
   const reports = s.reports ? usable(s.reports.files).map(reportSummary) : []
   const objective = [...(s.obs.length ? [sentence(s.obs)] : []), ...reports.map(r => `${r}.`)].join(' ')
@@ -115,7 +122,7 @@ export function buildOutputs(s: Session): VisitOutputs {
       codes: s.coded.map(c => `${c.system} ${c.code} · ${c.name}`),
       ...(reading ? { trail: reading.trail } : {}),
     },
-    followup: s.followup && s.closeWanted('followup') ? { title: `Follow-up · ${p.name}`, when: s.followup } : undefined,
+    followup: s.followup && s.closeWanted('followup') ? followupOut(`Follow-up · ${p.name}`, s.followup, s.clinicTz()) : undefined,
     letter: !s.closeWanted('letter')
       ? undefined
       : own

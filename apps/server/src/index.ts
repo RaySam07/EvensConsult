@@ -13,6 +13,7 @@ import { onReports, readAuditEntries, reportDesk, verifyAudit } from './node-ser
 import { MAX_REPORT_BYTES, REPORT_TYPES } from './reports-desk'
 import { aiName, deepseekReady } from './integrations/deepseek'
 import { elevenReady, elevenSay } from './elevenlabs'
+import { keepPdf, noteHtml, renderPdf } from './note-pdf'
 import { startTelegramIntake, telegramIntakeReady } from './integrations/telegram-intake'
 import { LivePartner } from './live-partner'
 import { Tts, ttsPython } from './tts'
@@ -154,7 +155,7 @@ const http = createServer(async (req, res) => {
     res.writeHead(204, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, x-report-title', 'access-control-max-age': '600' }).end()
     return
   }
-  if ((url.pathname === '/health' || url.pathname === '/state' || url.pathname === '/visit' || url.pathname === '/outputs' || url.pathname === '/deliveries' || url.pathname === '/integrations' || url.pathname === '/audit' || url.pathname.startsWith('/reports') || url.pathname === '/patients') && !authorized(url)) {
+  if ((url.pathname === '/health' || url.pathname === '/state' || url.pathname === '/visit' || url.pathname === '/outputs' || url.pathname === '/note.pdf' || url.pathname === '/deliveries' || url.pathname === '/integrations' || url.pathname === '/audit' || url.pathname.startsWith('/reports') || url.pathname === '/patients') && !authorized(url)) {
     res.writeHead(401, { 'content-type': 'text/plain' }).end('token required')
     return
   }
@@ -181,6 +182,24 @@ const http = createServer(async (req, res) => {
   }
   if (url.pathname === '/outputs') {
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(session.outputs ?? null))
+    return
+  }
+  if (url.pathname === '/note.pdf') {
+    // the visit's note as a clean PDF, from what the close screen shows now (a copy stays in .local/notes)
+    const outputs = session.outputs
+    if (!outputs) {
+      res.writeHead(404, { 'content-type': 'text/plain' }).end('End the visit first: the note is written on the close screen.')
+      return
+    }
+    try {
+      const when = new Date()
+      const reports = (session.reports?.files ?? []).filter(f => f.status === 'read' && f.nameMatches !== false).map(f => `${f.title}${f.date ? ` · ${f.date}` : ''}`)
+      const bytes = await renderPdf(noteHtml(outputs, { patient: session.patient.full || session.patient.name, when, reports }), process.env)
+      if (process.env.MEMORY !== 'off') keepPdf(bytes, session.patient.name, when)
+      res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="even-consult-note.pdf"`, 'cache-control': 'no-store' }).end(bytes)
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'text/plain' }).end(`Could not make the PDF: ${(e as Error).message}`)
+    }
     return
   }
   if (url.pathname === '/deliveries') {

@@ -224,7 +224,9 @@ export async function rewriteOutputs(outputs: VisitOutputs, env: Env, fetchImpl:
       },
       detail: 'claude',
     }
-  } catch {
+  } catch (e) {
+    // which guard held the rewrite back (its reason only, never the content), for the person running the server
+    if (env.LATENCY || env.DEBUG_INPUT) console.error(`[writer] kept the plain wording: ${(e as Error).message}`)
     return { outputs, detail: 'deterministic' }
   }
 }

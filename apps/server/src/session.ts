@@ -566,6 +566,11 @@ export class Session {
     const before = new Set(this.bullets.map(b => b.text))
     this.absorb(u)
     this.hearLanguage(text)
+    // the patient proposing a date ("let's have our next consultation on the 4th of December") books it too
+    if (speaker === 'patient' && /\bnext (?:consultation|appointment|visit|check-?up)\b/i.test(text)) {
+      const when = parseFollowup(text.toLowerCase().split(/\bnext (?:consultation|appointment|visit|check-?up)\b/i)[1] ?? '')
+      if (when) this.followup = when
+    }
     // someone on the "New patient" brief said who they are: the visit becomes theirs, and the lens greets them
     if (this.pendingSwitch) {
       const id = this.pendingSwitch
@@ -1373,6 +1378,11 @@ export class Session {
     if (this.screen === 'close') this.emitClosePreview()
   }
 
+  /** The clinic's time zone, for follow-up dates. */
+  clinicTz() {
+    return this.services.env.CLINIC_TZ || 'Asia/Dubai'
+  }
+
   /** The doctor approves the exact wording that can be sent; Claude may only revise the preview before approval. */
   private emitClosePreview() {
     const base = { ...buildOutputs(this), preview: true }
@@ -1380,12 +1390,16 @@ export class Session {
     this.audit({ type: 'close-preview', writer: base.writer ?? 'deterministic' })
     this.emit({ type: 'outputs', outputs: base })
     const run = ++this.closeWriteRun
-    void rewriteOutputs(base, this.services.env, fetch, {
+    const facts = {
       transcript: this.utterances.map(u => `${u.speaker}: ${u.text}`).join('\n'),
       medicines: this.patient.medicines.map(m => drugById.get(m.drug)?.label ?? m.drug),
       // the patient's own letter is already in their language: Claude rewrites the note, not the letter
       language: this.letterIn ?? (this.personalLetter ? 'English' : this.patient.language),
-    }).then(rewritten => {
+    }
+    // a letter asked for in another language gets a second try if a guard held the first one back
+    void rewriteOutputs(base, this.services.env, fetch, facts)
+      .then(first => (first.detail === 'claude' || !this.letterIn ? first : rewriteOutputs(base, this.services.env, fetch, facts)))
+      .then(rewritten => {
       if (run !== this.closeWriteRun || this.screen !== 'close' || this.outputs !== base || rewritten.detail !== 'claude') return
       this.outputs = { ...rewritten.outputs, preview: true }
       // asked for another language: theirs first, the English beneath, in one letter

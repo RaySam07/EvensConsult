@@ -51,11 +51,31 @@ export function slotResult(weekday: number, starts: number[], isFree: (start: nu
  * resolveFollowup does (clinic timezone; morning 09:00, afternoon 14:00, evening 18:00) without
  * pulling that Node-only module into the browser.
  */
+const MONTHS3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+/** Days from today (in the clinic's time zone) to a follow-up given as a date ("4 Dec"); next year once it has passed. */
+export function daysToDate(when: string, today: { y: number; m: number; d: number }): number | undefined {
+  const hit = when.toLowerCase().match(/\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/)
+  if (!hit) return
+  const month = MONTHS3.indexOf(hit[2])
+  const t0 = Date.UTC(today.y, today.m - 1, today.d)
+  let t = Date.UTC(today.y, month, Number(hit[1]))
+  if (t < t0) t = Date.UTC(today.y + 1, month, Number(hit[1]))
+  return Math.round((t - t0) / 86_400_000)
+}
+
+/** Today's year, month and day in a time zone. */
+export function zonedToday(now: Date, tz: string) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(now).map(x => [x.type, x.value]))
+  return { y: Number(p.year), m: Number(p.month), d: Number(p.day) }
+}
+
 export function followupSlot(when: string, now = new Date(), tz = 'Asia/Dubai') {
   const lower = when.toLowerCase()
   const today = WEEKDAYS.indexOf(new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long' }).format(now).toLowerCase())
   let offset = 0
-  if (lower.includes('tomorrow')) offset = 1
+  const dated = daysToDate(lower, zonedToday(now, tz))
+  if (dated !== undefined) offset = dated
+  else if (lower.includes('tomorrow')) offset = 1
   else if (lower.includes('next week')) offset = 7
   else {
     const inN = lower.match(/\bin\s+(\d+|one|two|three|four|five|six|seven)\s+(days?|weeks?)\b/)
@@ -76,7 +96,26 @@ export function followupSlot(when: string, now = new Date(), tz = 'Asia/Dubai') 
     hour = Number(exact24[1])
     minute = Number(exact24[2])
   }
-  return { weekday: (today + offset) % 7, minutes: hour * 60 + minute }
+  return { weekday: (today + offset) % 7, minutes: hour * 60 + minute, offset }
+}
+
+/**
+ * The follow-up as a date a person reads ("Fri 4 Dec · 09:00") and a one-click "Add to Google Calendar" link.
+ * The link needs no sign-in on our side: the patient or the clinic opens it and the event is in their calendar.
+ */
+export function followupCalendar(when: string, title: string, now = new Date(), tz = 'Asia/Dubai') {
+  const slot = followupSlot(when, now, tz)
+  const t = zonedToday(now, tz)
+  const day = new Date(Date.UTC(t.y, t.m - 1, t.d + slot.offset))
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const ymd = `${day.getUTCFullYear()}${pad(day.getUTCMonth() + 1)}${pad(day.getUTCDate())}`
+  const h = Math.floor(slot.minutes / 60)
+  const m = slot.minutes % 60
+  const start = `${ymd}T${pad(h)}${pad(m)}00`
+  const end = `${ymd}T${pad((h + 1) % 24)}${pad(m)}00`
+  const label = `${day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} · ${pad(h)}:${pad(m)}`
+  const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${start}/${end}&ctz=${encodeURIComponent(tz)}&details=${encodeURIComponent('Booked during the consultation by Even Consult.')}`
+  return { label, url, date: `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}` }
 }
 
 /** Zero-key demo checker: busy blocks come from packages/fixtures/calendar-busy.json and the result says Demo. */

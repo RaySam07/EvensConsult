@@ -332,6 +332,9 @@ function hud(s: LensState): string {
 
 // ---------- controls: what the ring and the menu do, as buttons ----------
 type Btn = { label: string; primary?: boolean; act: () => void }
+/** The visit's note as a clean PDF, opened in a new tab. */
+const pdfNote: Btn = { label: 'PDF note', act: () => void window.open(`${API}/note.pdf${tokenQ('?')}`, '_blank') }
+
 function controls(): Btn[] {
   const g = (x: ClientMsg) => () => send(x)
   switch (state.screen) {
@@ -366,9 +369,9 @@ function controls(): Btn[] {
     case 'paused':
       return [{ label: 'Resume', primary: true, act: g({ type: 'menu', action: 'pause' }) }, { label: 'End visit', act: g({ type: 'menu', action: 'end' }) }]
     case 'close':
-      return [{ label: 'Send all', primary: true, act: g({ type: 'gesture', gesture: 'tap' }) }, { label: 'Back', act: g({ type: 'gesture', gesture: 'double' }) }]
+      return [{ label: 'Send all', primary: true, act: g({ type: 'gesture', gesture: 'tap' }) }, pdfNote, { label: 'Back', act: g({ type: 'gesture', gesture: 'double' }) }]
     case 'sent':
-      return [{ label: 'Next patient', primary: true, act: g({ type: 'gesture', gesture: 'tap' }) }]
+      return [{ label: 'Next patient', primary: true, act: g({ type: 'gesture', gesture: 'tap' }) }, pdfNote]
     default:
       return []
   }
