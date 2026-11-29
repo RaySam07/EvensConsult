@@ -1,10 +1,10 @@
 {
-  "date": "2026-11-28T08:42:59.009Z",
+  "date": "2026-11-29T19:12:31.259Z",
   "recalibration": {
     "planted": 16,
     "fixed": 16,
-    "untouched": 34,
-    "clean": 34,
+    "untouched": 36,
+    "clean": 36,
     "misses": [],
     "falses": []
   },
@@ -30,6 +30,11 @@
             "at": 40,
             "verb": "Note",
             "text": "INR 3.8 · on warfarin · bleeding risk"
+          },
+          {
+            "at": 57,
+            "verb": "Consider",
+            "text": "Angina? · ECG, chest pain clinic"
           }
         ],
         "plans": [
@@ -37,19 +42,19 @@
           "Paracetamol if needed"
         ],
         "ms": [
-          4.889200000000017,
-          6.582100000000025,
-          1.9115000000000464,
-          5.665700000000015,
-          3.885600000000011,
-          4.8624000000000365,
-          3.603499999999997,
-          1.398900000000026,
-          5.7070999999999685,
-          5.2357000000000085,
-          2.7771000000000186,
-          4.02109999999999,
-          0.37630000000001473
+          14.428300000000036,
+          17.385600000000068,
+          4.573399999999992,
+          14.77780000000007,
+          7.149699999999939,
+          11.80009999999993,
+          8.601899999999887,
+          3.2164999999999964,
+          7.082599999999957,
+          8.961399999999912,
+          7.752799999999979,
+          10.160600000000159,
+          0.7746999999999389
         ],
         "fixes": 0
       },
@@ -73,6 +78,11 @@
             "at": 40,
             "verb": "Note",
             "text": "INR 3.8 · on warfarin · bleeding risk"
+          },
+          {
+            "at": 57,
+            "verb": "Consider",
+            "text": "Angina? · ECG, chest pain clinic"
           }
         ],
         "plans": [
@@ -80,19 +90,19 @@
           "Paracetamol if needed"
         ],
         "ms": [
-          2.5300000000000296,
-          3.947900000000004,
-          1.7229000000000383,
-          5.644800000000032,
-          3.7502000000000066,
-          4.3063000000000216,
-          3.4285999999999603,
-          1.4317000000000348,
-          4.217800000000011,
-          6.900599999999997,
-          2.498899999999992,
-          3.675299999999993,
-          0.4323999999999728
+          4.116400000000112,
+          6.806700000000092,
+          2.7493999999999232,
+          10.81899999999996,
+          6.29989999999998,
+          8.892100000000028,
+          8.143500000000131,
+          5.2193999999999505,
+          9.535200000000032,
+          10.726999999999862,
+          5.269399999999905,
+          10.75610000000006,
+          1.0687000000000353
         ],
         "fixes": 3
       },
@@ -113,21 +123,26 @@
         ],
         "notes": [
           {
+            "at": 6,
+            "verb": "Consider",
+            "text": "Strep throat? · FeverPAIN score"
+          },
+          {
             "at": 18,
             "verb": "Note",
-            "text": "Penicillin allergy · amoxicillin is a penicillin"
+            "text": "Amoxicillin · penicillin allergy"
           }
         ],
         "plans": [
           "Stop amoxicillin"
         ],
         "ms": [
-          2.5452999999999975,
-          4.036900000000003,
-          1.4009000000000356,
-          4.912500000000023,
-          30.028500000000008,
-          0.44350000000002865
+          9.553699999999935,
+          7.221300000000156,
+          3.970199999999977,
+          6.835699999999861,
+          6.940200000000004,
+          0.8675000000000637
         ],
         "fixes": 0
       },
@@ -138,28 +153,33 @@
         ],
         "notes": [
           {
+            "at": 6,
+            "verb": "Consider",
+            "text": "Strep throat? · FeverPAIN score"
+          },
+          {
             "at": 18,
             "verb": "Note",
-            "text": "Penicillin allergy · amoxicillin is a penicillin"
+            "text": "Amoxicillin · penicillin allergy"
           }
         ],
         "plans": [
           "Stop amoxicillin"
         ],
         "ms": [
-          2.2379999999999995,
-          3.3476,
-          1.3024000000000342,
-          4.555700000000002,
-          8.992000000000019,
-          0.3302999999999656
+          4.487700000000132,
+          7.133000000000038,
+          3.1144999999999072,
+          10.64409999999998,
+          5.775300000000016,
+          0.6058000000000447
         ],
         "fixes": 1
       },
       "sameLens": true,
       "expected": {
         "verb": "Note",
-        "text": "Penicillin allergy · amoxicillin is a penicillin",
+        "text": "Amoxicillin · penicillin allergy",
         "from": 15,
         "to": 22
       },
@@ -181,12 +201,12 @@
         ],
         "plans": [],
         "ms": [
-          2.4541999999999575,
-          2.8260999999999967,
-          2.0658000000000243,
-          2.293399999999963,
-          2.197999999999979,
-          0.43969999999995935
+          4.175799999999981,
+          5.9280999999998585,
+          4.238299999999981,
+          4.8711000000000695,
+          4.504599999999982,
+          0.8329999999998563
         ],
         "fixes": 0
       },
@@ -205,12 +225,12 @@
         ],
         "plans": [],
         "ms": [
-          2.4166000000000167,
-          3.09820000000002,
-          3.6112000000000535,
-          2.1689999999999827,
-          2.1148999999999774,
-          0.37700000000000955
+          5.979399999999941,
+          7.024599999999964,
+          9.327499999999873,
+          4.764700000000175,
+          5.289200000000164,
+          1.2790999999999713
         ],
         "fixes": 1
       },
@@ -227,7 +247,9 @@
       "clean": {
         "bullets": [
           "Cough · 3 weeks",
-          "Took paracetamol"
+          "Not taking paracetamol",
+          "Sleeping badly",
+          "No fever"
         ],
         "notes": [
           {
@@ -238,20 +260,22 @@
         ],
         "plans": [],
         "ms": [
-          2.116800000000012,
-          1.7660999999999945,
-          1.7413999999999987,
-          0.2633000000000152,
-          2.206099999999992,
-          1.8327000000000453,
-          0.38980000000003656
+          5.991200000000163,
+          4.732199999999921,
+          3.807600000000093,
+          0.5564999999999145,
+          4.995000000000118,
+          4.042899999999918,
+          0.8268000000000484
         ],
         "fixes": 0
       },
       "misheard": {
         "bullets": [
           "Cough · 3 weeks",
-          "Took paracetamol"
+          "Not taking paracetamol",
+          "Sleeping badly",
+          "No fever"
         ],
         "notes": [
           {
@@ -262,13 +286,13 @@
         ],
         "plans": [],
         "ms": [
-          1.9612000000000194,
-          1.8007000000000062,
-          3.4191999999999894,
-          0.2866000000000213,
-          2.218399999999974,
-          1.761000000000024,
-          0.28710000000000946
+          4.585099999999784,
+          5.386700000000019,
+          7.422900000000027,
+          0.6166999999998097,
+          4.679399999999987,
+          3.9804999999998927,
+          0.5415000000000418
         ],
         "fixes": 1
       },
@@ -290,13 +314,13 @@
         "notes": [],
         "plans": [],
         "ms": [
-          1.7583000000000197,
-          2.0060000000000286,
-          2.410199999999975,
-          1.7444000000000415,
-          2.2246000000000095,
-          2.0670000000000073,
-          0.2798000000000229
+          4.354499999999916,
+          4.803200000000061,
+          5.143000000000029,
+          2.6270999999999276,
+          4.356599999999844,
+          3.9429000000000087,
+          0.6671000000001186
         ],
         "fixes": 0
       },
@@ -308,13 +332,13 @@
         "notes": [],
         "plans": [],
         "ms": [
-          2.0659999999999172,
-          1.7413000000000238,
-          4.815300000000093,
-          1.5900000000000318,
-          2.300000000000068,
-          1.867399999999975,
-          0.31740000000002055
+          4.82120000000009,
+          4.057700000000068,
+          8.593200000000024,
+          3.2789999999999964,
+          4.61239999999998,
+          4.679800000000114,
+          0.6643000000001393
         ],
         "fixes": 1
       },
@@ -544,7 +568,7 @@
         "label": "spoken allergy alias warns without a record allergy",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "suggestion": "Note: Amoxicillin · penicillin allergy",
           "plans": [
             "Start amoxicillin"
           ],
@@ -556,7 +580,7 @@
         "label": "spoken drug reaction warns without a record allergy",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "suggestion": "Note: Amoxicillin · penicillin allergy",
           "plans": [
             "Start amoxicillin"
           ],
@@ -568,7 +592,7 @@
         "label": "drug-caused rash warns without a record allergy",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "suggestion": "Note: Amoxicillin · penicillin allergy",
           "plans": [
             "Start amoxicillin"
           ],
@@ -580,7 +604,7 @@
         "label": "rash with drug warns without a record allergy",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "suggestion": "Note: Amoxicillin · penicillin allergy",
           "plans": [
             "Start amoxicillin"
           ],
@@ -592,7 +616,7 @@
         "label": "cannot-take rash reaction warns without a record allergy",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "suggestion": "Note: Amoxicillin · penicillin allergy",
           "plans": [
             "Start amoxicillin"
           ],
@@ -676,7 +700,7 @@
         "label": "sulfa allergy warns on co-trimoxazole",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Sulfa allergy · co-trimoxazole has sulfa",
+          "suggestion": "Note: Co-trimoxazole · sulfa allergy",
           "plans": [
             "Start co-trimoxazole"
           ],
@@ -688,7 +712,7 @@
         "label": "sulfa allergy warns on a co-trimoxazole brand",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Sulfa allergy · co-trimoxazole has sulfa",
+          "suggestion": "Note: Co-trimoxazole · sulfa allergy",
           "plans": [
             "Start co-trimoxazole"
           ],
@@ -700,7 +724,7 @@
         "label": "sulfa allergy does not warn on plain trimethoprim",
         "pass": true,
         "actual": {
-          "suggestion": "none",
+          "suggestion": "Check: Allergy: sulfa · not on record",
           "plans": [
             "Start trimethoprim"
           ],
@@ -724,7 +748,7 @@
         "label": "opioid allergy warns on tramadol",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Opioid allergy · tramadol is an opioid",
+          "suggestion": "Note: Tramadol · opioid allergy",
           "plans": [
             "Start tramadol"
           ],
@@ -736,7 +760,7 @@
         "label": "opiate allergy warns on codeine",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Opioid allergy · codeine is an opioid",
+          "suggestion": "Note: Codeine · opioid allergy",
           "plans": [
             "Start codeine"
           ],
@@ -748,7 +772,7 @@
         "label": "opioid allergy does not warn on paracetamol",
         "pass": true,
         "actual": {
-          "suggestion": "none",
+          "suggestion": "Check: Allergy: opioid · not on record",
           "plans": [
             "Start paracetamol"
           ],
@@ -760,7 +784,7 @@
         "label": "macrolide allergy warns on clarithromycin",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Macrolide allergy · clarithromycin is a macrolide",
+          "suggestion": "Note: Clarithromycin · macrolide allergy",
           "plans": [
             "Start clarithromycin"
           ],
@@ -772,7 +796,7 @@
         "label": "macrolide allergy warns on erythromycin",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Macrolide allergy · erythromycin is a macrolide",
+          "suggestion": "Note: Erythromycin · macrolide allergy",
           "plans": [
             "Start erythromycin"
           ],
@@ -784,7 +808,7 @@
         "label": "macrolide allergy does not warn on trimethoprim",
         "pass": true,
         "actual": {
-          "suggestion": "none",
+          "suggestion": "Check: Allergy: macrolide · not on record",
           "plans": [
             "Start trimethoprim"
           ],
@@ -832,7 +856,7 @@
         "label": "tetracycline class allergy warns on doxycycline",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Tetracycline allergy · doxycycline is a tetracycline",
+          "suggestion": "Note: Doxycycline · tetracycline allergy",
           "plans": [
             "Start doxycycline"
           ],
@@ -844,7 +868,7 @@
         "label": "macrolide allergy warns on azithromycin",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Macrolide allergy · azithromycin is a macrolide",
+          "suggestion": "Note: Azithromycin · macrolide allergy",
           "plans": [
             "Start azithromycin"
           ],
@@ -910,7 +934,7 @@
         "label": "bare allergy answer warns",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "suggestion": "Note: Amoxicillin · penicillin allergy",
           "plans": [
             "Start amoxicillin"
           ],
@@ -984,7 +1008,7 @@
         "label": "bare yes answer to direct allergy question warns",
         "pass": true,
         "actual": {
-          "suggestion": "Note: Penicillin allergy · amoxicillin is a penicillin",
+          "suggestion": "Note: Amoxicillin · penicillin allergy",
           "plans": [
             "Start amoxicillin"
           ],
@@ -1723,8 +1747,8 @@
         "pass": true,
         "actual": {
           "tags": [
-            "cough",
-            "coughing_blood"
+            "coughing_blood",
+            "cough"
           ],
           "bullets": [
             "Coughed blood"
@@ -2177,8 +2201,8 @@
     "mishearings": "7/7"
   },
   "engineMs": {
-    "p50": 2.22,
-    "p95": 6.58,
-    "max": 30.03
+    "p50": 4.87,
+    "p95": 11.8,
+    "max": 17.39
   }
 }

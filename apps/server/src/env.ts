@@ -23,6 +23,9 @@ function load(file: string) {
   }
 }
 
-load(resolve(root, '.env'))
-load(resolve(root, 'apps/server/.env'))
-load(resolve(root, '.local/.env'))
+// Hermetic runs (sandboxes, proofs, smoke) set CONSULT_DOTENV=off so a developer's live keys never leak in.
+if (process.env.CONSULT_DOTENV !== 'off') {
+  load(resolve(root, '.env'))
+  load(resolve(root, 'apps/server/.env'))
+  load(resolve(root, '.local/.env'))
+}

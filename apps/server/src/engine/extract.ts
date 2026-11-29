@@ -464,7 +464,8 @@ function useOf(lower: string, d: Drug, allergySpans: [number, number][]): Use | 
       seen.push('allergy')
       continue
     }
-    const before = lower.slice(Math.max(0, m.at - 44), m.at)
+    // "I'm not taking aspirin but I take warfarin", "my mum takes warfarin and I take aspirin": a contrast starts afresh
+    const before = lower.slice(Math.max(0, m.at - 44), m.at).split(/\b(?:but|however|whereas|although|though)\b|\band\s+i\b/).pop() ?? ''
     const after = lower.slice(m.end, m.end + 90)
     let use: Use = 'current'
     if (/^\W*(?:allerg\w*|intoleran\w*)\b/.test(after) || /\b(?:allergic(?:\s+reaction)?\s+to|allergy\s+to|allergies\s+to|reaction\s+to|reacted\s+to)\s+(?:(?:a|an|the|my)\s+)?$/.test(before)) use = 'allergy'
@@ -613,13 +614,13 @@ export function obsOf(vitals: Vital[]): string[] {
 
 /** A "won't", "don't", "rather than" just before the verb. */
 function negatedPrefix(prefix: string): boolean {
-  return /\b(?:won't|will not|not going to|do not|don't|never|avoid|rather than|instead of|no need to)\b[^.?!,;]*$/.test(prefix.slice(-42))
+  return /\b(?:won't|will not|not going to|do not|don't|never|avoid|rather than|instead of|no need to)\b[^.?!,;]*$|\bnot\s*$/.test(prefix.slice(-42))
 }
 
 type PlanVerb = 'continue' | 'pause' | 'stop' | 'avoid' | 'increase' | 'reduce' | 'switch' | 'start' | 'prescribe'
 
 const PLAN_VERBS: [RegExp, PlanVerb][] = [
-  [/\b(?:continue|keep taking|keep on|stay on|carry on(?: with)?)\b/g, 'continue'],
+  [/\b(?:continue|keep taking|keep on|keep (?:the|your)|stay on|carry on(?: with)?)\b/g, 'continue'],
   [/\b(?:hold|pause|omit)\b/g, 'pause'],
   [/\b(?:stop|stopping|come off)\b/g, 'stop'],
   [/\b(?:avoid|steer clear of)\b/g, 'avoid'],
@@ -630,23 +631,36 @@ const PLAN_VERBS: [RegExp, PlanVerb][] = [
   [/\b(?:take|use|start|try|can have)\b/g, 'start'],
 ]
 
-/** The instruction that governs this mention of a medicine: the nearest verb before it in the same clause. */
-function governing(lower: string, at: number): { verb: PlanVerb; negated: boolean } | undefined {
+/** Only medicine names and joining words: "aspirin and" in "Stop ibuprofen, aspirin and naproxen". */
+function listItem(text: string): boolean {
+  let rest = text
+  for (const d of findDrugs(text)) for (const n of d.names) rest = rest.replace(nameMatcherG(n), ' ')
+  return /^(?:[\s,]*\b(?:and|or|the|your|also)\b)*[\s,]*$/.test(rest)
+}
+
+/** The instruction that governs this mention of a medicine: the nearest verb before it in the same clause, or before the list it is in. */
+function governing(lower: string, at: number, end = at): { verb: PlanVerb; negated: boolean } | undefined {
   const before = lower.slice(Math.max(0, at - 90), at)
-  const clause = before.split(/[.?!,;]/).pop() ?? before
-  let best: { verb: PlanVerb; index: number; end: number } | undefined
-  for (const [re, verb] of PLAN_VERBS) {
-    for (const m of clause.matchAll(re)) {
-      const index = m.index ?? 0
-      if (!best || index > best.index) best = { verb, index, end: index + m[0].length }
-    }
+  const parts = (before.split(/[.?!;]/).pop() ?? before).split(',')
+  let clause = parts.pop() ?? ''
+  if (listItem(clause) && (/\b(?:and|or)\b/.test(clause) || /^\s*(?:[,.;!?]|and\b|or\b|$)/.test(lower.slice(end)))) {
+    while (parts.length && listItem(clause)) clause = parts.pop() + ',' + clause
   }
-  if (!best) return
+  const verbs: { verb: PlanVerb; index: number; end: number }[] = []
+  for (const [re, verb] of PLAN_VERBS) {
+    for (const m of clause.matchAll(re)) verbs.push({ verb, index: m.index ?? 0, end: (m.index ?? 0) + m[0].length })
+  }
+  if (!verbs.length) return
+  verbs.sort((a, b) => a.index - b.index)
+  const best = verbs[verbs.length - 1]
+  const prev = verbs.filter(v => v.index < best.index).pop()
   // "Do you take ibuprofen?" asks; "Could you stop the ibuprofen" is still an instruction
   if (/^\s*(?:(?:do|does|did|are|is|have|has|were|was|should|shall|would|will)\s+(?:you|i|we|they|he|she|it)\b|(?:can|could|may)\s+i\b|any\b|how\b|what\b|when\b|why\b)/.test(clause)) return
+  // "Don't stop the warfarin but stop the aspirin": a "don't" governs only the verb right after it
+  const negated = negatedPrefix(clause.slice(prev ? Math.min(prev.end, best.index) : 0, best.index))
   const between = clause.slice(best.end)
-  if (/\b(?:not|rather than|instead of|or|unless)\b/.test(between)) return
-  return { verb: best.verb, negated: negatedPrefix(clause.slice(0, best.index)) }
+  if ((negated ? /\b(?:not|rather than|instead of|unless|but)\b/ : /\b(?:not|rather than|instead of|or|unless|but)\b/).test(between)) return
+  return { verb: best.verb, negated }
 }
 
 function frequencyLabel(raw: string): string {
@@ -735,25 +749,30 @@ function pad2(n: number): string {
 }
 
 function exactTime(lower: string): string | undefined {
-  const meridiem = lower.match(/\b(?:at\s+)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)/)
+  const meridiem = lower.match(/\b(?:at\s+)?(\d{1,2})(?:[:.]([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)/)
   if (meridiem) {
     const hour = Number(meridiem[1])
     if (hour >= 1 && hour <= 12) return `${hour}:${meridiem[2] ?? '00'} ${meridiem[3].replace(/\./g, '')}`
   }
-  const twentyFour = lower.match(/\bat\s+([01]?\d|2[0-3]):([0-5]\d)\b/)
-  if (twentyFour) return `${Number(twentyFour[1])}:${twentyFour[2]}`
+  const twentyFour = lower.match(/\bat\s+([01]?\d|2[0-3])[:.]([0-5]\d)\b/)
+  if (twentyFour) {
+    const hour = Number(twentyFour[1])
+    const half = clinicHour(hour, undefined)
+    return `${hour}:${twentyFour[2]}${half ? ' ' + half : ''}`
+  }
   // "10 30 am": STT often splits digits without a colon; must run before the bare-hour rule
-  const splitDigits = lower.match(/\bat\s+(\d{1,2})\s+([0-5]\d)\s*(am|pm)\b/)
+  const splitDigits = lower.match(/\bat\s+(\d{1,2})\s+([0-5]\d)\b(?!\s*(?:minutes?|mins?|hours?|days?|weeks?|months?))\s*(am|pm)?/)
   if (splitDigits) {
     const hour = Number(splitDigits[1])
-    if (hour >= 1 && hour <= 12) return `${hour}:${splitDigits[2]} ${splitDigits[3]}`
+    const half = clinicHour(hour, splitDigits[3])
+    if (half !== undefined) return `${hour}:${splitDigits[2]} ${half}`
   }
   if (/\b(?:at\s+)?(?:noon|midday|mid-day)\b/.test(lower)) return '12:00 pm'
   if (/\b(?:at\s+)?midnight\b/.test(lower)) return '12:00 am'
   // "half past ten", "quarter past two", "twenty five to three", "ten past nine"
-  const pastTo = lower.match(new RegExp(`\\b(${MINUTE_ALT})\\s+(past|after|to)\\s+(${HOUR_ALT}|\\d{1,2})\\b\\s*(am|pm)?`))
-  if (pastTo) {
-    let minute = MINUTE_WORDS[pastTo[1]]
+  const pastTo = lower.match(new RegExp(`\\b(${MINUTE_ALT}|(?<=\\bat\\s+)[1-5]?\\d)\\s+(past|after|to)\\s+(${HOUR_ALT}|\\d{1,2})\\b(?!\\s*(?:days?|weeks?|months?))\\s*(am|pm)?`))
+  if (pastTo && !(pastTo[2] === 'to' && /^\d/.test(pastTo[1]))) {
+    let minute = MINUTE_WORDS[pastTo[1]] ?? Number(pastTo[1])
     let hour = SMALL_HOURS[pastTo[3]] ?? Number(pastTo[3])
     if (pastTo[2] === 'to') {
       // "quarter to eleven" = 10:45, "ten to nine" = 8:50
@@ -762,6 +781,13 @@ function exactTime(lower: string): string | undefined {
     }
     const half = clinicHour(hour, pastTo[4])
     if (half !== undefined) return `${hour}:${pad2(minute)} ${half}`
+  }
+  // "at half eight": British for 8:30
+  const halfHour = lower.match(new RegExp(`\\bat\\s+half\\s+(${HOUR_ALT}|\\d{1,2})\\b\\s*(am|pm)?`))
+  if (halfHour) {
+    const hour = SMALL_HOURS[halfHour[1]] ?? Number(halfHour[1])
+    const half = clinicHour(hour, halfHour[2])
+    if (half !== undefined) return `${hour}:30 ${half}`
   }
   // "at ten thirty", "at nine fifteen", "at ten oh five"
   const spelled = lower.match(new RegExp(`\\bat\\s+(${HOUR_ALT})\\s+(${MINUTE_ALT})\\b\\s*(am|pm)?`))
@@ -786,6 +812,7 @@ function exactTime(lower: string): string | undefined {
 }
 
 /** The time words Consult understands in "come back on Tuesday morning" or "see you in three months at 10". */
+const MONTH_DAYS: Record<string, number> = { feb: 29, apr: 30, jun: 30, sep: 30, nov: 30 }
 const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
 /** "4th December", "the 4th of December", "December 4th": "4 Dec". */
 export function spokenDate(lower: string): string | undefined {
@@ -793,7 +820,7 @@ export function spokenDate(lower: string): string | undefined {
   const monthFirst = dayFirst ? undefined : lower.match(new RegExp(`\\b${MONTH}\\s+(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b`))
   const d = Number(dayFirst ? dayFirst[1] : monthFirst?.[2])
   const m = (dayFirst ? dayFirst[2] : monthFirst?.[1])?.slice(0, 3)
-  if (!m || !(d >= 1 && d <= 31)) return
+  if (!m || !(d >= 1 && d <= (MONTH_DAYS[m] ?? 31))) return
   return `${d} ${m[0].toUpperCase()}${m.slice(1)}`
 }
 
@@ -1165,7 +1192,7 @@ export class Extractor {
       let plan: string | undefined
       let at = ms[0]?.at ?? 0
       for (const m of ms) {
-        const g = governing(lower, m.at)
+        const g = governing(lower, m.at, m.end)
         const after = lower.slice(m.end, m.end + 72)
         const prn = /\bif (you need|needed|required|necessary)\b|\bas needed\b|\bwhen (you need|needed|required)\b/.test(lower)
         const dose = dosageAfter(after)
@@ -1188,7 +1215,7 @@ export class Extractor {
           else p = prn ? `${d.label}${dose ? ` ${dose}` : ''} if needed` : `Start ${medicine}`
         } else if (new RegExp(`^\\w*\\s+(?:instead|if (?:you need|needed|required))\\b`).test(after) || /^\s*(?:is|are)\s+(?:fine|ok|okay|safe|better)\b[^.]*\bif (?:you need|needed)\b/.test(after)) {
           p = prn ? `${d.label}${dose ? ` ${dose}` : ''} if needed` : `Start ${medicine}`
-        } else if (new RegExp(`\\b(?:avoid|never)\\b[^.;!?]*$`).test(lower.slice(Math.max(0, m.at - 40), m.at))) p = `Avoid ${label}`
+        } else if (new RegExp(`\\b(?:avoid|never)\\b(?:(?!\\bbut\\b)[^.;!?])*$`).test(lower.slice(Math.max(0, m.at - 40), m.at))) p = `Avoid ${label}`
         if (p) {
           plan = p
           at = m.at

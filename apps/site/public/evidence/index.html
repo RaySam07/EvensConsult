@@ -52,11 +52,11 @@
       <p class="eyebrow">Inspectable proof, not demo theatre</p>
       <h1>Open the artifacts behind the claims.</h1>
       <p class="lede">These are engineering validation artifacts for invented patients. They show what ran in the repository: the real shared engine, the official Even Hub simulator harness, deterministic safety cases and the localhost integration sandbox.</p>
-      <div class="warning"><b>Honesty boundary:</b> the integration sandbox uses localhost fakes and is not live Google, Notion or Anthropic validation. Scripted cases are not clinical validation. Demo delivery remains labelled demo.</div>
+      <div class="warning"><b>Honesty boundary:</b> the integration sandbox uses localhost fakes and is not live Google, Notion or Anthropic validation. Separately, the Gmail/SMTP and Notion write paths were <a href="/evidence/proof/live-validation.html">live-validated</a> with controlled test accounts; the Google OAuth Gmail/Calendar API path and Claude remain sandbox-proven. Scripted cases are not clinical validation. Demo delivery remains labelled demo.</div>
     </section>
 
     <section class="grid" aria-label="Current evidence summary">
-      <article class="card"><div class="metric">74/74</div><h2>Automated tests</h2><p>The Vitest suite covers engine behavior, safety rules, memory, browser/server equivalence and integration contracts.</p></article>
+      <article class="card"><div class="metric">280/280</div><h2>Automated tests</h2><p>The Vitest suite covers engine behavior, safety rules, memory, browser/server equivalence and integration contracts.</p></article>
       <article class="card"><div class="metric">5/5</div><h2>Simulator scenarios</h2><p>State-driven proof captures pass in the official Even Hub simulator, with consent explicitly exercised.</p></article>
       <article class="card"><div class="metric">37/37</div><h2>OAuth sandbox checks</h2><p>Token-gate rejection, OAuth authorization plus refresh, reads, consent, pre-approval Claude rewrite provenance, zero pre-approval delivery writes, patient/doctor text-input voice-edit separation, injected Gmail failure recovery, hash-chained audit proof and four final sandbox writes complete end-to-end.</p></article>
       <article class="card"><div class="metric">12/12</div><h2>SMTP fallback checks</h2><p>With OAuth absent, the real server delivers the note, clinic-only METHOD:REQUEST calendar invite, patient letter and nurse order through localhost SMTP while Google remains honestly labelled demo.</p></article>
@@ -84,7 +84,7 @@
 
     <section class="section">
       <h2>Safety bench and deterministic boundaries</h2>
-      <p>The scenario bench expects four catches — warfarin plus ibuprofen, penicillin allergy, a sudden severe headache urgent-review check and a missing cough blood/weight-loss question — with zero control false alarms. Speech recalibration fixes sixteen planted mishearings while leaving thirty-four ordinary sentences untouched. The adversarial language matrix passes one hundred seventy-eight medication-use, interaction, allergy, bleeding-risk, negation, coreference, hypothetical, uncertainty, third-party, medication-reconciliation and resolved-symptom regression cases. The complete case-by-case matrix is published in the adversarial evidence report. A separate zero-network writer-validation harness passes twenty-five compliant, fallback, SOAP-adversarial and patient-letter-adversarial Claude cases.</p>
+      <p>The scenario bench expects four catches — warfarin plus ibuprofen, penicillin allergy, a sudden severe headache urgent-review check and a missing cough blood/weight-loss question — with zero control false alarms. Speech recalibration fixes sixteen planted mishearings while leaving thirty-six ordinary sentences untouched. The adversarial language matrix passes one hundred seventy-eight medication-use, interaction, allergy, bleeding-risk, negation, coreference, hypothetical, uncertainty, third-party, medication-reconciliation and resolved-symptom regression cases. The complete case-by-case matrix is published in the adversarial evidence report. A separate zero-network writer-validation harness passes twenty-five compliant, fallback, SOAP-adversarial and patient-letter-adversarial Claude cases.</p>
       <figure class="wide-shot">
         <a href="/evidence/proof/guided-loop-sent.png"><img src="/evidence/proof/guided-loop-sent.png" alt="Zero-key guided browser loop ending in the honest demo sent state" /></a>
         <figcaption>Automated browser proof: the guided loop reaches the sent state with the exact Wednesday 10:30 am follow-up, the visible “Demo · nothing sent” boundary and no external HTTP(S) requests.</figcaption>
@@ -94,7 +94,7 @@
 
     <section class="section">
       <h2>Reproduce locally</h2>
-      <p>Fresh clone or extracted archive: <code>npm run setup</code>, then <code>npm run verify</code>. For the deepest local validation, <code>npm run verify:all</code> adds guided browser proof, official-simulator proof and <code>.ehpk</code> packing. <code>npm run submission:check</code> audits the final package and currently reports zero warnings and zero failures. The archive also carries a bench-evidence fallback so the evidence link can be built before a fresh local benchmark run.</p>
+      <p>Fresh clone or extracted archive: <code>npm run setup</code>, then <code>npm run verify</code>. For the deepest local validation, <code>npm run verify:all</code> adds guided browser proof, official-simulator proof and <code>.ehpk</code> packing. <code>npm run submission:check</code> audits the final package and reports zero failures. The archive also carries a bench-evidence fallback so the evidence link can be built before a fresh local benchmark run.</p>
     </section>
   </main>
   <footer>Every patient, transcript, record and account in this evidence is invented. Live external writes require clinic-controlled credentials and remain outside the zero-key demo boundary.</footer>

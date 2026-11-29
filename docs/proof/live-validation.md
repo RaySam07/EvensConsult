@@ -67,6 +67,15 @@ ICD-10-CM R07.89 and RxNorm codes — alongside the seeded 12 Nov prior-visit pa
   run used the SMTP fallback transport, which is itself a designed production path
   (`GMAIL_TRANSPORT=smtp`), not a workaround.
 - **Claude rewriting** — deterministic writer used; no Anthropic key configured.
+- **Paths added after this run** — report reading and reasoning (Claude or DeepSeek), the
+  live partner, Telegram report intake and the ElevenLabs test-doctor voice were not part of
+  this validation; they are wired, need their own keys and are at most fake-fetch tested.
+
+## Recorded walkthrough
+
+`docs/media/even-consult-walkthrough-polished.mp4` (61 s) records a complete visit in
+Consult Studio with the same live-configured system and invented patient; its final lens
+frame reads **"4 sent"**. Narration: `docs/walkthrough-transcript.md`.
 
 ## Safety constraints observed
 

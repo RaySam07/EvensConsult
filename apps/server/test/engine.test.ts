@@ -1000,3 +1000,60 @@ describe('spoken clock times', () => {
     })
   }
 })
+
+describe('plan scope and attribution', () => {
+  const plans = (text: string) => new Extractor().run(text, 'doctor').plans
+  it('applies one instruction to every medicine in a spoken list', () => {
+    expect(plans('Stop ibuprofen, aspirin and naproxen.')).toEqual(['Stop ibuprofen', 'Stop aspirin', 'Stop naproxen'])
+    expect(plans('Stop the aspirin, the ibuprofen and the naproxen.')).toEqual(['Stop aspirin', 'Stop ibuprofen', 'Stop naproxen'])
+    expect(plans('Stop aspirin, ibuprofen, naproxen.')).toEqual(['Stop aspirin', 'Stop ibuprofen', 'Stop naproxen'])
+    expect(plans("Don't take ibuprofen or naproxen.")).toEqual(['Stop ibuprofen', 'Stop naproxen'])
+    expect(plans('Stop ibuprofen, paracetamol is fine.')).toEqual(['Stop ibuprofen'])
+  })
+  it('ends an instruction at "but"', () => {
+    expect(plans('Keep the warfarin but stop the aspirin.')).toEqual(['Continue warfarin', 'Stop aspirin'])
+    expect(plans("Don't stop the warfarin but stop the aspirin.")).toEqual(['Continue warfarin', 'Stop aspirin'])
+    expect(plans('Avoid ibuprofen but paracetamol is fine if you need it.')).toEqual(['Avoid ibuprofen', 'Paracetamol if needed'])
+    expect(plans('Stop ibuprofen but paracetamol is fine.')).toEqual(['Stop ibuprofen'])
+    expect(plans('Avoid ibuprofen but paracetamol is fine.')).toEqual(['Avoid ibuprofen'])
+  })
+  it('reads "and not start" as not starting', () => {
+    expect(plans("I'd stop ibuprofen and not start naproxen.")).toEqual(['Stop ibuprofen', 'Avoid naproxen'])
+  })
+  it('keeps a medicine the patient takes after a contrast or another person', () => {
+    const ids = (ds: { id: string }[]) => ds.map(d => d.id)
+    const a = new Extractor().run("I'm not taking aspirin but I take warfarin.", 'patient')
+    expect(ids(a.taken)).toEqual(['warfarin'])
+    expect(ids(a.negatedDrugs)).toEqual(['aspirin'])
+    const b = new Extractor().run("I stopped the aspirin but I'm still taking warfarin.", 'patient')
+    expect(ids(b.taken)).toEqual(['warfarin'])
+    expect(ids(b.stopped)).toEqual(['aspirin'])
+    const c = new Extractor().run('My mum takes warfarin and I take aspirin.', 'patient')
+    expect(ids(c.taken)).toEqual(['aspirin'])
+    expect(ids(c.drugs)).toEqual(['aspirin'])
+  })
+})
+
+describe('spoken follow-up dates and times', () => {
+  const cases: Array<[string, string | undefined]> = [
+    ['tomorrow at half eight', 'Tomorrow 8:30 am'],
+    ['to monday at half two', 'Monday 2:30 pm'],
+    ['tomorrow at 9 30', 'Tomorrow 9:30 am'],
+    ['tomorrow at 10.30', 'Tomorrow 10:30 am'],
+    ['tomorrow at 10.30am', 'Tomorrow 10:30 am'],
+    ['to friday at 2:30', 'Friday 2:30 pm'],
+    ['to friday at 14:30', 'Friday 14:30'],
+    ['to monday at 5 past 3', 'Monday 3:05 pm'],
+    ['tomorrow at 2 to 3', 'Tomorrow 2:00 pm'],
+    ['in five to ten days', undefined],
+    ['on the 29th of february', '29 Feb'],
+    ['on the 31st of april', undefined],
+    ['on the 30th of february at 10am', undefined],
+    ['in 2 weeks', 'In 2 weeks'],
+  ]
+  for (const [input, want] of cases) {
+    it(`parses "${input}"`, () => {
+      expect(parseFollowup(input)).toBe(want)
+    })
+  }
+})

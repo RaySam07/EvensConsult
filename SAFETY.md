@@ -9,7 +9,7 @@ Even Consult is a hackathon clinical-workflow concept. It is **not** a medical d
 | Unsafe suggestion or hallucinated advice | Safety suggestions are produced only by deterministic, reviewable rules. Claude is excluded from the decision path. | Rules are unit- and scenario-tested; coverage is limited to implemented medicines, interactions, allergies, warning signs and checklist questions. A clinician must still judge the case. |
 | Automation bias | At most one suggestion is visible; it is compact and inspectable rather than a confident answer. Swipe-down exposes heard text, record fact, rationale and source. | UI design reduces but cannot remove over-reliance. Clinical validation is required before any real deployment. |
 | Hidden provenance | Every basis view has explicit `Heard`, `Record`, `Why` and `Source` fields. The control scenario tests that quiet cases stay quiet. | Simulator proof covers the scripted scenarios, not arbitrary real speech. |
-| False “sent” state | Close writes are represented as `Delivery` objects: `sent`, `drafted`, `demo` or `failed`. Headers are computed from those states. Partial failures remain visible and retryable. | Fake-fetch tests cover success, failure and retry idempotence. Real external service behavior still needs live validation. |
+| False “sent” state | Close writes are represented as `Delivery` objects: `sent`, `drafted`, `demo` or `failed`. Headers are computed from those states. Partial failures remain visible and retryable. | Fake-fetch tests cover success, failure and retry idempotence. Gmail/SMTP and Notion writes have been live-validated with controlled test accounts (`docs/proof/live-validation.md`); the Google OAuth Gmail/Calendar API path still needs live validation. |
 | Duplicate write on retry | Successful note subwrites and integration sink instances are memoized; swipe-up retries only failed sinks. | Covered by integration tests. External idempotency keys are not yet used for all services. |
 | Speech misrecognition | Recalibration is deterministic, patient-aware and doctor-taught. It is tested against planted mishearings and ordinary sentences that must remain unchanged. | Real-accent, noisy-clinic and overlapping-speech performance is not measured. Transcript correction remains available. |
 | Wrong patient context | The brief is tied to the selected/scheduled patient record; lab parsing is sender-locked and patient-name-matched. | No real EHR identity verification exists. This is not safe for production without stronger identity proofing. |
@@ -48,11 +48,11 @@ This posture is suitable for a hackathon prototype only. Production use would re
 
 Current reproducible validation:
 
-- 73/73 automated tests passing;
+- 280/280 automated tests passing;
 - 4/4 expected safety catches in the bench;
 - zero false alarms in the control scenario;
 - 16/16 planted mishearings corrected;
-- 34/34 ordinary sentences left unchanged;
+- 36/36 ordinary sentences left unchanged;
 - 5/5 browser/server equivalence scenarios;
 - 5/5 simulator proof scenarios passing.
 

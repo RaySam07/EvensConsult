@@ -1,12 +1,12 @@
 # Simulator proof report
 
-Generated: 2026-11-28T08:27:46.045Z
+Generated: 2026-11-29T19:14:53.256Z
 Command: `npm run proof` · replay speed 5x · state-driven screenshots after a 300 ms settle
 
 | Scenario | Result | Expected | Shown | Time | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | menon | pass | Note “INR 3.8 · on warfarin · bleeding risk” | Note “INR 3.8 · on warfarin · bleeding risk” | 00:41 lens · +8.0s wall | caught Note “INR 3.8 · on warfarin · bleeding risk” |
-| allergy | pass | Note “Penicillin allergy · amoxicillin is a penicillin” | Note “Penicillin allergy · amoxicillin is a penicillin” | 00:19 lens · +3.6s wall | caught Note “Penicillin allergy · amoxicillin is a penicillin” |
+| allergy | pass | Note “Amoxicillin · penicillin allergy” | Note “Amoxicillin · penicillin allergy” | 00:19 lens · +3.6s wall | caught Note “Amoxicillin · penicillin allergy” |
 | redflag | pass | Check “urgent same-day review” | Check “urgent same-day review” | 00:15 lens · +2.8s wall | caught Check “urgent same-day review” |
 | missing | pass | Ask “Any blood or weight loss?” | Ask “Any blood or weight loss?” | 00:25 lens · +4.7s wall | caught Ask “Any blood or weight loss?” |
 | control | pass | no suggestion | no suggestion | full scripted visit | zero suggestions in control |
@@ -21,7 +21,7 @@ Command: `npm run proof` · replay speed 5x · state-driven screenshots after a 
 
 - allergy/01-brief.png: brief
 - allergy/02-listening.png: listening
-- allergy/03-suggestion.png: Note: Penicillin allergy · amoxicillin is a penicillin
+- allergy/03-suggestion.png: Note: Amoxicillin · penicillin allergy
 - allergy/04-basis.png: why screen
 - allergy/05-close.png: close visit
 - allergy/06-sent.png: honest delivery state

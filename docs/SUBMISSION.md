@@ -31,6 +31,16 @@ Even Consult is an Even Hub application plus a local consultation server:
 7. At close, the exact outputs are previewed before approval — including any accepted fact-grounded Claude rewrite — and only recognized doctor-attributed voice commands such as “move follow-up to Wednesday at 10:30 am”, “no letter” or “add CBC” can still edit the close outputs.
 8. After the doctor taps, Consult writes the visit note to Notion and Gmail, the follow-up to Google Calendar, the patient letter to Gmail and the nurse order to Gmail. Unconfigured sinks remain explicitly marked as demo output.
 
+Also in this build (each item states its honest status):
+
+- **Follow-ups by natural date** ("let's meet on the 10th of December at 3pm"), from either speaker, with a one-click "Add to Google Calendar" link on the PDF note. Deterministic and unit-tested; the link needs no key.
+- **One-page PDF doctor's note**, condensed into points, printed locally by the browser already on the machine. No key; copies stay in git-ignored `.local/notes`.
+- **Walk-in patients by name**: whoever says their name becomes the visit's patient, and what they told us is remembered locally for the next visit. Deterministic and unit-tested. An invented demo patient, Rayan, ships with a report on file (`DEFAULT_PATIENT=rayan`).
+- **Reports and documents**: a lab report, letter or medicine list is read into a fixed schema and Consult's own rules decide what matters; reasoning over reports adds a grounded differential in the studio. The zero-key demo uses recorded readings (`READER=mock`); live reading and reasoning are wired for DeepSeek (`DEEPSEEK_API_KEY` or `OPENROUTER_API_KEY`) or Claude (`AI_PROVIDER=claude` + `ANTHROPIC_API_KEY`) and need a key. Not part of the live-validated evidence.
+- **Live partner**: after each patient sentence, the configured model may surface one grounded connection to the reports, ranked below every rule-based prompt. Wired; needs a DeepSeek or Claude key. Not live-validated.
+- **Report intake by Telegram bot**: patients send a photo or PDF of a report; the bot only acknowledges. Wired, off unless `TELEGRAM_BOT_TOKEN` is set. Not live-validated.
+- **Live speech** uses a local faster-whisper worker (no cloud audio, no key; a GPU is recommended). For testing, a voiced "test doctor" can answer out loud through ElevenLabs when `ELEVENLABS_API_KEY` is set; only the doctor's own line is sent. Both are optional and outside the validated evidence.
+
 The zero-key demo always works with invented patients; its automated production-build guided-loop proof also records that the browser run makes no external HTTP(S) requests. The same engine and lens layout also run directly in the browser at `/try`, so judges can test the interaction without installing anything.
 
 ## Why it fits Track 04
@@ -44,7 +54,11 @@ The important point is not the number of API calls. It is the loop: read context
 
 ## Demo instructions
 
-An 85-second submission cut is included for review or upload as the draft video asset: the voiced version at `docs/media/even-consult-submission-voiced.mp4` (recommended) or the silent captioned original at `docs/media/even-consult-submission-cut.mp4`. It combines the zero-key browser loop, official-simulator evidence, measured checks, safety model and honest integration status. The Gmail/SMTP write path is live-validated with real production sends verified by independent inbox read (docs/proof/live-validation.md); Notion, Google OAuth and Claude remain sandbox-proven and are labelled as such.honest integration status; it does not claim live external writes. The raw 45-second browser walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with an optional voiceover draft in `docs/demo-script.md`.
+**Recommended video:** `docs/media/even-consult-walkthrough-polished.mp4`, a 61-second walkthrough of a complete live visit in Consult Studio, recorded with the live-configured system and an invented patient. The final lens frame reads **"4 sent"**: visit note (Notion + Gmail), follow-up invite, patient letter and nurse order all genuinely delivered. Narration: `docs/walkthrough-transcript.md`.
+
+An 85-second submission cut is also included: the voiced version at `docs/media/even-consult-submission-voiced.mp4` or the silent captioned original at `docs/media/even-consult-submission-cut.mp4`. It combines the zero-key browser loop, official-simulator evidence, measured checks, safety model and honest integration status, and it does not claim live external writes.
+
+Integration status: the **Gmail/SMTP write path is live-validated** (real production sends, verified by independent IMAP inbox read) and **Notion writes are live-validated** (a product-written visit page in a real Notion database, verified by Notion API query); both are documented in `docs/proof/live-validation.md`. The Google OAuth Gmail/Calendar API path and Claude rewriting remain sandbox-proven and are labelled as such. The raw 45-second browser walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with an optional voiceover draft in `docs/demo-script.md`.
 
 1. Open the site `/try` page and choose **Menon INR + ibuprofen** — or press **Play guided loop** / open `/try?guided=1` for the same state-driven tour automatically.
 2. Start the visit and wait for the warfarin/NSAID Note.
@@ -73,9 +87,9 @@ npm run submission:check  # audit the package, evidence, copy and secret hygiene
 
 The static site exposes `/evidence/` as a judge-facing artifact index: simulator screenshots/reports, bench output, the complete human-readable adversarial clinical-language and Claude writer-validation case reports, integration-sandbox request logs and the captioned submission cut are all inspectable without running the app.
 
-- 261/261 automated tests passing, including exact spoken-clock-time voice edits.
+- 280/280 automated tests passing, including exact spoken-clock-time voice edits.
 - 4/4 expected scenario catches; zero control false alarms.
-- 16/16 planted mishearings corrected; 34/34 ordinary sentences untouched.
+- 16/16 planted mishearings corrected; 36/36 ordinary sentences untouched.
 - 5/5 browser/server LensState equivalence scenarios.
 - 178/178 adversarial clinical-language cases, with every case row inspectable in `docs/proof/adversarial-report.md`.
 - 25/25 zero-network Claude writer-validation cases, covering compliant rewrites, protocol failure, transcript laundering, negation/number drift, clinical directives, critical-letter-line tampering and injection content.
@@ -117,6 +131,6 @@ Through the hackathon announcement shared with our team community.
 
 - Zero-key demo, simulator proof, tests, bench and browser demo are reproducible now.
 - `npm run submission` writes `dist/EvenConsult-hackathon-submission.zip`, a clean source archive from committed files plus the generated `.ehpk`; `npm run submission:check` audits the archive, proof artifacts, video duration, Track-04 copy boundaries and high-confidence secret patterns.
-- Real Google/Notion/Anthropic paths are implemented and fake-fetch tested, but live external-account validation requires credentials that are not committed to the repository.
+- Real Google/Notion/Anthropic paths are implemented and fake-fetch tested. Gmail/SMTP and Notion writes have been live-validated with controlled test accounts (`docs/proof/live-validation.md`); the Google OAuth Gmail/Calendar API path and Claude remain sandbox-proven, and the DeepSeek, Telegram and ElevenLabs paths are wired but need keys and are not validated. Credentials are never committed to the repository.
 - The one-command orchestrator and proof harness have been exercised on the Linux development VM. Other desktop platforms should work through the same Node processes but are not claimed as tested.
 - No real patient data should ever be used with this prototype.

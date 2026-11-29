@@ -1,6 +1,6 @@
 # Local integration sandbox proof
 
-Generated: 2026-11-28T08:41:26.126Z
+Generated: 2026-11-29T19:12:40.953Z
 Command: `npm run integration:sandbox` · replay speed 20x
 
 **This is not live validation.** The real Consult server and delivery pipeline ran against localhost fakes for Google, Notion and Claude. No real external service, patient or account was contacted. It proves the exact request wiring end-to-end while keeping the live-integration boundary honest.
@@ -51,10 +51,10 @@ Command: `npm run integration:sandbox` · replay speed 20x
 
 | Output | Apps | Status | Detail |
 | --- | --- | --- | --- |
-| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:62356/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Visit note | Notion + Gmail | failed | POST http://127.0.0.1:50595/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 | Follow-up Tuesday am | Calendar | sent | Google Calendar |
-| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:62356/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
-| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:62356/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| Letter in Hindi | Gmail | failed | POST http://127.0.0.1:50595/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
+| ECG order | Gmail · nurse | failed | POST http://127.0.0.1:50595/gmail/v1/users/me/messages/send failed 503: "sandbox injected Gmail failure" |
 
 ## Deliveries after swipe-up retry
 
@@ -69,9 +69,9 @@ Command: `npm run integration:sandbox` · replay speed 20x
 
 | Service | Shape | Count |
 | --- | --- | ---: |
-| Google read | GET /calendar events + GET /gmail messages | 11 |
+| Google read | GET /calendar events + GET /gmail messages | 27 |
 | Google write | POST /calendar events + POST /gmail send | 10 |
-| Notion read | POST /databases/query + GET /blocks children | 20 |
+| Notion read | POST /databases/query + GET /blocks children | 52 |
 | Notion write | POST /pages | 1 |
 | Claude write assist | POST /v1/messages | 2 |
 

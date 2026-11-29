@@ -28,12 +28,38 @@
   "outputs": {
     "writer": "claude",
     "note": {
-      "title": "Visit · R. Menon · 28 Nov",
+      "points": {
+        "patient": "Ravi Menon",
+        "detail": "Age 61 · Male",
+        "reports": [],
+        "heard": [
+          "Chest tightness — 3 days",
+          "Worse on stairs",
+          "Eases with rest",
+          "No spread to arm or jaw",
+          "Breathing fine",
+          "Took ibuprofen this week",
+          "BP 138/86 — was 152/94"
+        ],
+        "results": [],
+        "assessment": [
+          {
+            "condition": "Angina? — ECG, chest pain clinic"
+          }
+        ],
+        "plan": [
+          "Stop ibuprofen",
+          "Paracetamol if needed",
+          "ECG today"
+        ],
+        "open": []
+      },
+      "title": "Visit · R. Menon · 29 Nov",
       "soap": {
         "s": "Chest tightness for 3 days; worse on stairs; eases with rest; no spread to arm or jaw; breathing fine; took ibuprofen this week; BP 138/86, previously 152/94.",
         "o": "BP 138/86.",
-        "a": "For the doctor to complete.",
-        "p": "Stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning."
+        "a": "To confirm or rule out (raised by Consult, not a diagnosis): Angina?: ECG, chest pain clinic. Medicines and safety: ECG (addressed); INR 3.8: on warfarin: bleeding risk (addressed).",
+        "p": "Agreed: stop ibuprofen; paracetamol if needed; ECG today; review Tuesday morning. Next steps to confirm (NICE/BNF, raised by Consult): Angina: resting 12-lead ECG; refer to the rapid-access chest pain clinic; GTN spray for symptoms. Safety-net to give: call 999 if chest pain comes on at rest or lasts more than 15 minutes."
       },
       "codes": [
         "ICD-10-CM R07.89 · Other chest pain",
@@ -45,7 +71,9 @@
     },
     "followup": {
       "title": "Follow-up · R. Menon",
-      "when": "Tuesday morning"
+      "when": "Tuesday morning",
+      "label": "Tue 1 Dec · 09:00",
+      "calendarUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Follow-up%20%C2%B7%20R.%20Menon&dates=20261201T090000/20261201T100000&ctz=Asia%2FDubai&details=Booked%20during%20the%20consultation%20by%20Even%20Consult."
     },
     "letter": {
       "language": "Hindi",
@@ -55,7 +83,11 @@
     },
     "orders": [
       "ECG for R. Menon"
-    ]
+    ],
+    "consent": {
+      "method": "phone",
+      "at": "2026-11-29T19:12:42.521Z"
+    }
   },
   "deliveries": [
     {

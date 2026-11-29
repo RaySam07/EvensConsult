@@ -52,12 +52,18 @@ export function slotResult(weekday: number, starts: number[], isFree: (start: nu
  * pulling that Node-only module into the browser.
  */
 const MONTHS3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-/** Days from today (in the clinic's time zone) to a follow-up given as a date ("4 Dec"); next year once it has passed. */
+/** Days from today (in the clinic's time zone) to a follow-up given as a date ("4 Dec"; next year once it has passed) or "In 3 months". */
 export function daysToDate(when: string, today: { y: number; m: number; d: number }): number | undefined {
+  const t0 = Date.UTC(today.y, today.m - 1, today.d)
+  const months = when.toLowerCase().match(/\bin\s+(\d+)\s+months?\b/)
+  if (months) {
+    const m = today.m - 1 + Number(months[1])
+    const last = new Date(Date.UTC(today.y, m + 1, 0)).getUTCDate()
+    return Math.round((Date.UTC(today.y, m, Math.min(today.d, last)) - t0) / 86_400_000)
+  }
   const hit = when.toLowerCase().match(/\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/)
   if (!hit) return
   const month = MONTHS3.indexOf(hit[2])
-  const t0 = Date.UTC(today.y, today.m - 1, today.d)
   let t = Date.UTC(today.y, month, Number(hit[1]))
   if (t < t0) t = Date.UTC(today.y + 1, month, Number(hit[1]))
   return Math.round((t - t0) / 86_400_000)

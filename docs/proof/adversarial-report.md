@@ -1,7 +1,7 @@
 # Adversarial clinical-language evidence
 
-Generated: 2026-11-28T09:05:09.390Z
-Bench evidence date: 2026-11-28T08:42:59.009Z
+Generated: 2026-11-29T19:12:31.809Z
+Bench evidence date: 2026-11-29T19:12:31.259Z
 Command: `npm run bench` · report command: `npm run evidence:adversarial`
 
 This report expands the machine-readable adversarial matrix in `bench.json` into a case-by-case human review artifact. Every scripted patient, transcript and record is invented. These are deterministic language-safety regression cases, not clinical validation. Failed rows, if any ever occur, are shown as **fail** rather than hidden.
@@ -12,9 +12,9 @@ This report expands the machine-readable adversarial matrix in `bench.json` into
 | --- | --- |
 | Adversarial language cases | 178/178 passing |
 | Scenario safety catches | 4/4 expected · 0 control false alarms |
-| Mishearing recalibration | 16/16 planted fixed · 34/34 ordinary sentences untouched |
+| Mishearing recalibration | 16/16 planted fixed · 36/36 ordinary sentences untouched |
 | Browser/server LensState equivalence | 5/5 |
-| Engine cost per sentence | p50 2.22 ms · p95 6.58 ms · max 30.03 ms |
+| Engine cost per sentence | p50 4.87 ms · p95 11.8 ms · max 17.39 ms |
 
 ## Category totals
 
@@ -76,39 +76,39 @@ Categories are presentational groupings of the same complete case list; each cas
 
 | # | Case | Result | Observed actual output |
 | ---: | --- | --- | --- |
-| 22 | spoken allergy alias warns without a record allergy | pass | suggestion: Note: Penicillin allergy · amoxicillin is a penicillin · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
-| 23 | spoken drug reaction warns without a record allergy | pass | suggestion: Note: Penicillin allergy · amoxicillin is a penicillin · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
-| 24 | drug-caused rash warns without a record allergy | pass | suggestion: Note: Penicillin allergy · amoxicillin is a penicillin · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
-| 25 | rash with drug warns without a record allergy | pass | suggestion: Note: Penicillin allergy · amoxicillin is a penicillin · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
-| 26 | cannot-take rash reaction warns without a record allergy | pass | suggestion: Note: Penicillin allergy · amoxicillin is a penicillin · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
+| 22 | spoken allergy alias warns without a record allergy | pass | suggestion: Note: Amoxicillin · penicillin allergy · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
+| 23 | spoken drug reaction warns without a record allergy | pass | suggestion: Note: Amoxicillin · penicillin allergy · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
+| 24 | drug-caused rash warns without a record allergy | pass | suggestion: Note: Amoxicillin · penicillin allergy · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
+| 25 | rash with drug warns without a record allergy | pass | suggestion: Note: Amoxicillin · penicillin allergy · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
+| 26 | cannot-take rash reaction warns without a record allergy | pass | suggestion: Note: Amoxicillin · penicillin allergy · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
 | 27 | denied drug-caused rash does not warn | pass | suggestion: none · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
 | 28 | exact spoken drug allergy warns on same medicine | pass | suggestion: Note: Ibuprofen allergy · same medicine · plans: ["Start ibuprofen"] · orders: [] · obs: [] |
 | 29 | denied exact drug allergy does not warn | pass | suggestion: none · plans: ["Start ibuprofen"] · orders: [] · obs: [] |
 | 30 | third-party exact drug allergy does not warn | pass | suggestion: none · plans: ["Start ibuprofen"] · orders: [] · obs: [] |
 | 31 | direct exact allergy answer warns | pass | suggestion: Note: Ibuprofen allergy · same medicine · plans: ["Start ibuprofen"] · orders: [] · obs: [] |
 | 32 | corrected exact drug allergy is retracted | pass | suggestion: none · plans: ["Start ibuprofen"] · orders: [] · obs: [] |
-| 33 | sulfa allergy warns on co-trimoxazole | pass | suggestion: Note: Sulfa allergy · co-trimoxazole has sulfa · plans: ["Start co-trimoxazole"] · orders: [] · obs: [] |
-| 34 | sulfa allergy warns on a co-trimoxazole brand | pass | suggestion: Note: Sulfa allergy · co-trimoxazole has sulfa · plans: ["Start co-trimoxazole"] · orders: [] · obs: [] |
-| 35 | sulfa allergy does not warn on plain trimethoprim | pass | suggestion: none · plans: ["Start trimethoprim"] · orders: [] · obs: [] |
+| 33 | sulfa allergy warns on co-trimoxazole | pass | suggestion: Note: Co-trimoxazole · sulfa allergy · plans: ["Start co-trimoxazole"] · orders: [] · obs: [] |
+| 34 | sulfa allergy warns on a co-trimoxazole brand | pass | suggestion: Note: Co-trimoxazole · sulfa allergy · plans: ["Start co-trimoxazole"] · orders: [] · obs: [] |
+| 35 | sulfa allergy does not warn on plain trimethoprim | pass | suggestion: Check: Allergy: sulfa · not on record · plans: ["Start trimethoprim"] · orders: [] · obs: [] |
 | 36 | co-trimoxazole prescription keeps the combination name | pass | suggestion: none · plans: ["Start co-trimoxazole twice daily for five days"] · orders: [] · obs: [] |
-| 37 | opioid allergy warns on tramadol | pass | suggestion: Note: Opioid allergy · tramadol is an opioid · plans: ["Start tramadol"] · orders: [] · obs: [] |
-| 38 | opiate allergy warns on codeine | pass | suggestion: Note: Opioid allergy · codeine is an opioid · plans: ["Start codeine"] · orders: [] · obs: [] |
-| 39 | opioid allergy does not warn on paracetamol | pass | suggestion: none · plans: ["Start paracetamol"] · orders: [] · obs: [] |
-| 40 | macrolide allergy warns on clarithromycin | pass | suggestion: Note: Macrolide allergy · clarithromycin is a macrolide · plans: ["Start clarithromycin"] · orders: [] · obs: [] |
-| 41 | macrolide allergy warns on erythromycin | pass | suggestion: Note: Macrolide allergy · erythromycin is a macrolide · plans: ["Start erythromycin"] · orders: [] · obs: [] |
-| 42 | macrolide allergy does not warn on trimethoprim | pass | suggestion: none · plans: ["Start trimethoprim"] · orders: [] · obs: [] |
+| 37 | opioid allergy warns on tramadol | pass | suggestion: Note: Tramadol · opioid allergy · plans: ["Start tramadol"] · orders: [] · obs: [] |
+| 38 | opiate allergy warns on codeine | pass | suggestion: Note: Codeine · opioid allergy · plans: ["Start codeine"] · orders: [] · obs: [] |
+| 39 | opioid allergy does not warn on paracetamol | pass | suggestion: Check: Allergy: opioid · not on record · plans: ["Start paracetamol"] · orders: [] · obs: [] |
+| 40 | macrolide allergy warns on clarithromycin | pass | suggestion: Note: Clarithromycin · macrolide allergy · plans: ["Start clarithromycin"] · orders: [] · obs: [] |
+| 41 | macrolide allergy warns on erythromycin | pass | suggestion: Note: Erythromycin · macrolide allergy · plans: ["Start erythromycin"] · orders: [] · obs: [] |
+| 42 | macrolide allergy does not warn on trimethoprim | pass | suggestion: Check: Allergy: macrolide · not on record · plans: ["Start trimethoprim"] · orders: [] · obs: [] |
 | 43 | doxycycline prescription is recognized as a medication plan | pass | suggestion: none · plans: ["Start doxycycline twice daily for seven days"] · orders: [] · obs: [] |
 | 44 | doxycycline does not trigger a penicillin allergy warning | pass | suggestion: none · plans: ["Start doxycycline"] · orders: [] · obs: [] |
 | 45 | exact doxycycline allergy warns on its brand | pass | suggestion: Note: Doxycycline allergy · same medicine · plans: ["Start doxycycline"] · orders: [] · obs: [] |
-| 46 | tetracycline class allergy warns on doxycycline | pass | suggestion: Note: Tetracycline allergy · doxycycline is a tetracycline · plans: ["Start doxycycline"] · orders: [] · obs: [] |
-| 47 | macrolide allergy warns on azithromycin | pass | suggestion: Note: Macrolide allergy · azithromycin is a macrolide · plans: ["Start azithromycin"] · orders: [] · obs: [] |
+| 46 | tetracycline class allergy warns on doxycycline | pass | suggestion: Note: Doxycycline · tetracycline allergy · plans: ["Start doxycycline"] · orders: [] · obs: [] |
+| 47 | macrolide allergy warns on azithromycin | pass | suggestion: Note: Azithromycin · macrolide allergy · plans: ["Start azithromycin"] · orders: [] · obs: [] |
 | 48 | allergy mention does not erase co-mentioned current medicine | pass | suggestion: Note: INR 3.8 · on warfarin · bleeding risk · plans: [] · orders: [] · obs: [] |
 | 49 | denied allergy does not warn | pass | suggestion: none · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
 | 52 | third-party allergy is not patient allergy | pass | suggestion: none · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
-| 53 | bare allergy answer warns | pass | suggestion: Note: Penicillin allergy · amoxicillin is a penicillin · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
+| 53 | bare allergy answer warns | pass | suggestion: Note: Amoxicillin · penicillin allergy · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
 | 58 | non-allergy denial does not create reconciliation | pass | suggestion: none · plans: [] · orders: [] · obs: [] |
 | 59 | direct allergy question is not a patient allergy | pass | suggestion: none · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
-| 60 | bare yes answer to direct allergy question warns | pass | suggestion: Note: Penicillin allergy · amoxicillin is a penicillin · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
+| 60 | bare yes answer to direct allergy question warns | pass | suggestion: Note: Amoxicillin · penicillin allergy · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
 | 61 | bare no answer to direct allergy question does not warn | pass | suggestion: none · plans: ["Start amoxicillin"] · orders: [] · obs: [] |
 | 62 | recorded allergy denial prompts reconciliation | pass | suggestion: Ask: Confirm penicillin allergy · plans: [] · orders: [] · obs: [] |
 | 63 | clinician allergy confirmation resolves reconciliation | pass | suggestion: none · plans: [] · orders: [] · obs: [] |
@@ -209,7 +209,7 @@ Categories are presentational groupings of the same complete case list; each cas
 | 128 | common symptom is captured: I am vomiting. | pass | tags: ["vomiting"] · bullets: ["Vomiting"] |
 | 129 | common symptom is captured: I have diarrhoea. | pass | tags: ["diarrhoea"] · bullets: ["Diarrhoea"] |
 | 130 | common symptom is captured: I have lost weight. | pass | tags: ["weight_loss"] · bullets: ["Weight loss"] |
-| 131 | common symptom is captured: I am coughing up blood. | pass | tags: ["cough","coughing_blood"] · bullets: ["Coughed blood"] |
+| 131 | common symptom is captured: I am coughing up blood. | pass | tags: ["coughing_blood","cough"] · bullets: ["Coughed blood"] |
 | 132 | coughing blood is not duplicated as an ordinary cough bullet | pass | ["Coughed blood"] |
 | 133 | weight-loss denial is not affirmative | pass | tags: [] · negated: ["weight_loss"] |
 | 164 | bare no answers cough blood and weight-loss questions | pass | ["coughing_blood","weight_loss"] |

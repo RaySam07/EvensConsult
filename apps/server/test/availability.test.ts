@@ -5,9 +5,9 @@ import { dirname, join } from 'node:path'
 import type { LensState } from '../../../packages/protocol/index'
 import busyFixture from '../../../packages/fixtures/calendar-busy.json'
 import { layout } from '../../glasses/src/lens/layout'
-import { availabilityText, confirmedFollowup, demoAvailability, followupDay } from '../src/engine/availability'
+import { availabilityText, confirmedFollowup, demoAvailability, followupCalendar, followupDay } from '../src/engine/availability'
 import { loadVisit } from '../src/engine/rules-data'
-import { calendarAvailability, zonedRfc3339 } from '../src/integrations/google'
+import { calendarAvailability, resolveFollowup, zonedRfc3339 } from '../src/integrations/google'
 import { availabilityService } from '../src/integrations/runtime'
 import { Session } from '../src/session'
 import type { AvailabilityResult } from '../src/services'
@@ -345,5 +345,14 @@ describe('close screen follow-up on the lens', () => {
     expect(rows('Follow-up Tuesday am')).toBe('▶ Follow-up Tuesday am')
     expect(rows('Follow-up Next week')).toBe('▶ Follow-up Next week')
     for (const label of ['Follow-up Tuesday 9:30 am', 'Follow-up Wednesday 10:30 am']) expect(rows(label)?.includes('…')).toBe(false)
+  })
+})
+
+describe('follow-up dates in months', () => {
+  it('books "in N months" that many calendar months ahead, not today', () => {
+    expect(followupCalendar('In 3 months', 'Review', FRIDAY).date).toBe('2027-02-27')
+    expect(followupCalendar('In 1 month 10:00 am', 'Review', FRIDAY).date).toBe('2026-12-27')
+    expect(followupCalendar('In 1 month', 'Review', new Date('2027-01-31T08:00:00Z')).date).toBe('2027-02-28')
+    expect(resolveFollowup('In 6 months', FRIDAY).start.dateTime).toBe('2027-05-27T09:00:00')
   })
 })

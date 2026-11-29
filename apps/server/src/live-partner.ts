@@ -27,7 +27,7 @@ export class LivePartner {
     private env: Env,
     private fetchImpl: FetchLike,
     private session: Session,
-    private say: (text: string, ms: number) => void,
+    private say: (text: string, ms: number) => unknown,
     private log: (line: string) => void = line => console.log(line),
     // The doctor starts thinking 350 ms after a sentence ends; if the patient goes on talking meanwhile, the
     // reply is dropped and the doctor waits again, so it never talks over them.
@@ -153,7 +153,7 @@ export class LivePartner {
       }
       const ms = Date.now() - t0
       s.hear('doctor', line)
-      this.say(line, ms)
+      void Promise.resolve(this.say(line, ms)).catch(e => this.log(`[doctor] voice failed: ${(e as Error).message}`))
       this.log(`[doctor] ${ms} ms · ${line}`)
     } catch (e) {
       this.log(`[doctor] ${(e as Error).message}`)

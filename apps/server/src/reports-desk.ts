@@ -101,7 +101,7 @@ export class ReportDesk {
     this.persist(id)
     this.changed(patientId)
     this.schedule(patientId) // held until every report is read; the read below schedules again
-    void this.read(id).then(() => this.schedule(patientId))
+    void this.read(id).then(() => this.schedule(patientId)).catch(error => console.error('[reports] read failed:', error instanceof Error ? error.message : error))
     return file
   }
 

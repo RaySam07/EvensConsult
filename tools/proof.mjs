@@ -16,7 +16,7 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 
 const scenarios = [
   { name: 'menon', patient: 'menon', target: { verb: 'Note', text: 'INR 3.8 · on warfarin · bleeding risk' } },
-  { name: 'allergy', patient: 'patel', target: { verb: 'Note', text: 'Penicillin allergy · amoxicillin is a penicillin' } },
+  { name: 'allergy', patient: 'patel', target: { verb: 'Note', text: 'Amoxicillin · penicillin allergy' } },
   { name: 'redflag', patient: 'nasser', target: { verb: 'Check', text: 'urgent same-day review' } },
   { name: 'missing', patient: 'chen', target: { verb: 'Ask', text: 'Any blood or weight loss?' } },
   { name: 'control', patient: 'ali', target: null },
@@ -153,7 +153,7 @@ async function main() {
 
   run(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
     cwd: resolve(root, 'apps/server'),
-    env: { ...process.env, PORT: String(serverPort), STT: 'off', INTEGRATIONS: 'off', MEMORY: 'off', REPLAY: '' },
+    env: { ...process.env, CONSULT_DOTENV: 'off', PORT: String(serverPort), STT: 'off', INTEGRATIONS: 'off', MEMORY: 'off', REPLAY: '' },
   })
   await waitHttp(`http://127.0.0.1:${serverPort}/health`)
 
@@ -212,7 +212,7 @@ async function main() {
         await ws.waitState(s => s.screen === 'basis', 'basis after swipe down', 5000)
         await take('why screen', '04-basis.png')
         await input('click')
-        await ws.waitState(s => s.screen === 'listen' && !s.suggestion, 'suggestion handled', 5000)
+        await ws.waitState(s => s.screen === 'listen' && s.suggestion?.text !== sc.target.text, 'suggestion handled', 5000)
       }
       await ws.waitState(s => s.screen === 'close', 'close screen', 30000)
       await take('close visit', `${sc.target ? '05' : '03'}-close.png`)

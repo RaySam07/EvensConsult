@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-28T12:53:53.520Z",
+  "generatedAt": "2026-11-29T19:13:52.747Z",
   "screenshot": "docs/proof/guided-loop-sent.png",
   "url": "http://127.0.0.1:5176/try?guided=1",
   "serving": "production vite preview",
   "result": "pass",
-  "elapsedMs": 26114,
+  "elapsedMs": 26263,
   "checks": {
     "reachedSent": true,
     "exactFollowupVisible": true,

@@ -211,7 +211,7 @@ async function waitFor(label, fn, timeoutMs = 15000) {
 function startServer(env) {
   const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
     cwd: resolve(root, 'apps/server'),
-    env: { ...process.env, ...env },
+    env: { ...process.env, CONSULT_DOTENV: 'off', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let output = ''

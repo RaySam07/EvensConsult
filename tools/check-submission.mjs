@@ -172,8 +172,8 @@ if (existsSync(file('eval/out/bench.json'))) {
   const bench = JSON.parse(readFileSync(file('eval/out/bench.json'), 'utf8'))
   const r = bench.recalibration
   const s = bench.summary
-  if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 34 && r?.clean === 34 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 34/34')
-  else fail('bench correction evidence does not match 16/16 fixed and 34/34 untouched')
+  if (r?.fixed === 16 && r?.planted === 16 && r?.untouched === 36 && r?.clean === 36 && !r?.misses?.length && !r?.falses?.length) pass('bench correction evidence matches 16/16 and 36/36')
+  else fail('bench correction evidence does not match 16/16 fixed and 36/36 untouched')
   const adv = bench.adversarialLanguage
   const adversarialReport = existsSync(file('docs/proof/adversarial-report.md')) ? readFileSync(file('docs/proof/adversarial-report.md'), 'utf8') : ''
   const adversarialRows = (adversarialReport.match(/^\| \d+ \|/gm) ?? []).length

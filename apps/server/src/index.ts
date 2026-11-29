@@ -132,7 +132,8 @@ const stt = STT_ON
       },
       final: (text, ms, span) => {
         if (!session.listening) return
-        if (process.env.DEBUG_INPUT || process.env.LATENCY) console.log(`[heard] whisper ${ms} ms · ${text}`)
+        if (process.env.DEBUG_INPUT) console.log(`[heard] whisper ${ms} ms · ${text}`)
+        else if (process.env.LATENCY) console.log(`[heard] whisper ${ms} ms · ${text.length} chars`)
         broadcast({ type: 'hearing', speaking: false })
         session.heardLive(text, span)
       },

@@ -1,6 +1,6 @@
 # Claude writer-validation evidence
 
-Generated: 2026-11-28T08:42:57.407Z
+Generated: 2026-11-29T19:12:32.563Z
 Command: `npm run evidence:writer`
 
 This report runs the real `rewriteOutputs` validation path against local fake Claude responses. No network, credentials, patient data or external service is used. It proves the writer boundary that sits before doctor preview: compliant rewrites may be previewed, while unsafe or ungrounded output falls back to deterministic wording. Failed rows, if any ever occur, are shown as **fail** rather than hidden. Exact fake Claude payloads and complete observed outputs are in `writer-validation.json`.

@@ -52,7 +52,7 @@ If credentials are not available:
 
 **Visual:** proof contact sheet, then the bench table.
 
-**Narration:** “The proof harness drives the official simulator state-by-state: five scenarios, five passing captures. The bench catches four expected safety cases, produces zero control false alarms, fixes sixteen planted mishearings and leaves thirty-four ordinary sentences untouched.”
+**Narration:** “The proof harness drives the official simulator state-by-state: five scenarios, five passing captures. The bench catches four expected safety cases, produces zero control false alarms, fixes sixteen planted mishearings and leaves thirty-six ordinary sentences untouched.”
 
 ## 2:25-2:45 — why it wins
 
@@ -96,11 +96,11 @@ Use this with `docs/media/even-consult-submission-cut.mp4`. The mp4 is intention
 
 **0:54-1:00** “The official-simulator proof harness drives five invented scenarios and captures what the glasses actually show.”
 
-**1:00-1:07** “The measured result is four of four expected catches, zero control false alarms, seventy-four tests passing and a fresh-clone smoke test.”
+**1:00-1:07** “The measured result is four of four expected catches, zero control false alarms, the full automated test suite passing and a fresh-clone smoke test.”
 
 **1:07-1:14** “Safety stays rules-only. Claude can draft when configured, but it never decides a safety prompt. No delivery write leaves before the doctor’s final approval. Claude drafting, when configured, is shown in the preview before that approval.”
 
-**1:14-1:20** “The zero-key path never claims a real write. Gmail, Calendar, Notion and Claude paths are implemented; live validation needs clinic-controlled credentials.”
+**1:14-1:20** “The zero-key path never claims a real write. Gmail and Notion writes are live-validated with controlled test accounts; the Calendar API and Claude paths are sandbox-proven.”
 
 **1:20-1:25** “Same engine. Same lens. Browser, simulator and glasses. Close the visit before the patient leaves.”
 
