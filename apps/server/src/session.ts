@@ -568,8 +568,9 @@ export class Session {
     this.absorb(u)
     this.hearLanguage(text)
     // the patient proposing a date ("let's have our next consultation on the 4th of December") books it too
-    if (speaker === 'patient' && /\bnext (?:consultation|appointment|visit|check-?up)\b/i.test(text)) {
-      const when = parseFollowup(text.toLowerCase().split(/\bnext (?:consultation|appointment|visit|check-?up)\b/i)[1] ?? '')
+    const proposing = /\bnext (?:consultation|appointment|visit|check-?up)\b|\b(?:let's|lets|let us|shall we|we'll|we will|we can)\s+(?:meet|catch up|see each other)\b/i
+    if (speaker === 'patient' && proposing.test(text)) {
+      const when = parseFollowup(text.toLowerCase().split(proposing)[1] ?? '')
       if (when) this.followup = when
     }
     // someone on the "New patient" brief said who they are: the visit becomes theirs, and the lens greets them

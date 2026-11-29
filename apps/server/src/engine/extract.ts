@@ -1204,7 +1204,9 @@ export class Extractor {
       lower.match(/\b(?:follow[- ]?up|review)\b[^.]*?\b(in (?:a |about )?\w+ (?:days?|weeks?|months?)|next week|tomorrow|on \w+day)\b/) ??
       // "our next consultation on the 4th of December", "book the next appointment for December 4th"
       lower.match(/\bnext (?:consultation|appointment|visit|review|check-?up)\b([^.]*)/) ??
-      lower.match(/\b(?:book|schedule|arrange)\b[^.]*?\b(?:follow[- ]?up|appointment|consultation|visit|review)\b([^.]*)/)
+      lower.match(/\b(?:book|schedule|arrange)\b[^.]*?\b(?:follow[- ]?up|appointment|consultation|visit|review)\b([^.]*)/) ??
+      // "let's meet up on the 10th of December at 3pm", "shall we meet again next Friday"
+      lower.match(/\b(?:let's|lets|let us|shall we|we'll|we will|we can)\s+(?:meet|catch up|see each other)\b([^.]*)/)
     const cancel = followupCancellation(lower)
     if (back && (cancel === undefined || (back.index ?? 0) > cancel)) out.followup = parseFollowup(back[1])
     if (cancel !== undefined && (!back || cancel > (back.index ?? 0))) out.cancelledFollowup = true
