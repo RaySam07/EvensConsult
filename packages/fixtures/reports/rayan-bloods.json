@@ -1,0 +1,20 @@
+{
+  "title": "Blood and stool results",
+  "kind": "blood",
+  "date": "2026-11-27",
+  "nameOnReport": "Rayan",
+  "values": [
+    { "name": "Haemoglobin", "value": "11.9", "unit": "g/dL", "range": "13.5-17.5", "flag": "low" },
+    { "name": "MCV", "value": "78", "unit": "fL", "range": "80-100", "flag": "low" },
+    { "name": "White cell count", "value": "7.1", "unit": "x10^9/L", "range": "4.0-11.0", "flag": "normal" },
+    { "name": "Platelets", "value": "418", "unit": "x10^9/L", "range": "150-400", "flag": "high" },
+    { "name": "Ferritin", "value": "9", "unit": "ng/mL", "range": "30-400", "flag": "low" },
+    { "name": "CRP", "value": "7.8", "unit": "mg/L", "range": "<5", "flag": "high" },
+    { "name": "H. pylori stool antigen", "value": "Positive", "range": "Negative", "flag": "high" },
+    { "name": "Tissue transglutaminase IgA", "value": "1.2", "unit": "U/mL", "range": "<7", "flag": "normal" },
+    { "name": "Lipase", "value": "41", "unit": "U/L", "range": "13-60", "flag": "normal" },
+    { "name": "ALT", "value": "26", "unit": "U/L", "range": "<41", "flag": "normal" },
+    { "name": "Bilirubin", "value": "11", "unit": "umol/L", "range": "<21", "flag": "normal" },
+    { "name": "Creatinine", "value": "82", "unit": "umol/L", "range": "62-106", "flag": "normal" }
+  ]
+}

@@ -30,6 +30,8 @@ const SPEED = Number(process.env.SPEED ?? 1)
 if (process.env.INTEGRATIONS !== 'off') await refreshIntegrationReads(process.env, patients, fetch)
 
 const session = new Session({ replay: REPLAY || undefined, speed: SPEED, requireConsent: !REPLAY })
+// DEFAULT_PATIENT=rayan: the studio and the glasses open on that patient's brief (a demo booked for whoever presents)
+if (process.env.DEFAULT_PATIENT && patients.some(p => p.id === process.env.DEFAULT_PATIENT)) session.reset(process.env.DEFAULT_PATIENT)
 const clients = new Set<WebSocket>()
 
 // Reports: earlier uploads on this machine, the invented demo reports, then Telegram intake when a bot token is set.

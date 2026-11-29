@@ -25,14 +25,14 @@ describe('a new patient says their name', () => {
     let roster = 0
     s.onRoster = () => roster++
     s.hear('doctor', 'Hello, come in, have a seat.', 1)
-    s.hear('patient', "Hi, I'm Rayan.", 3)
-    expect(s.patient.full).toBe('Rayan')
+    s.hear('patient', "Hi, I'm Zara.", 3)
+    expect(s.patient.full).toBe('Zara')
     expect(s.patient.id).not.toBe(NEW_ID)
-    expect(s.state().status).toBe('● Listening · Rayan')
-    expect(s.bullets[0].text).toBe('Welcome, Rayan · first visit')
+    expect(s.state().status).toBe('● Listening · Zara')
+    expect(s.bullets[0].text).toBe('Welcome, Zara · first visit')
     expect(patients.some(p => p.id === s.patient.id)).toBe(true)
     expect(roster).toBe(1)
-    expect(buildOutputs(s).letter?.body.startsWith('Dear Rayan,')).toBe(true)
+    expect(buildOutputs(s).letter?.body.startsWith('Dear Zara,')).toBe(true)
   })
 
   it('a misheard name ("Shivon" for Siobhan) is put right by the doctor\'s fix: record, greeting and list', () => {

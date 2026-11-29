@@ -180,6 +180,21 @@
       "allergies": [],
       "conditions": [],
       "walkIn": true
+    },
+    {
+      "id": "rayan",
+      "name": "Rayan",
+      "full": "Rayan",
+      "age": 24,
+      "sex": "M",
+      "dob": "2002-03-14",
+      "email": "",
+      "language": "English",
+      "slot": "22:00",
+      "reason": "Stomach pain",
+      "medicines": [],
+      "allergies": [],
+      "conditions": []
     }
   ]
 }
