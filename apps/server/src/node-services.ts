@@ -128,6 +128,7 @@ export function nodeServices(): SessionServices {
       return patient ? cachedLabs(patient, process.env) : demoLabsFor(patientId, process.env.LAB_SENDER || DEMO_LAB_SENDER)
     },
     readReports: patientId => reportDesk.view(patientId),
+    moveReports: (from, to) => reportDesk.move(from, to),
     readSchedule: patient => cachedSchedule(patient),
     readLastVisit: patient => cachedLastVisit(patient),
     demoSinks: nodeDemoSinks,

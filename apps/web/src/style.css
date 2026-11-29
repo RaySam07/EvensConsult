@@ -259,7 +259,7 @@ blockquote { margin: 0; padding: 12px 14px; background: var(--mist); font-size: 
 .cue .bears { font-size: 12px; }
 .cue.live.heard i { background: var(--night); border-color: var(--night); box-shadow: 0 0 0 2px var(--lens) inset; }
 .cue.live .evs { margin-top: 6px; }
-.took { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.took { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; grid-column: 2; }
 .took span { font-size: 12px; padding: 2px 7px; background: var(--mist); color: #4a4a48; }
 .tag { display: inline-block; margin-left: 8px; font-size: 12px; padding: 1px 7px; border: 1px solid var(--ink); vertical-align: 0.1em; white-space: nowrap; }
 .tag.asked { border-color: #2fb54a; color: #1f7a33; }
@@ -332,3 +332,22 @@ blockquote { margin: 0; padding: 12px 14px; background: var(--mist); font-size: 
 .doc.read .code { background: var(--night); color: var(--lens); border-color: var(--night); }
 .doc.other-patient .code, .doc.failed .code { border-color: #b3261e; color: #b3261e; }
 .doc.reading .code, .doc.off .code { color: var(--mute); }
+
+/* ---------- recording view: beside the G2 simulator, large and calm ---------- */
+.viewbtn { height: 36px; padding: 0 14px; background: var(--paper); border: 1px solid var(--line); font: inherit; font-size: 14px; cursor: pointer; }
+.viewbtn[aria-pressed='true'] { border-color: var(--ink); }
+body.rec .flow, body.rec .understood, body.rec .outputs, body.rec .audit, body.rec .fine, body.rec .lens-tile .glass, body.rec .lens-tile .lt-head .k, body.rec .textline { display: none; }
+body.rec .grid { grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.35fr) minmax(360px, 1fr); max-width: 1880px; }
+body.rec .lens-tile { gap: 12px; padding-top: 16px; padding-bottom: 16px; }
+body.rec .lens-tile .lt-head { align-items: center; }
+body.rec .lens-tile .screen { font-size: 20px; }
+body.rec .vclock { font-size: 40px; }
+body.rec .transcript { min-height: calc(100vh - 290px); }
+body.rec .tlist { max-height: calc(100vh - 340px); }
+body.rec .u { grid-template-columns: 84px minmax(0, 1fr); padding: 14px 0; }
+body.rec .u p { font-size: 21px; line-height: 1.42; letter-spacing: -0.01em; }
+body.rec .u.partial p { color: var(--ink); opacity: 0.55; }
+body.rec .u.partial .who { color: #2f9e24; }
+body.rec .u .took span { font-size: 13px; }
+body.rec .patient h2 { font-size: 34px; }
+body.rec .reasoning .poss b { font-size: 17px; }

@@ -187,7 +187,7 @@ export function reasoningInput(patient: Patient, files: ReportFile[], today: str
     patient: {
       age: patient.age || usable(files).find(f => f.ageOnReport)?.ageOnReport || null,
       ...(patient.walkIn ? { sex: usable(files).find(f => f.sexOnReport)?.sexOnReport ?? null } : {}),
-      reason: patient.reason,
+      reason: patient.walkIn ? 'Their own report' : patient.reason,
       medicines: patient.medicines.map(m => m.text),
       allergies: patient.allergies,
     },

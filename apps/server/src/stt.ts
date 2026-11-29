@@ -31,7 +31,7 @@ export class Stt {
     })
     this.proc = proc
     createInterface({ input: proc.stdout }).on('line', line => {
-      let m: { type: string; text?: string; ms?: number; t0?: number; t1?: number; model?: string; device?: string; message?: string }
+      let m: { type: string; text?: string; ms?: number; t0?: number; t1?: number; model?: string; device?: string; message?: string; final?: boolean; kept?: boolean; why?: string; speech_ms?: number; segs?: { lp: number }[] }
       try {
         m = JSON.parse(line)
       } catch {
@@ -47,6 +47,8 @@ export class Stt {
       else if (m.type === 'partial' && m.text) this.on.partial?.(m.text)
       else if (m.type === 'final' && m.text) this.on.final?.(m.text, m.ms ?? 0, m.t0 !== undefined && m.t1 !== undefined ? { t0: m.t0, t1: m.t1 } : undefined)
       else if (m.type === 'log') console.log('[stt]', m.message)
+      // STT_DEBUG=1: every candidate sentence, kept or dropped, with why and Whisper's own confidence
+      else if (m.type === 'cand' && m.final) console.log(`[stt] ${m.kept ? 'kept' : `DROPPED (${m.why})`} · voice ${m.speech_ms} ms · ${(m.segs ?? []).map(s => `${s.lp}`).join(' ')} · ${m.text}`)
     })
     proc.stderr.on('data', d => {
       const s = String(d)

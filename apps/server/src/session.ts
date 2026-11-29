@@ -156,7 +156,7 @@ export interface DocRecord {
 
 /** "New patient" on today's list: whoever says their name becomes the visit's patient. */
 export const NEW_ID = 'new'
-const newPatient: Patient = { id: NEW_ID, name: 'New patient', full: '', age: NaN, dob: '', email: '', language: 'English', slot: 'Walk-in', reason: 'Say your name to begin', medicines: [], allergies: [], conditions: [] }
+const newPatient: Patient = { id: NEW_ID, name: 'New patient', full: '', age: NaN, dob: '', email: '', language: 'English', slot: 'Walk-in', reason: 'Say your name to begin', medicines: [], allergies: [], conditions: [], walkIn: true }
 
 /** Someone remembered from an earlier visit, as a patient on today's list: what they told us is their record now. */
 export function personPatient(p: Person): Patient {
@@ -425,7 +425,12 @@ export class Session {
   switchPatient(id: string) {
     const p = patients.find(x => x.id === id)
     if (!p || p.id === this.patient.id) return
+    const from = this.patient
     this.patient = p
+    // a walk-in's reports go with them to their own record; anyone else's are read afresh
+    this.reports = from.walkIn ? (this.services.moveReports?.(from.id, p.id) ?? this.services.readReports?.(p.id)) : this.services.readReports?.(p.id)
+    this.caseJson = ''
+    if (this.reports) this.emit({ type: 'reports', reports: this.reports })
     this.writeSttPrompt()
     this.rebuild()
     this.emit({ type: 'memory', memory: this.memoryView() })

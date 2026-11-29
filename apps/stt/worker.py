@@ -101,6 +101,10 @@ silero = get_vad_model()  # Silero VAD, bundled with faster-whisper; CPU, ~10 ms
 # noise, steps) and on the 137 spoken lines of the live test bank: see the commit message.
 MIN_SPEECH_MS = 160  # Silero must hear this much human voice; noise measured 0 ms, the shortest real word 256 ms (a quiet "Good.")
 MIN_LOGPROB = -1.0  # Whisper's own threshold for words it is not sure of; real lines measured -0.67 at worst (far from the mic), phantoms -0.52 to -2.4
+# A real person on a laptop or glasses mic: when Silero hears plenty of voice, a less certain stretch of the sentence
+# is still them talking. Dropping it cut sentences in half ("Around my spine."). Noise never reaches this much voice.
+CLEAR_VOICE_MS = 500
+MIN_LOGPROB_VOICED = -1.5
 # Not used, because measured useless: no_speech_prob (with an initial prompt it reads 0.00 on noise and
 # speech alike), and a minimum of loud frames (noise 4-750, a quiet real "Good." only 6).
 PHANTOMS = re.compile(
@@ -139,7 +143,8 @@ def transcribe(audio: np.ndarray, final: bool, voiced: int, at: float = 0.0):
         why = "no voice"
     if not why or DEBUG:  # no voice: skip Whisper, so noise costs the GPU nothing (debug still asks, to report it)
         segs = whisper(audio, final)
-    parts = [s.text.strip() for s in segs if s.avg_logprob >= MIN_LOGPROB and not (s.no_speech_prob > 0.6 and s.avg_logprob < -0.8)]
+    floor = MIN_LOGPROB_VOICED if sp >= CLEAR_VOICE_MS else MIN_LOGPROB
+    parts = [s.text.strip() for s in segs if s.avg_logprob >= floor and not (s.no_speech_prob > 0.6 and s.avg_logprob < -0.8)]
     raw = " ".join(s.text.strip() for s in segs).strip()
     text = " ".join(p for p in parts if p).strip()
     if not why:
@@ -287,7 +292,7 @@ while True:
             finish()
         # the running guess is a luxury: when audio is queuing up (a hot, throttled GPU), skip it so
         # finished sentences stay real time instead of falling further and further behind
-        elif time.monotonic() - last_partial > 1.0 and len(speech) > 40 and chunks.qsize() < 4:
+        elif time.monotonic() - last_partial > 0.6 and len(speech) > 25 and chunks.qsize() < 4:
             last_partial = time.monotonic()
             text, _ = transcribe(np.concatenate(speech).astype(np.float32) / 32768.0, False, loud_frames, round(seg_start * 0.02, 2))
             if text:

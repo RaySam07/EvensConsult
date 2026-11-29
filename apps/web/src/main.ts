@@ -40,12 +40,37 @@ function esc(s: string) {
 const mmss = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 
 const app = document.querySelector<HTMLDivElement>('#app')!
+
+// Recording view: for filming beside the G2 simulator. The simulator shows the lens, so the studio shows the person,
+// their report, the words as they are spoken and the reasoning, large and without the dashboard around them.
+function recordingView(on: boolean) {
+  document.body.classList.toggle('rec', on)
+  const b = document.getElementById('viewbtn')
+  if (b) {
+    b.setAttribute('aria-pressed', String(on))
+    b.textContent = on ? 'Full studio' : 'Recording view'
+  }
+  try {
+    localStorage.setItem('consult.rec', on ? '1' : '0')
+  } catch {
+    // private window: the view simply is not remembered
+  }
+}
+const recAtStart = (() => {
+  if (new URLSearchParams(location.search).has('record')) return true
+  try {
+    return localStorage.getItem('consult.rec') === '1'
+  } catch {
+    return false
+  }
+})()
 app.innerHTML = `
 <header class="bar">
   <div class="brand">${MARK}<b>Consult Studio</b><span>Concept for Even G2</span></div>
   <div class="visit" id="visit"></div>
   <div class="right">
     <span class="engine" id="engine"></span>
+    <button class="viewbtn" id="viewbtn" type="button" aria-pressed="false">Recording view</button>
     <button class="mic" id="mic" type="button">${MIC}<span id="micText">Mic off</span></button>
   </div>
 </header>
@@ -89,6 +114,8 @@ app.innerHTML = `
   </section>
 </main>
 <p class="fine">Codes from the U.S. National Library of Medicine: RxNorm (RxNav) and ICD-10-CM (public domain). Consult suggests what to check and what to rule out; the doctor decides. It never makes a diagnosis. A concept for Even G2, not an official Even Realities product, not for clinical use.</p>`
+recordingView(recAtStart)
+document.getElementById('viewbtn')!.addEventListener('click', () => recordingView(!document.body.classList.contains('rec')))
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 let state: LensState = { screen: 'idle', status: 'Connecting…', clock: '', bullets: [] }
@@ -748,7 +775,7 @@ function renderPicker() {
     return
   }
   box.innerHTML = `<label class="picker"><span class="k">Patient</span><select id="rpatient" aria-label="Patient"${locked ? ' disabled title="Switch patients from the brief"' : ''}>${roster
-    .map(p => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.name)}${p.slot && !p.walkIn ? ` · ${esc(p.slot)}` : ''} · ${esc(p.reason)}</option>`)
+    .map(p => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.name)}${p.slot && !p.walkIn && p.slot !== p.reason ? ` · ${esc(p.slot)}` : ''} · ${esc(p.reason)}</option>`)
     .join('')}</select></label>`
 }
 
@@ -789,13 +816,16 @@ async function loadHealth() {
 // ---------- the record: what is known before anyone speaks ----------
 let lastPatient = ''
 function renderPatient() {
+  rosterFollows(reports?.patient)
   const p = roster.find(x => x.id === reports?.patient)
   const last = mem?.visits?.[0]
   const list = (items: string[] | undefined, none: string) => (items?.length ? items.map(m => `<div class="row"><div>${esc(m)}</div></div>`).join('') : `<div class="empty">${none}</div>`)
   // A walk-in has no record: the report they brought says their age and sex.
   const printed = reports?.files.find(f => f.ageOnReport || f.sexOnReport)
   const age = p?.age || printed?.ageOnReport
-  const sex = p?.walkIn ? (printed?.sexOnReport === 'M' ? 'Male' : printed?.sexOnReport === 'F' ? 'Female' : '') : ''
+  const sexOf = (x?: string) => (x === 'M' ? 'Male' : x === 'F' ? 'Female' : '')
+  // someone who walked in has no record yet: their report says their age and sex
+  const sex = sexOf((p as { sex?: string } | undefined)?.sex) || sexOf(printed?.sexOnReport)
   const html = !p
     ? `<div class="ph"><h2>Patient</h2></div><div class="empty">Loading the day's list…</div>`
     : `<div class="ph"><h2>${esc(p.name)}</h2><span class="k">${esc([age ? `Age ${age}` : '', sex, p.walkIn ? '' : p.slot ?? ''].filter(Boolean).join(' · '))}</span></div>
@@ -968,6 +998,14 @@ $('reports').addEventListener('drop', e => {
   $('reports').classList.remove('dragging')
   if (e.dataTransfer?.files.length) void upload(e.dataTransfer.files)
 })
+
+let rosterAsked = ''
+/** Someone new said their name: the visit is now theirs, so today's list is fetched again to show them. */
+function rosterFollows(id: string | undefined) {
+  if (!id || roster.some(p => p.id === id) || rosterAsked === id) return
+  rosterAsked = id
+  void loadRoster()
+}
 
 async function loadRoster() {
   try {

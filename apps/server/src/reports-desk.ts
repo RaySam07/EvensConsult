@@ -51,6 +51,30 @@ export class ReportDesk {
     return deepseekReady(this.env) ? 'deepseek' : 'off'
   }
 
+  /**
+   * A walk-in brought reports before saying who they are; now they have a record of their own. The files and the
+   * reading move with them. The name printed on a report confirms them when it matches; a near miss ("Ryan" heard
+   * for Rayan) does not drop a report they handed over themselves.
+   */
+  move(from: string, to: string): ReportsView {
+    const target = patients.find(p => p.id === to)
+    let moved = false
+    for (const { file } of this.files.values()) {
+      if (file.patient !== from) continue
+      file.patient = to
+      file.nameMatches = target && nameMatches(file.nameOnReport, target) ? true : undefined
+      moved = true
+    }
+    if (moved) {
+      const insight = this.insights.get(from)
+      if (insight) this.insights.set(to, insight)
+      this.insights.delete(from)
+      this.changed(to)
+      this.changed(from)
+    }
+    return this.view(to)
+  }
+
   view(patient: string): ReportsView {
     return {
       patient,

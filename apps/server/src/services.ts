@@ -38,6 +38,8 @@ export interface SessionServices {
   readLabs?(patientId: string): LabResult[]
   /** Reports the patient sent (Telegram, the studio), with DeepSeek's reading when configured. */
   readReports?(patientId: string): ReportsView | undefined
+  /** A walk-in said who they are: the reports they brought move to their own record (with the reading). */
+  moveReports?(from: string, to: string): ReportsView | undefined
   /** Next appointment facts. Real services use the cached Calendar read; demo falls back to the record. */
   readSchedule?(patient: Patient): { slot: string; reason: string; source: 'Calendar' | 'Record' }
   /** Last-visit facts when Notion is active. Return active=true with no visit when Notion has no page. */
