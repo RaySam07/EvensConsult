@@ -15,7 +15,8 @@ import { emptyInvestigation } from './engine/investigate'
 import { hearIdentity, matchPatient, type Heard } from './engine/identity'
 import { guessSpeaker, type Turn } from './engine/speaker'
 import type { LabResult } from './engine/labs'
-import { correlate, cueCandidates, handledByDoctor } from './engine/reports'
+import { correlate, cueCandidates, handledByDoctor, shortDay, usable } from './engine/reports'
+import type { NoteData } from './note-pdf'
 import { sameSymptom, type Finding, type LiveDraft } from './engine/live'
 import { aiName } from './integrations/deepseek'
 import { allergyClasses, askRules, drugById, drugs as allDrugs, loadVisit, patients, terminology, type Patient } from './engine/rules-data'
@@ -1261,6 +1262,48 @@ export class Session {
   /** Every lead raised so far (read by the note writer and the tests). */
   insights(): Insight[] {
     return this.ledger
+  }
+
+  /**
+   * The note's points for the PDF: what the patient reported (with timing), the results out of range, the reading
+   * tied to the values it rests on, the plan, and what is still to cover. Short points, never quoted sentences.
+   */
+  noteData(when: Date): NoteData {
+    const point = (t: string) => t.replace(/ · /g, ' — ')
+    const heard: string[] = []
+    for (const b of this.bullets) {
+      if (b.id === 'b0' || /^Welcome/.test(b.text) || heard.some(h => sameSymptom(h, b.text))) continue
+      // the history's own words carry timing and triggers: prefer them for the same symptom
+      const f = this.findings.find(x => sameSymptom(x.finding, b.text) && x.detail)
+      heard.push(point(f ? `${f.finding} · ${f.detail}` : b.text))
+    }
+    for (const f of this.findings) if (!heard.some(h => sameSymptom(h, f.finding))) heard.push(point(f.detail ? `${f.finding} · ${f.detail}` : f.finding))
+    const files = usable(this.reports?.files ?? [])
+    const printed = files.find(f => f.ageOnReport || f.sexOnReport)
+    const age = this.patient.age || printed?.ageOnReport
+    const sex = this.patient.sex ?? printed?.sexOnReport
+    const lines = this.reports?.case?.lines ?? []
+    const assessment = this.closeAssessment
+      ? [{ condition: this.closeAssessment }]
+      : [
+          ...lines.map(l => {
+            const values = l.links.filter(x => x.kind === 'report').map(x => x.text)
+            const off = values.filter(v => /\b(?:low|high|critical)\b/i.test(v))
+            return { condition: l.condition, likelihood: l.likelihood, rests: (off.length ? off : values.slice(0, 2)).slice(0, 4).join(' · ') || undefined }
+          }),
+          ...this.ledger.filter(i => i.verb === 'Consider' && !lines.some(l => sameSymptom(l.condition, i.text))).map(i => ({ condition: point(i.text) })),
+        ]
+    return {
+      patient: this.patient.full || this.patient.name,
+      detail: [age ? `Age ${age}` : '', sex === 'M' ? 'Male' : sex === 'F' ? 'Female' : ''].filter(Boolean).join(' · ') || undefined,
+      when,
+      reports: files.map(f => `${f.title}${f.date ? ` · ${shortDay(f.date)}` : ''}`),
+      heard,
+      results: files.flatMap(f => f.values.filter(v => v.flag && v.flag !== 'normal').map(v => ({ name: v.name, value: `${v.value}${v.unit ? ` ${v.unit}` : ''}`, range: v.range, flag: v.flag! }))),
+      assessment,
+      plan: [...this.plans, ...this.orders.map(o => `${o} today`)],
+      open: this.ledger.filter(i => i.verb === 'Ask' && i.state !== 'handled' && i.state !== 'resolved').map(i => i.text.replace(/\?$/, '')),
+    }
   }
 
   private tick() {

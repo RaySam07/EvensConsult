@@ -1,5 +1,5 @@
 // Notion internal-integration client over raw fetch. The token is never OAuth and never enters the repo.
-import type { VisitOutputs } from '../../../../packages/protocol/index'
+import type { NotePoints, VisitOutputs } from '../../../../packages/protocol/index'
 import type { VisitRecord } from '../memory-core'
 import { fetchJson, type FetchLike } from './http'
 
@@ -29,6 +29,21 @@ function para(content: string, opts: { bold?: boolean; color?: string } = {}) {
 }
 
 const divider = { object: 'block' as const, type: 'divider', divider: {} }
+
+const arrow = (f: string) => (f === 'high' ? ' ↑' : f === 'low' ? ' ↓' : f === 'critical' ? ' !!' : '')
+
+/** The note as the doctor reads it: reported, results, assessment with what it rests on, plan, follow-up. */
+function pointBlocks(p: NotePoints, o: VisitOutputs) {
+  return [
+    ...(p.heard.length ? [heading('heading_2', 'Reported'), ...p.heard.map(h => bullet(h))] : []),
+    ...(p.results.length ? [heading('heading_2', 'Results'), ...p.results.map(r => bullet(`${r.name} ${r.value}${arrow(r.flag)}${r.range ? `  (${r.range})` : ''}`)), ...(p.reports.length ? [para(p.reports.join(' · '), { color: 'gray' })] : [])] : []),
+    ...(p.assessment.length ? [heading('heading_2', 'Assessment'), ...p.assessment.map(a => bullet(`${a.condition}${a.likelihood ? ` · ${a.likelihood}` : ''}${a.rests ? ` — ${a.rests}` : ''}`))] : []),
+    heading('heading_2', 'Plan'),
+    ...(p.plan.length ? p.plan.map(x => bullet(x, true)) : [bullet('For the doctor to decide')]),
+    ...(o.followup ? [bullet(`Follow-up ${o.followup.label ?? o.followup.when}`, true)] : []),
+    ...(p.open.length ? [para(`Still to cover: ${p.open.join(' · ')}`, { color: 'gray' })] : []),
+  ]
+}
 
 function bullet(content: string, todo = false) {
   const type = todo ? 'to_do' : 'bulleted_list_item'
@@ -69,10 +84,12 @@ export async function createNotionVisit(fetchImpl: FetchLike, env: Env, outputs:
       para(`Even Consult · ${patientName} · ${new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, { color: 'gray' }),
       para('Written from the consultation as it was spoken, on Even G2. Reviewed and approved by the doctor before sending.', { color: 'gray' }),
       divider,
-      heading('heading_2', 'Subjective'), bullet(outputs.note.soap.s),
-      heading('heading_2', 'Objective'), bullet(outputs.note.soap.o),
-      heading('heading_2', 'Assessment'), bullet(outputs.note.soap.a),
-      heading('heading_2', 'Plan'), bullet(outputs.note.soap.p),
+      ...(outputs.note.points ? pointBlocks(outputs.note.points, outputs) : [
+        heading('heading_2', 'Subjective'), bullet(outputs.note.soap.s),
+        heading('heading_2', 'Objective'), bullet(outputs.note.soap.o),
+        heading('heading_2', 'Assessment'), bullet(outputs.note.soap.a),
+        heading('heading_2', 'Plan'), bullet(outputs.note.soap.p),
+      ]),
       ...(outputs.note.trail?.length ? [heading('heading_3', 'How Consult reached this'), ...outputs.note.trail.map(t => bullet(t))] : []),
       ...(outputs.note.codes.length ? [heading('heading_3', 'Codes'), ...outputs.note.codes.map(c => bullet(c))] : []),
       ...(outputs.orders.length ? [heading('heading_3', 'Orders'), ...outputs.orders.map(o => bullet(o, true))] : []),

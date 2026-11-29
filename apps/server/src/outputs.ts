@@ -110,6 +110,7 @@ export function buildOutputs(s: Session): VisitOutputs {
   return {
     writer: 'deterministic',
     note: {
+      points: (({ when: _when, ...points }) => points)(s.noteData(new Date())),
       title: `Visit · ${p.name} · ${today}`,
       soap: {
         s: [subjective, reported].filter(Boolean).join(' ') || 'Not recorded.',

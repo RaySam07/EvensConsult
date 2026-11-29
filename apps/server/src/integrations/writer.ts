@@ -186,7 +186,7 @@ export async function rewriteOutputs(outputs: VisitOutputs, env: Env, fetchImpl:
     const { data } = await fetchJson<{ content?: { text?: string }[] }>(fetchImpl, `${base}/v1/messages`, {
       method: 'POST',
       headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 1200, temperature: 0, messages: [{ role: 'user', content: prompt }] }),
+      body: JSON.stringify({ model, max_tokens: 4000, temperature: 0, messages: [{ role: 'user', content: prompt }] }),
     })
     const written = extractJson(data.content?.map(x => x.text ?? '').join('\n') ?? '')
     if (!written?.soap) throw new Error('Claude returned no valid JSON')

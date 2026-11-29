@@ -193,8 +193,7 @@ const http = createServer(async (req, res) => {
     }
     try {
       const when = new Date()
-      const reports = (session.reports?.files ?? []).filter(f => f.status === 'read' && f.nameMatches !== false).map(f => `${f.title}${f.date ? ` · ${f.date}` : ''}`)
-      const bytes = await renderPdf(noteHtml(outputs, { patient: session.patient.full || session.patient.name, when, reports }), process.env)
+      const bytes = await renderPdf(noteHtml(outputs, session.noteData(when)), process.env)
       if (process.env.MEMORY !== 'off') keepPdf(bytes, session.patient.name, when)
       res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="even-consult-note.pdf"`, 'cache-control': 'no-store' }).end(bytes)
     } catch (e) {

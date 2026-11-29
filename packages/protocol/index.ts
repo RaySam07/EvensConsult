@@ -142,6 +142,17 @@ export interface MemoryView {
   habits?: Record<string, { shown: number; dismissed: number; acted: number }>
 }
 
+export interface NotePoints {
+  patient: string
+  detail?: string
+  reports: string[]
+  heard: string[]
+  results: { name: string; value: string; range?: string; flag: string }[]
+  assessment: { condition: string; likelihood?: string; rests?: string }[]
+  plan: string[]
+  open: string[]
+}
+
 export interface VisitOutputs {
   /** Which writer produced the previewed wording that the doctor approved. */
   writer?: 'deterministic' | 'claude'
@@ -151,6 +162,8 @@ export interface VisitOutputs {
     codes: string[]
     /** How Consult reached the assessment: each possibility with the report values, record and words it rests on. */
     trail?: string[]
+    /** The note as short points (PDF and Notion): reported, results out of range, assessment, plan, still to cover. */
+    points?: NotePoints
   }
   followup?: { title: string; when: string; label?: string; calendarUrl?: string }
   letter?: { language: string; to: string; subject: string; body: string }
