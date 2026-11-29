@@ -90,6 +90,10 @@ const partner = new LivePartner(process.env, fetch, session, async (text, ms) =>
   const spoken = eleven ? undefined : await tts?.say(text)
   const voiceMs = eleven?.ms ?? spoken?.ms
   if (voiceMs !== undefined && (process.env.LATENCY || process.env.DEBUG_INPUT)) console.log(`[voice] ${eleven ? 'ElevenLabs' : 'Kokoro'} ${voiceMs} ms`)
+  // while the doctor's voice plays, every microphone (studio and glasses) is ignored: her words are never the patient's.
+  // MP3 at 128 kbit/s is 16,000 bytes a second; Kokoro says its own length.
+  const seconds = eleven ? (eleven.audio.length * 0.75) / 16_000 : spoken?.seconds ?? 0
+  if (seconds && doctorTab?.readyState === doctorTab?.OPEN) doctorSpeakingUntil = Date.now() + seconds * 1000 + 600
   if (doctorTab?.readyState === doctorTab?.OPEN)
     doctorTab?.send(JSON.stringify({ type: 'say', text, ms, audio: eleven?.audio ?? spoken?.wav, audioMime: eleven ? eleven.mime : spoken ? 'audio/wav' : undefined, voiceMs } satisfies ServerMsg))
 })
@@ -365,6 +369,8 @@ const wss = new WebSocketServer({
 
 // One microphone at a time: the studio page wins over the glasses while its mic is on.
 let studioMicUntil = 0
+/** Until when the test doctor's voice is playing: microphones are ignored meanwhile. */
+let doctorSpeakingUntil = 0
 
 wss.on('connection', (ws: WebSocket) => {
   let role: 'glasses' | 'viewer' | 'studio' = 'viewer'
@@ -374,6 +380,7 @@ wss.on('connection', (ws: WebSocket) => {
   ws.on('message', (data, isBinary) => {
     if (isBinary) {
       if (!stt || !session.listening) return
+      if (Date.now() < doctorSpeakingUntil) return
       if (role === 'studio') studioMicUntil = Date.now() + 1500
       else if (Date.now() < studioMicUntil) return
       stt.write(data as Buffer)
