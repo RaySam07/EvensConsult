@@ -9,6 +9,7 @@ import { patients } from './engine/rules-data'
 import { nodeDemoSinks } from './delivery-node'
 import { availabilityService, cachedLabs, cachedLastVisit, cachedSchedule, integrationSinks } from './integrations/runtime'
 import { Memory } from './memory'
+import { noteHtml, renderPdf } from './note-pdf'
 import { ReportDesk } from './reports-desk'
 import type { ReportsView } from '../../../packages/protocol/index'
 import type { AuditEvent, SessionServices } from './services'
@@ -132,7 +133,11 @@ export function nodeServices(): SessionServices {
     readSchedule: patient => cachedSchedule(patient),
     readLastVisit: patient => cachedLastVisit(patient),
     demoSinks: nodeDemoSinks,
-    sinks: () => integrationSinks(process.env, fetch, nodeDemoSinks),
+    // the PDF note is printed at send time from the approved note and goes to Notion with it
+    sinks: () => integrationSinks(process.env, fetch, nodeDemoSinks, undefined, async o => {
+      if (!o.note.points) throw new Error('no note points')
+      return renderPdf(noteHtml(o, { ...o.note.points, when: new Date() }), process.env)
+    }),
     audit: event => writeAudit(process.env, event),
     writeSttPrompt(text) {
       if (!memoryOn) return

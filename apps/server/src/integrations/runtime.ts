@@ -132,7 +132,7 @@ function detail(parts: string[]) {
 }
 
 /** Real sinks where configured; a fully unconfigured sink remains a demo sink. */
-export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sink[], smtpTransport?: SmtpTransport): Sink[] {
+export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sink[], smtpTransport?: SmtpTransport, makePdf?: (o: VisitOutputs) => Promise<Uint8Array>): Sink[] {
   const fallback = new Map(demo().map(s => [s.id, s]))
   const make = (id: Delivery['id'], run: (o: VisitOutputs, p: Patient) => Promise<{ status: 'sent' | 'drafted'; detail?: string; url?: string }>, configured: (o: VisitOutputs) => boolean): Sink => ({
     id,
@@ -150,11 +150,18 @@ export function integrationSinks(env: Env, fetchImpl: FetchLike, demo: () => Sin
       let mail: { id?: string; mode: string } | undefined
       return make('note', async (o, p) => {
         const to = clinicEmail(env)
-        if (!notionConfigured(env) || !mailConfigured(env) || !to) throw new Error('Note needs Notion, Gmail/SMTP and CLINIC_EMAIL')
-        page ??= await createNotionVisit(fetchImpl, env, o, p.name)
-        mail ??= await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}${o.consent ? `\n\nConsent: ${consentLine(o.consent)}` : ''}` }, smtpTransport)
-        return { status: mail.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail.mode === 'draft' ? 'Gmail draft' : mail.mode === 'smtp' ? 'SMTP sent' : 'Gmail sent', 'Notion page']), url: page.url }
-      }, () => !!(notionConfigured(env) && mailConfigured(env) && clinicEmail(env)))
+        if (!notionConfigured(env)) throw new Error('Note needs Notion')
+        // the PDF note goes into Notion with the page; a PDF that cannot be made never blocks the note
+        let withPdf = false
+        if (!page) {
+          const pdf = makePdf ? await makePdf(o).catch(e => { console.warn(`[note] no PDF: ${(e as Error).message}`); return undefined }) : undefined
+          page = await createNotionVisit(fetchImpl, env, o, p.name, pdf)
+          withPdf = !!pdf
+        }
+        // the clinic copy by mail when mail is set up; Notion alone is a complete send
+        if (mailConfigured(env) && to) mail ??= await sendMail(fetchImpl, env, { to, subject: o.note.title, body: `S\n${o.note.soap.s}\n\nO\n${o.note.soap.o}\n\nA\n${o.note.soap.a}\n\nP\n${o.note.soap.p}${o.consent ? `\n\nConsent: ${consentLine(o.consent)}` : ''}` }, smtpTransport)
+        return { status: mail?.mode === 'draft' ? 'drafted' : 'sent', detail: detail([mail ? (mail.mode === 'draft' ? 'Gmail draft' : mail.mode === 'smtp' ? 'SMTP sent' : 'Gmail sent') : '', withPdf ? 'Notion page + PDF' : 'Notion page']), url: page.url }
+      }, () => notionConfigured(env))
     })(),
     make('followup', async o => {
       const f = o.followup

@@ -89,7 +89,8 @@ export const SYMPTOM_TAGS = new Set([
 /** Things about the patient, not symptoms: they change what is safe to prescribe. */
 export const CONDITION_TAGS = new Set(['pregnant', 'trying', 'asthma', 'ckd', 'heart_failure', 'ulcer', 'epilepsy'])
 
-const PEE = String.raw`(?:pee(?:s|ing|d)?|wee(?:s|ing|d)?|urin\w*|passing water|water works)`
+// ends on a word boundary: "wee" must not match the start of "weeks" ("pain for three weeks" is not burning urine)
+const PEE = String.raw`(?:pee(?:s|ing|d)?|wee(?:s|ing|d)?|urin\w*|passing water|water works)\b`
 
 const TAGS: { tag: string; re: RegExp }[] = [
   { tag: 'chest_pain', re: /\bchest\b[^.]*\b(pain|tight\w*|pressure|heav\w*|discomfort|ache|hurts?|sore)\b|\b(pain|tight\w*|pressure|heaviness|discomfort|ache)\b[^.]*\bchest\b/ },

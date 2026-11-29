@@ -68,21 +68,40 @@ async function notion<T>(fetchImpl: FetchLike, env: Env, path: string, init: Req
   })
 }
 
-export async function createNotionVisit(fetchImpl: FetchLike, env: Env, outputs: VisitOutputs, patientName: string) {
+/** Upload one file (the PDF note) to Notion and return its upload id, ready to attach to a page. */
+export async function uploadNotionFile(fetchImpl: FetchLike, env: Env, bytes: Uint8Array, filename: string, contentType = 'application/pdf') {
+  const { data } = await notion<{ id?: string }>(fetchImpl, env, '/file_uploads', { method: 'POST', body: JSON.stringify({ mode: 'single_part', filename, content_type: contentType }) })
+  if (!data.id) throw new Error('Notion gave no upload id')
+  const base = (env.NOTION_API_BASE_URL ?? 'https://api.notion.com/v1').replace(/\/$/, '')
+  const form = new FormData()
+  form.append('file', new Blob([new Uint8Array(bytes)], { type: contentType }), filename)
+  // multipart: no JSON content-type here, fetch sets the boundary itself
+  const res = await fetchImpl(`${base}/file_uploads/${data.id}/send`, { method: 'POST', headers: { authorization: `Bearer ${env.NOTION_TOKEN}`, 'notion-version': VERSION }, body: form })
+  if (!res.ok) throw new Error(`Notion upload ${res.status}`)
+  return data.id
+}
+
+export async function createNotionVisit(fetchImpl: FetchLike, env: Env, outputs: VisitOutputs, patientName: string, pdf?: Uint8Array) {
   if (!notionConfigured(env)) throw new Error('Notion is not configured')
   const titleProp = env.NOTION_TITLE_PROPERTY ?? 'Name'
+  // the PDF note rides along: attached at the top of the page, and in the table's file column when there is one
+  const pdfName = `Even Consult · ${patientName} · ${new Date().toISOString().slice(0, 10)}.pdf`
+  const upload = pdf ? await uploadNotionFile(fetchImpl, env, pdf, pdfName).catch(e => { console.warn(`[notion] PDF not attached: ${(e as Error).message}`); return undefined }) : undefined
+  const pdfProp = env.NOTION_PDF_PROPERTY
   const body = {
     parent: { database_id: env.NOTION_DATABASE_ID },
     properties: {
       [titleProp]: { title: text(outputs.note.title) },
       Patient: rich(patientName),
       Date: { date: { start: new Date().toISOString().slice(0, 10) } },
+      ...(upload && pdfProp ? { [pdfProp]: { files: [{ type: 'file_upload', file_upload: { id: upload }, name: pdfName }] } } : {}),
     },
     children: [
       // the header a clinic would expect on a note: what it is, who, when, how it was made
       { object: 'block' as const, type: 'heading_1', heading_1: { rich_text: text("Doctor's note") } },
       para(`Even Consult · ${patientName} · ${new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, { color: 'gray' }),
       para('Written from the consultation as it was spoken, on Even G2. Reviewed and approved by the doctor before sending.', { color: 'gray' }),
+      ...(upload ? [{ object: 'block' as const, type: 'pdf', pdf: { type: 'file_upload', file_upload: { id: upload } } }] : []),
       divider,
       ...(outputs.note.points ? pointBlocks(outputs.note.points, outputs) : [
         heading('heading_2', 'Subjective'), bullet(outputs.note.soap.s),

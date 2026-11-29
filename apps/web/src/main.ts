@@ -32,6 +32,7 @@ const SCREENS: Record<string, string> = {
 }
 
 const MARK = `<svg width="26" height="13" viewBox="0 0 30 15" aria-hidden="true"><rect x="0.75" y="0.75" width="28.5" height="13.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="6.5" width="12" height="2" fill="#7dff6e"/></svg>`
+const EVEN = `<svg class="er" viewBox="0 0 18 14" width="20" height="15.5" aria-hidden="true"><path fill="currentColor" d="M6.1 0H17.3V2.8H6.1V0Z"/><path fill="currentColor" fill-rule="evenodd" d="M3.3 0H.5V14h2.8v-2.8h2.8V14h11.2v-2.8H6.1V8.4h11.2V5.6H6.1V2.8H3.3V0Zm0 8.4h2.8V5.6H3.3v2.8Z"/></svg>`
 const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`
 
 function esc(s: string) {
@@ -66,7 +67,7 @@ const recAtStart = (() => {
 })()
 app.innerHTML = `
 <header class="bar">
-  <div class="brand">${MARK}<b>Consult Studio</b><span>Concept for Even G2</span></div>
+  <div class="brand" aria-label="Even Realities × Consult">${EVEN}<b>Even Realities</b><i>×</i>${MARK}<b>Consult</b></div>
   <div class="visit" id="visit"></div>
   <div class="right">
     <span class="engine" id="engine"></span>
