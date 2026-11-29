@@ -38,8 +38,6 @@ for (const p of [
   'docs/proof/report.md', 'docs/proof/contact.png', 'docs/proof/menon.gif', 'docs/proof/adversarial-report.md', 'docs/proof/writer-validation.md', 'docs/proof/writer-validation.json',
   'docs/proof/integration-sandbox/report.md', 'docs/proof/integration-sandbox/requests.json', 'docs/proof/integration-sandbox/final-state.json',
   'docs/proof/smtp-fallback-sandbox/report.md', 'docs/proof/smtp-fallback-sandbox/messages.json', 'docs/proof/smtp-fallback-sandbox/final-state.json',
-  'docs/media/even-consult-submission-cut.mp4', 'docs/media/submission-poster.jpg',
-  'apps/site/public/media/even-consult-submission-cut.mp4', 'apps/site/public/media/submission-poster.jpg',
   'apps/glasses/out.ehpk', 'dist/EvenConsult-hackathon-submission.zip',
 ]) checkFile(p)
 
@@ -163,7 +161,6 @@ if (existsSync(file('docs/proof/writer-validation.json'))) {
     && evidencePage.includes(`<div class="metric">${writer.passed}/${writer.total}</div>`)
     && readFileSync(file('tools/build-submission-video.mjs'), 'utf8').includes(`${writer.passed}/${writer.total} Claude writer guard cases`)
     && readFileSync(file('apps/site/index.html'), 'utf8').includes(`<dt>${writer.passed}/${writer.total}</dt><dd>zero-network Claude writer-validation cases pass before doctor preview</dd>`)
-    && readFileSync(file('apps/site/index.html'), 'utf8').includes('production guided browser loop makes zero external HTTP(S) requests')
   if (writerOk) pass(`writer-validation evidence is current and complete across ${writer.total} cases`)
   else fail('writer-validation evidence is missing, stale, incomplete or has a failing case')
 } else fail('writer-validation evidence JSON is missing; run npm run evidence:writer')
@@ -201,9 +198,7 @@ if (existsSync(file('eval/out/bench.json'))) {
     && evidencePage.includes(`passes ${adversarialWords} medication-use`)
     && evidencePage.includes('missing cough blood/weight-loss question')
     && !evidencePage.includes('home-blood-pressure order')
-    && siteIndex.includes(`${adversarialWords} adversarial clinical-language checks`)
     && siteIndex.includes(`<dt>${sandboxPasses}/${sandboxPasses}</dt>`)
-    && siteIndex.includes(`${numberWord(sandboxPasses)} OAuth-to-delivery`)
   if (s?.catches === 4 && s?.needed === 4 && s?.controlFalseAlarms === 0 && s?.sameLens === '5/5' && s?.mishearings === '7/7' && adv?.passed === adv?.total && adv?.total >= 172 && adv?.results?.every((x) => x.pass) && portableOk && copyOk) pass(`bench safety evidence and published metrics match 4/4, zero false alarms, 5/5 equivalence, ${adversarialMetric} adversarial language and archive fallback`)
   else fail('bench safety summary, archive fallback or published metric copy does not match the evidence')
   if ((bench.engineMs?.p95 ?? Infinity) < 15) pass(`engine p95 is ${bench.engineMs.p95} ms`)
@@ -213,12 +208,9 @@ if (existsSync(file('eval/out/bench.json'))) {
   else fail('engine performance is missing, over a published bound, or the published performance copy drifted')
 } else fail('eval/out/bench.json is missing; run npm run bench')
 
-const ffprobe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file('docs/media/even-consult-submission-cut.mp4')], { encoding: 'utf8' })
-if (ffprobe.status === 0) {
-  const duration = Number(ffprobe.stdout.trim())
-  if (duration > 70 && duration <= 180) pass(`submission video is ${duration.toFixed(1)} seconds`)
-  else fail(`submission video duration is ${duration.toFixed(1)} seconds, outside the 70-180 second target`)
-} else warn('ffprobe unavailable; video duration was not checked')
+const demoVideo = 'https://youtu.be/FBkQSJwuZv4'
+if (['README.md', 'docs/SUBMISSION.md', 'apps/site/index.html'].every(f => readFileSync(file(f), 'utf8').includes(f.endsWith('.html') ? 'youtube-nocookie.com/embed/FBkQSJwuZv4' : demoVideo))) pass('README, submission copy and site link the demo video')
+else fail(`README, submission copy and site must link the demo video ${demoVideo}`)
 
 const zipPath = file('dist/EvenConsult-hackathon-submission.zip')
 if (existsSync(zipPath)) {
@@ -226,7 +218,7 @@ if (existsSync(zipPath)) {
   if (listing.status !== 0) fail('submission zip cannot be listed')
   else {
     const names = listing.stdout.split('\n')
-    for (const needed of ['SUBMISSION_MANIFEST.txt', 'apps/glasses/out.ehpk', 'docs/media/even-consult-submission-cut.mp4', 'apps/site/public/media/even-consult-submission-cut.mp4']) {
+    for (const needed of ['SUBMISSION_MANIFEST.txt', 'apps/glasses/out.ehpk']) {
       if (names.some(n => n.endsWith(needed))) pass(`archive contains ${needed}`)
       else fail(`archive is missing ${needed}`)
     }

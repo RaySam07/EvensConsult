@@ -18,7 +18,7 @@ Track 04 · AI Assistants & Work · **Claude, Gmail, Google Calendar and Notion*
 4. For the full glasses loop, run `npm run setup && npm run demo`. One command starts the replay server, glasses app and official simulator.
 5. Verify the capture evidence with `npm run proof`. It drives the real simulator through all five scenarios and writes `docs/proof/report.md`, per-screen PNGs, a contact sheet and `menon.gif`.
 
-If you cannot run anything, start with `docs/media/even-consult-walkthrough-polished.mp4`: a 61-second walkthrough of a complete live visit in Consult Studio, recorded with the live-configured system and an invented patient, ending on a lens that reads **"4 sent"** (narration in `docs/walkthrough-transcript.md`; write-path evidence in `docs/proof/live-validation.md`). For the zero-key story, watch the 85-second voiced submission cut at `docs/media/even-consult-submission-voiced.mp4` (neural voiceover over the captioned cut; the silent captioned original remains at `docs/media/even-consult-submission-cut.mp4`). It opens with the product promise, shows the zero-key browser loop, then ends on the measured proof, safety model and honest integration status.
+If you cannot run anything, watch the demo video: **[https://youtu.be/FBkQSJwuZv4](https://youtu.be/FBkQSJwuZv4)**. It records a complete visit with the live-configured system and an invented patient (write-path evidence in `docs/proof/live-validation.md`).
 
 **The one-sentence product:** Consult listens locally, turns the consultation into reviewable facts, shows at most one clinically useful prompt at a time, and closes the visit into real Track 04 apps only after the doctor's tap.
 
@@ -99,11 +99,11 @@ These are reproducible repository checks, not marketing estimates:
 
 ## Demo paths
 
-### Captioned submission video
+### Demo video
 
-[![Captioned Even Consult submission cut](docs/media/submission-poster.jpg)](docs/media/even-consult-submission-cut.mp4)
+[![Even Consult demo video](https://img.youtube.com/vi/FBkQSJwuZv4/maxresdefault.jpg)](https://youtu.be/FBkQSJwuZv4)
 
-The static site also publishes `/evidence/`, a judge-facing index linking the simulator screenshots, reports, bench output, complete human-readable adversarial and Claude writer-validation reports, plus redacted integration-sandbox requests. `docs/media/even-consult-submission-cut.mp4` is an 85-second silent captioned cut: product promise, the real `/try` engine loop, simulator evidence, measured checks, safety model and honest integration status. Rebuild it with `npm run video:submission` after `npm run video` and `npm run proof` have generated their source assets. It does not claim live external writes. The raw 45-second browser-only walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with its optional voiceover draft in `docs/demo-script.md`. The voiced cut `docs/media/even-consult-submission-voiced.mp4` adds neural narration (edge-tts, en-US-AndrewNeural) matched to the same segment windows; it makes the same claims and no more; the exact transcript is in `docs/voiceover-transcript.md`.
+The static site also publishes `/evidence/`, a judge-facing index linking the simulator screenshots, reports, bench output, complete human-readable adversarial and Claude writer-validation reports, plus redacted integration-sandbox requests. The demo video is at https://youtu.be/FBkQSJwuZv4.
 
 ### Zero-install browser demo
 

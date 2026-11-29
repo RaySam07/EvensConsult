@@ -73,9 +73,8 @@ ICD-10-CM R07.89 and RxNorm codes — alongside the seeded 12 Nov prior-visit pa
 
 ## Recorded walkthrough
 
-`docs/media/even-consult-walkthrough-polished.mp4` (61 s) records a complete visit in
-Consult Studio with the same live-configured system and invented patient; its final lens
-frame reads **"4 sent"**. Narration: `docs/walkthrough-transcript.md`.
+The demo video (https://youtu.be/FBkQSJwuZv4) records a complete visit in
+Consult Studio with the same live-configured system and invented patient.
 
 ## Safety constraints observed
 

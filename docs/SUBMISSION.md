@@ -54,11 +54,9 @@ The important point is not the number of API calls. It is the loop: read context
 
 ## Demo instructions
 
-**Recommended video:** `docs/media/even-consult-walkthrough-polished.mp4`, a 61-second walkthrough of a complete live visit in Consult Studio, recorded with the live-configured system and an invented patient. The final lens frame reads **"4 sent"**: visit note (Notion + Gmail), follow-up invite, patient letter and nurse order all genuinely delivered. Narration: `docs/walkthrough-transcript.md`.
+**Demo video:** https://youtu.be/FBkQSJwuZv4 — a complete visit recorded with the live-configured system and an invented patient.
 
-An 85-second submission cut is also included: the voiced version at `docs/media/even-consult-submission-voiced.mp4` or the silent captioned original at `docs/media/even-consult-submission-cut.mp4`. It combines the zero-key browser loop, official-simulator evidence, measured checks, safety model and honest integration status, and it does not claim live external writes.
-
-Integration status: the **Gmail/SMTP write path is live-validated** (real production sends, verified by independent IMAP inbox read) and **Notion writes are live-validated** (a product-written visit page in a real Notion database, verified by Notion API query); both are documented in `docs/proof/live-validation.md`. The Google OAuth Gmail/Calendar API path and Claude rewriting remain sandbox-proven and are labelled as such. The raw 45-second browser walkthrough remains at `docs/media/even-consult-try-demo.mp4`, with an optional voiceover draft in `docs/demo-script.md`.
+Integration status: the **Gmail/SMTP write path is live-validated** (real production sends, verified by independent IMAP inbox read) and **Notion writes are live-validated** (a product-written visit page in a real Notion database, verified by Notion API query); both are documented in `docs/proof/live-validation.md`. The Google OAuth Gmail/Calendar API path and Claude rewriting remain sandbox-proven and are labelled as such.
 
 1. Open the site `/try` page and choose **Menon INR + ibuprofen** — or press **Play guided loop** / open `/try?guided=1` for the same state-driven tour automatically.
 2. Start the visit and wait for the warfarin/NSAID Note.
