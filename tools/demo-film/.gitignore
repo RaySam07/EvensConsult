@@ -1,0 +1,14 @@
+# everything the scripts write: voices, frames, takes, audio, films
+lines/
+frames/
+lensf/
+notionf*/
+calf*/
+*.wav
+*.mp3
+*.mp4
+*.pdf
+*.png
+*.jpg
+take.json
+timeline.json
