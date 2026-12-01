@@ -1,0 +1,163 @@
+{
+  "fps": 30,
+  "seconds": 30,
+  "bpm": 120,
+  "sections": {
+    "open": [
+      0,
+      3
+    ],
+    "title": [
+      3,
+      6
+    ],
+    "reads": [
+      6,
+      10
+    ],
+    "listens": [
+      10,
+      14
+    ],
+    "thinks": [
+      14,
+      19
+    ],
+    "lens": [
+      19,
+      22
+    ],
+    "writes": [
+      22,
+      26
+    ],
+    "end": [
+      26,
+      30
+    ]
+  },
+  "chaos": [
+    0.12,
+    0.25,
+    0.37,
+    0.5,
+    0.62,
+    0.75,
+    0.87,
+    1.0,
+    1.12,
+    1.25,
+    1.31,
+    1.37,
+    1.5,
+    1.56,
+    1.62,
+    1.69,
+    1.75,
+    1.81,
+    1.87,
+    1.94,
+    2.0,
+    2.06
+  ],
+  "implode": [
+    2.3,
+    2.85
+  ],
+  "drop": 3.0,
+  "verbs": [
+    4.5,
+    4.85,
+    5.2,
+    5.55
+  ],
+  "docLand": 6.45,
+  "scan": [
+    6.85,
+    7.6
+  ],
+  "chips": [
+    7.7,
+    8.0,
+    8.3
+  ],
+  "flick": [
+    9.0,
+    9.3
+  ],
+  "speech": [
+    {
+      "who": "Patient",
+      "text": "I've been getting nosebleeds, and my gums bleed when I brush.",
+      "at": 10.25,
+      "end": 11.9
+    },
+    {
+      "who": "Patient",
+      "text": "The other doctor gave me clarithromycin last week.",
+      "at": 12.15,
+      "end": 13.45
+    }
+  ],
+  "heard": [
+    {
+      "word": "nosebleeds",
+      "at": 10.7,
+      "fact": 11.05
+    },
+    {
+      "word": "gums bleed",
+      "at": 11.2,
+      "fact": 11.5
+    },
+    {
+      "word": "clarithromycin",
+      "at": 12.85,
+      "fact": 13.3
+    }
+  ],
+  "graph": {
+    "gather": [
+      14.0,
+      14.6
+    ],
+    "edges": [
+      14.75,
+      14.95,
+      15.55,
+      15.75,
+      15.95,
+      16.15,
+      16.7,
+      16.9
+    ],
+    "infer": [
+      15.25,
+      16.45
+    ],
+    "roll": [
+      16.6,
+      17.4
+    ],
+    "lead": 17.4
+  },
+  "lensLand": 19.3,
+  "outputs": [
+    22.2,
+    22.35,
+    22.5,
+    22.65
+  ],
+  "tap": 23.05,
+  "sent": [
+    23.4,
+    23.7,
+    24.0,
+    24.3
+  ],
+  "riser": [
+    25.1,
+    26.0
+  ],
+  "final": 26.0
+}
