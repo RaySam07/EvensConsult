@@ -1,0 +1,24 @@
+{
+  "name": "consult-launch-video",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Even Consult: the 30 second launch film, made in Remotion",
+  "scripts": {
+    "studio": "remotion studio",
+    "score": "python scripts/score_punchy.py public/score-punchy.wav && python scripts/score_matte.py public/score-matte.wav && python scripts/score_v2.py public/score-v2.wav",
+    "render": "remotion render Launch out/even-consult-launch.mp4",
+    "still": "remotion still Launch"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.543",
+    "@remotion/google-fonts": "^4.0.543",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.543",
+    "simple-icons": "^16.37.0"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "typescript": "5.7.3"
+  }
+}
