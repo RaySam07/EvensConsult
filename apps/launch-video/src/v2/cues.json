@@ -1,0 +1,360 @@
+{
+  "fps": 30,
+  "seconds": 43.3,
+  "voice": {
+    "engine": "kokoro",
+    "name": "am_michael",
+    "speed": 1.0,
+    "under_music_db": -2.0,
+    "dir": "out/vo-v2-am_michael"
+  },
+  "lines": {
+    "q1": {
+      "text": "What gets missed when a screen sits between you and your patient?",
+      "at": 0.9,
+      "dur": 3.402,
+      "words": [
+        0.9,
+        1.06,
+        1.26,
+        1.6,
+        1.82,
+        1.92,
+        2.28,
+        2.66,
+        2.96,
+        3.4,
+        3.7,
+        3.84
+      ]
+    },
+    "q2": {
+      "text": "What if your glasses could listen, read and think?",
+      "at": 4.902,
+      "dur": 2.633,
+      "words": [
+        4.902,
+        5.042,
+        5.122,
+        5.222,
+        5.602,
+        5.902,
+        6.502,
+        7.022,
+        7.102
+      ]
+    },
+    "listens": {
+      "text": "It listens.",
+      "at": 8.635,
+      "dur": 0.832,
+      "words": [
+        8.635,
+        8.815
+      ]
+    },
+    "reads": {
+      "text": "It reads.",
+      "at": 11.977,
+      "dur": 0.817,
+      "words": [
+        11.977,
+        12.117
+      ]
+    },
+    "thinks": {
+      "text": "It thinks, like a doctor.",
+      "at": 15.294,
+      "dur": 1.384,
+      "words": [
+        15.294,
+        15.454,
+        15.734,
+        15.994,
+        16.114
+      ]
+    },
+    "lens": {
+      "text": "One line on your lens. When it matters.",
+      "at": 22.208,
+      "dur": 2.442,
+      "words": [
+        22.208,
+        22.448,
+        22.768,
+        22.908,
+        23.028,
+        23.428,
+        23.928,
+        24.048
+      ]
+    },
+    "writes": {
+      "text": "And writes the rest.",
+      "at": 25.1,
+      "dur": 1.106,
+      "words": [
+        25.1,
+        25.24,
+        25.56,
+        25.72
+      ]
+    },
+    "az1": {
+      "text": "We’re with you.",
+      "at": 28.716,
+      "dur": 0.843,
+      "words": [
+        28.716,
+        28.916,
+        29.136
+      ]
+    },
+    "az2": {
+      "text": "Every patient, valued. From A to Z.",
+      "at": 29.859,
+      "dur": 2.502,
+      "words": [
+        29.859,
+        30.119,
+        30.499,
+        31.039,
+        31.579,
+        31.759,
+        31.919
+      ]
+    },
+    "plus": {
+      "text": "+1 Doctor.",
+      "at": 34.161,
+      "dur": 1.132,
+      "words": [
+        34.161,
+        34.47
+      ]
+    },
+    "plus2": {
+      "text": "A second mind in every visit.",
+      "at": 35.543,
+      "dur": 1.836,
+      "words": [
+        35.543,
+        35.683,
+        35.983,
+        36.403,
+        36.663,
+        36.983
+      ]
+    },
+    "welcome": {
+      "text": "Welcome to Even Consult.",
+      "at": 38.229,
+      "dur": 1.599,
+      "words": [
+        38.229,
+        38.649,
+        38.829,
+        39.089
+      ]
+    },
+    "tagline": {
+      "text": "Look at the patient.",
+      "at": 40.178,
+      "dur": 1.026,
+      "words": [
+        40.178,
+        40.418,
+        40.518,
+        40.618
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "at": 0.9,
+      "out": 4.702
+    },
+    {
+      "id": "q2",
+      "at": 4.902,
+      "out": 7.885
+    }
+  ],
+  "warp": [
+    7.685,
+    8.585
+  ],
+  "listens": {
+    "at": 8.485,
+    "through": 9.517,
+    "words": [
+      {
+        "w": "nosebleeds",
+        "at": 10.267
+      },
+      {
+        "w": "gums bleed",
+        "at": 10.647
+      },
+      {
+        "w": "clarithromycin",
+        "at": 11.027
+      }
+    ],
+    "out": 11.977
+  },
+  "reads": {
+    "at": 11.827,
+    "through": 12.844,
+    "doc": 13.494,
+    "sweep": [
+      13.644,
+      14.344
+    ],
+    "rows": [
+      13.944,
+      14.074,
+      14.204
+    ],
+    "value": 14.394,
+    "out": 15.294
+  },
+  "connects": {
+    "at": 15.144,
+    "through": 16.728,
+    "reason": [
+      "Warfarin",
+      "+",
+      "clarithromycin",
+      "+",
+      "bleeding"
+    ],
+    "items": [
+      17.478,
+      17.798,
+      18.118,
+      18.438,
+      18.758
+    ],
+    "card": 19.258,
+    "morph": [
+      21.008,
+      21.708
+    ],
+    "out": 21.708
+  },
+  "lens": {
+    "at": 21.008,
+    "land": 21.858,
+    "out": 25.1
+  },
+  "writes": {
+    "at": 24.95,
+    "cards": [
+      26.306,
+      26.726,
+      27.146,
+      27.566
+    ],
+    "sent": [
+      26.906,
+      27.326,
+      27.746,
+      28.166
+    ],
+    "out": 28.516
+  },
+  "az": {
+    "at": 28.416,
+    "note": 32.411,
+    "out": 33.811
+  },
+  "plus": {
+    "at": 33.761,
+    "hit": 34.161,
+    "out": 37.979
+  },
+  "welcome": {
+    "at": 37.729,
+    "line1": 38.229,
+    "lockup": 38.829,
+    "fine": 41.504,
+    "fade": [
+      42.704,
+      43.304
+    ]
+  },
+  "demo": {
+    "file": null,
+    "seconds": 120,
+    "bridge": 41.704
+  },
+  "vo": [
+    {
+      "id": "q1",
+      "text": "What gets missed when a screen sits between you and your patient?",
+      "at": 0.9
+    },
+    {
+      "id": "q2",
+      "text": "What if your glasses could listen, read, and think?",
+      "at": 4.902
+    },
+    {
+      "id": "listens",
+      "text": "It listens.",
+      "at": 8.635
+    },
+    {
+      "id": "reads",
+      "text": "It reads.",
+      "at": 11.977
+    },
+    {
+      "id": "thinks",
+      "text": "It thinks, like a doctor.",
+      "at": 15.294
+    },
+    {
+      "id": "lens",
+      "text": "One line on your lens. When it matters.",
+      "at": 22.208
+    },
+    {
+      "id": "writes",
+      "text": "And writes the rest.",
+      "at": 25.1
+    },
+    {
+      "id": "az1",
+      "text": "We're with you.",
+      "at": 28.716
+    },
+    {
+      "id": "az2",
+      "text": "Every patient, valued. From eh to zee.",
+      "at": 29.859
+    },
+    {
+      "id": "plus",
+      "text": "Plus one doctor.",
+      "at": 34.161
+    },
+    {
+      "id": "plus2",
+      "text": "A second mind in every visit.",
+      "at": 35.543
+    },
+    {
+      "id": "welcome",
+      "text": "Welcome to Even Consult.",
+      "at": 38.229
+    },
+    {
+      "id": "tagline",
+      "text": "Look at the patient.",
+      "at": 40.178
+    }
+  ]
+}
