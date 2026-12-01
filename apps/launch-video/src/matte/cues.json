@@ -1,0 +1,392 @@
+{
+  "fps": 30,
+  "seconds": 42.46,
+  "voice": {
+    "engine": "kokoro",
+    "name": "am_michael",
+    "speed": 1.0,
+    "under_music_db": -2.5
+  },
+  "lines": {
+    "q1": {
+      "text": "What gets missed when a screen sits between you and your patient?",
+      "at": 0.95,
+      "dur": 3.402,
+      "words": [
+        0.95,
+        1.11,
+        1.31,
+        1.65,
+        1.87,
+        1.97,
+        2.33,
+        2.71,
+        3.01,
+        3.45,
+        3.75,
+        3.89
+      ]
+    },
+    "q2": {
+      "text": "What if your glasses could listen, read and think?",
+      "at": 4.902,
+      "dur": 2.633,
+      "words": [
+        4.902,
+        5.042,
+        5.122,
+        5.222,
+        5.602,
+        5.902,
+        6.502,
+        7.022,
+        7.102
+      ]
+    },
+    "listens": {
+      "text": "It listens.",
+      "at": 8.235,
+      "dur": 0.832,
+      "words": [
+        8.235,
+        8.415
+      ]
+    },
+    "reads": {
+      "text": "It reads.",
+      "at": 10.817,
+      "dur": 0.817,
+      "words": [
+        10.817,
+        10.957
+      ]
+    },
+    "thinks": {
+      "text": "It thinks, like a doctor.",
+      "at": 13.234,
+      "dur": 1.384,
+      "words": [
+        13.234,
+        13.394,
+        13.674,
+        13.934,
+        14.054
+      ]
+    },
+    "reason": {
+      "text": "Warfarin + clarithromycin + bleeding",
+      "at": 14.818,
+      "dur": 2.797,
+      "words": [
+        14.818,
+        15.358,
+        15.758,
+        16.678,
+        17.018
+      ]
+    },
+    "answer": {
+      "text": "Stop warfarin. Give vitamin K.",
+      "at": 17.915,
+      "dur": 2.332,
+      "words": [
+        17.915,
+        18.255,
+        19.015,
+        19.315,
+        19.715
+      ]
+    },
+    "lens": {
+      "text": "One line on your lens. When it matters.",
+      "at": 21.797,
+      "dur": 2.442,
+      "words": [
+        21.797,
+        22.037,
+        22.357,
+        22.497,
+        22.617,
+        23.017,
+        23.517,
+        23.637
+      ]
+    },
+    "writes": {
+      "text": "And writes the rest.",
+      "at": 24.739,
+      "dur": 1.106,
+      "words": [
+        24.739,
+        24.879,
+        25.199,
+        25.359
+      ]
+    },
+    "az1": {
+      "text": "We’re with you.",
+      "at": 28.195,
+      "dur": 0.843,
+      "words": [
+        28.195,
+        28.395,
+        28.615
+      ]
+    },
+    "az2": {
+      "text": "Every patient, valued. From A to Z.",
+      "at": 29.338,
+      "dur": 2.278,
+      "words": [
+        29.338,
+        29.598,
+        29.978,
+        30.538,
+        30.938,
+        31.038,
+        31.158
+      ]
+    },
+    "plus": {
+      "text": "+1 Doctor.",
+      "at": 33.316,
+      "dur": 1.132,
+      "words": [
+        33.316,
+        33.625
+      ]
+    },
+    "plus2": {
+      "text": "A second mind in every visit.",
+      "at": 34.698,
+      "dur": 1.836,
+      "words": [
+        34.698,
+        34.838,
+        35.138,
+        35.558,
+        35.818,
+        36.138
+      ]
+    },
+    "welcome": {
+      "text": "Welcome to Even Consult.",
+      "at": 37.384,
+      "dur": 1.599,
+      "words": [
+        37.384,
+        37.804,
+        37.984,
+        38.244
+      ]
+    },
+    "tagline": {
+      "text": "Look at the patient.",
+      "at": 39.333,
+      "dur": 1.026,
+      "words": [
+        39.333,
+        39.573,
+        39.673,
+        39.773
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "text": "What gets missed when a screen sits between you and your patient?",
+      "at": 0.95,
+      "out": 4.702
+    },
+    {
+      "id": "q2",
+      "text": "What if your glasses could listen, read and think?",
+      "at": 4.902,
+      "out": 8.135
+    }
+  ],
+  "listens": {
+    "at": 8.035,
+    "head": 8.235,
+    "words": [
+      {
+        "w": "nosebleeds",
+        "at": 9.217
+      },
+      {
+        "w": "gums bleed",
+        "at": 9.567
+      },
+      {
+        "w": "clarithromycin",
+        "at": 9.917
+      }
+    ],
+    "out": 10.767
+  },
+  "reads": {
+    "at": 10.617,
+    "head": 10.817,
+    "doc": 10.617,
+    "sweep": [
+      11.634,
+      12.334
+    ],
+    "rows": [
+      11.934,
+      12.064,
+      12.194
+    ],
+    "value": 12.384,
+    "out": 13.234
+  },
+  "connects": {
+    "at": 13.084,
+    "head": 13.234,
+    "items": [
+      14.818,
+      15.358,
+      15.758,
+      16.678,
+      17.018
+    ],
+    "lines": [
+      14.818,
+      15.758,
+      17.018
+    ],
+    "conclude": 17.915,
+    "converge": 20.697,
+    "out": 21.097
+  },
+  "lens": {
+    "at": 20.897,
+    "land": 21.547,
+    "head": 21.797,
+    "out": 24.689
+  },
+  "writes": {
+    "at": 24.539,
+    "head": 24.739,
+    "cards": [
+      25.895,
+      26.295,
+      26.695,
+      27.095
+    ],
+    "sent": [
+      26.495,
+      26.895,
+      27.295,
+      27.695
+    ],
+    "out": 27.995
+  },
+  "az": {
+    "at": 27.895,
+    "line1": 28.195,
+    "line2": 29.338,
+    "note": 31.666,
+    "out": 33.016
+  },
+  "plus": {
+    "at": 32.966,
+    "hit": 33.316,
+    "sub": 34.698,
+    "out": 37.134
+  },
+  "welcome": {
+    "at": 36.884,
+    "line1": 37.384,
+    "lockup": 37.984,
+    "sub": 39.333,
+    "fine": 40.659,
+    "fade": [
+      41.859,
+      42.459
+    ]
+  },
+  "demo": {
+    "file": null,
+    "seconds": 120,
+    "bridge": 40.859
+  },
+  "vo": [
+    {
+      "id": "q1",
+      "text": "What gets missed when a screen sits between you and your patient?",
+      "at": 0.95
+    },
+    {
+      "id": "q2",
+      "text": "What if your glasses could listen, read, and think?",
+      "at": 4.902
+    },
+    {
+      "id": "listens",
+      "text": "It listens.",
+      "at": 8.235
+    },
+    {
+      "id": "reads",
+      "text": "It reads.",
+      "at": 10.817
+    },
+    {
+      "id": "thinks",
+      "text": "It thinks, like a doctor.",
+      "at": 13.234
+    },
+    {
+      "id": "reason",
+      "text": "Warfarin, plus clarithromycin, plus bleeding.",
+      "at": 14.818
+    },
+    {
+      "id": "answer",
+      "text": "Stop warfarin. Give vitamin K.",
+      "at": 17.915
+    },
+    {
+      "id": "lens",
+      "text": "One line on your lens. When it matters.",
+      "at": 21.797
+    },
+    {
+      "id": "writes",
+      "text": "And writes the rest.",
+      "at": 24.739
+    },
+    {
+      "id": "az1",
+      "text": "We're with you.",
+      "at": 28.195
+    },
+    {
+      "id": "az2",
+      "text": "Every patient, valued. From A to Z.",
+      "at": 29.338
+    },
+    {
+      "id": "plus",
+      "text": "Plus one doctor.",
+      "at": 33.316
+    },
+    {
+      "id": "plus2",
+      "text": "A second mind in every visit.",
+      "at": 34.698
+    },
+    {
+      "id": "welcome",
+      "text": "Welcome to Even Consult.",
+      "at": 37.384
+    },
+    {
+      "id": "tagline",
+      "text": "Look at the patient.",
+      "at": 39.333
+    }
+  ]
+}
