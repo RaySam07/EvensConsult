@@ -1,0 +1,52 @@
+{
+  "voices": {
+    "doctor": "EXAVITQu4vr4xnSDxMaL",
+    "patient": "bIHbv24MWmeRgasZH58o"
+  },
+  "lines": [
+    [
+      "doctor",
+      "[warmly] Hi, come on in, have a seat. Can I just confirm your name?"
+    ],
+    [
+      "patient",
+      "Hi doctor. Yeah, I'm Rayan. Oh, and I brought my blood test with me."
+    ],
+    [
+      "doctor",
+      "[warmly] Perfect, I'll add it now. So, what's been going on?"
+    ],
+    [
+      "patient",
+      "[sighs] So, I've had this gnawing pain in my upper stomach for three weeks. It's worse after I eat, and it wakes me up at night."
+    ],
+    [
+      "doctor",
+      "Oh, that's no fun. Are you taking anything for it?"
+    ],
+    [
+      "patient",
+      "Just ibuprofen, most days, for my headaches."
+    ],
+    [
+      "doctor",
+      "Okay. And any change in your stools, or your energy?"
+    ],
+    [
+      "patient",
+      "Actually, yeah. My stools have been black this week, and I'm tired on the stairs."
+    ],
+    [
+      "doctor",
+      "Thank you for telling me. Your bloods show H. pylori and low iron, so this looks like a bleeding ulcer. Let's stop the ibuprofen, and start omeprazole, twenty milligrams, once daily."
+    ],
+    [
+      "patient",
+      "Okay. [nervously] Is it serious?"
+    ],
+    [
+      "doctor",
+      "[reassuring] It's very treatable, so try not to worry. Let's meet again on the 4th of December, at 10am."
+    ]
+  ]
+}
