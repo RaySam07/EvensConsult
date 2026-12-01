@@ -11,3 +11,6 @@ eval/out/
 
 # simulator screenshots saved by the Even tools
 apps/glasses/glasses_*.png
+
+# rendered films stay out of git; the demo is on YouTube
+/*.mp4
